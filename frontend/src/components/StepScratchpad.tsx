@@ -12,7 +12,7 @@ import {
 import { MathDisplay } from "@/engine/math/MathDisplay";
 import { MathInput } from "@/engine/math/MathInput";
 import { generatePracticeProblem, verifyMathStep } from "@/services/casApi";
-import { recordAttemptBkt } from "@/engine/mastery/bktClient";
+import { isGraded, recordVerification } from "@/engine/mastery/bktClient";
 import type {
   DerivationLine,
   PracticeProblem,
@@ -99,11 +99,13 @@ export function StepScratchpad({ initialModule }: StepScratchpadProps) {
   const handleVerify = async (mode: "intermediate" | "final") => {
     if (!studentLatex.trim()) return;
     setLoading(true);
+    setResult(null);
     setErrorMsg(null);
 
     try {
       const response = await verifyMathStep({
         student_latex: studentLatex,
+        domain: activeProblem.moduleId === "uni_complex_analysis" || activeProblem.topicTag.includes("complex") ? "complex" : "real",
         target_latex: activeProblem.targetLatex,
         previous_step_latex: latestWorkingLatex,
         topic_tag: activeProblem.topicTag,
@@ -115,10 +117,10 @@ export function StepScratchpad({ initialModule }: StepScratchpadProps) {
 
       const isPreUni = activeProblem.moduleId.startsWith("module_");
       if (mode === "final" && isPreUni) {
-        recordAttemptBkt(activeProblem.moduleId, response.is_equivalent);
+        recordVerification(activeProblem.moduleId, response);
       }
 
-      if (response.is_equivalent && mode === "intermediate") {
+      if (isGraded(response) && response.is_equivalent && mode === "intermediate") {
         setDerivationLines((prev) => [
           ...prev,
           {
@@ -274,14 +276,16 @@ export function StepScratchpad({ initialModule }: StepScratchpadProps) {
         {result && (
           <div className={`feedback-banner feedback-${result.feedback_type}`}>
             {result.feedback_type === "correct" && <CheckCircle2 size={22} />}
-            {result.feedback_type === "misconception" && <AlertTriangle size={22} />}
-            {(result.feedback_type === "incorrect" || result.feedback_type === "syntax_error") && (
+            {(!isGraded(result) || result.feedback_type === "misconception") && <AlertTriangle size={22} />}
+            {result.feedback_type === "incorrect" && (
               <XCircle size={22} />
             )}
 
             <div className="feedback-content">
               <strong>
-                {result.feedback_type === "correct"
+                {!isGraded(result)
+                  ? "Ungraded · mastery unchanged"
+                  : result.feedback_type === "correct"
                   ? "Verified"
                   : result.feedback_type === "misconception"
                     ? "Conceptual Tip"

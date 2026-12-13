@@ -280,6 +280,8 @@ body {
   color: #166534;
 }
 
+.feedback-indeterminate,
+.feedback-undefined,
 .feedback-misconception {
   background: #fffbeb;
   border-color: #fde68a;

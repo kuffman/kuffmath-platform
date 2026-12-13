@@ -1,4 +1,4 @@
-export type FeedbackType = "correct" | "misconception" | "incorrect" | "syntax_error";
+export type FeedbackType = "correct" | "misconception" | "incorrect" | "syntax_error" | "indeterminate" | "undefined";
 
 export type PreUniModuleId =
   | "all"
@@ -17,6 +17,7 @@ export type PreUniModuleId =
   | "uni_complex_analysis";
 
 export interface VerifyStepRequest {
+  domain?: "real" | "complex";
   student_latex: string;
   target_latex: string;
   previous_step_latex?: string;
@@ -226,10 +227,12 @@ export interface ConformalResult {
   cr_verdict: string;
   derivative_latex: string;
   z0: number[];
-  w0: number[];
-  f_prime_val: number[];
-  magnification: number;
-  rotation_deg: number;
+  point_status: "regular" | "critical" | "singular" | "non_holomorphic" | "numeric_limit";
+  plot_clipped: boolean;
+  w0: number[] | null;
+  f_prime_val: number[] | null;
+  magnification: number | null;
+  rotation_deg: number | null;
   curves: GridCurve[];
 }
 
@@ -241,7 +244,8 @@ export interface PoleInfo {
   residue_latex: string;
   residue_re: number;
   residue_im: number;
-  inside_contour: boolean;
+  position: "inside" | "outside" | "on_contour" | "near_contour";
+  inside_contour: boolean | null;
 }
 
 export interface ContourResult {
@@ -252,9 +256,10 @@ export interface ContourResult {
   contour_y: number;
   contour_r: number;
   poles: PoleInfo[];
-  integral_latex: string;
-  integral_re: number;
-  integral_im: number;
+  integral_status: "defined" | "undefined" | "indeterminate";
+  integral_latex: string | null;
+  integral_re: number | null;
+  integral_im: number | null;
   enclosed_count: number;
 }
 

@@ -1,15 +1,24 @@
 from __future__ import annotations
-from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeoutError
+
 import re
+from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as FuturesTimeoutError
 from typing import Literal
+
+import sympy as sp
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
-import sympy as sp
 
-from app.cas.parser import MathParseError, safe_parse_latex
 from app.cas.equivalence import check_equivalence
 from app.cas.misconceptions import classify_misconception
+from app.cas.parser import MathParseError, safe_parse_latex
 from app.core.config import settings
+
+# Load and check the ANTLR grammar at application import. Lazy import of
+# SymPy's parser and scientific libraries otherwise consumes the first
+# learner's verification deadline, even for simple expressions.
+if safe_parse_latex("x") != sp.Symbol("x"):
+    raise RuntimeError("LaTeX parser failed its startup check")
 
 router = APIRouter(prefix="/verify", tags=["Symbolic Verification"])
 _executor = ThreadPoolExecutor(max_workers=4)
@@ -19,6 +28,7 @@ class VerifyStepRequest(BaseModel):
     student_latex: str = Field(..., description="Student submitted LaTeX expression or equation")
     target_latex: str = Field(..., description="Expected reference LaTeX expression or equation")
     previous_step_latex: str | None = Field(default=None)
+    domain: Literal["real", "complex"] = "real"
     topic_tag: str | None = Field(default=None)
     require_constant_of_integration: bool = Field(default=False)
     check_mode: Literal["final", "intermediate"] = Field(
@@ -29,7 +39,7 @@ class VerifyStepRequest(BaseModel):
 
 class VerifyStepResponse(BaseModel):
     is_equivalent: bool
-    feedback_type: Literal["correct", "misconception", "incorrect", "syntax_error"]
+    feedback_type: Literal["correct", "misconception", "incorrect", "syntax_error", "indeterminate", "undefined"]
     message: str
     normalized_student_latex: str | None = None
     normalized_target_latex: str | None = None
@@ -55,6 +65,9 @@ def _has_isolated_variable(student_eq: sp.Equality, target_eq: sp.Equality) -> b
 
 
 def _evaluate_step_sync(payload: VerifyStepRequest) -> VerifyStepResponse:
+    if payload.check_mode == "intermediate" and not payload.previous_step_latex:
+        return VerifyStepResponse(is_equivalent=False, feedback_type="indeterminate",
+                                  message="An intermediate check requires the preceding line.")
     student_raw = payload.student_latex
     reference_raw = (
         payload.previous_step_latex
@@ -70,13 +83,26 @@ def _evaluate_step_sync(payload: VerifyStepRequest) -> VerifyStepResponse:
     try:
         student_obj = safe_parse_latex(student_raw)
         reference_obj = safe_parse_latex(reference_raw)
-        prev_obj = safe_parse_latex(payload.previous_step_latex) if payload.previous_step_latex else None
     except MathParseError as exc:
         return VerifyStepResponse(is_equivalent=False, feedback_type="syntax_error", message=str(exc))
 
-    eq_result = check_equivalence(student_obj, reference_obj)
+    # Optional diagnostic context can contain display-only LaTeX. A final
+    # answer is graded against its target even if that context cannot parse.
+    try:
+        prev_obj = safe_parse_latex(payload.previous_step_latex) if payload.previous_step_latex else None
+    except MathParseError:
+        prev_obj = None
+
+    eq_result = check_equivalence(student_obj, reference_obj, domain=payload.domain)
     norm_student = sp.latex(student_obj)
     norm_ref = sp.latex(reference_obj)
+
+    if eq_result.status in ("indeterminate", "undefined"):
+        return VerifyStepResponse(
+            is_equivalent=False, feedback_type=eq_result.status,
+            message=eq_result.structural_note or "Unable to grade.",
+            normalized_student_latex=norm_student, normalized_target_latex=norm_ref,
+        )
 
     if eq_result.is_equivalent:
         if payload.check_mode == "intermediate":
@@ -88,19 +114,22 @@ def _evaluate_step_sync(payload: VerifyStepRequest) -> VerifyStepResponse:
                 normalized_target_latex=norm_ref,
             )
 
-        if isinstance(student_obj, sp.Equality) and isinstance(reference_obj, sp.Equality):
-            if not _has_isolated_variable(student_obj, reference_obj):
-                return VerifyStepResponse(
-                    is_equivalent=False,
-                    feedback_type="misconception",
-                    message=(
-                        f"Your equation is valid, but isolate {sp.latex(reference_obj.lhs)} "
-                        "completely for your final answer (or record this as an Intermediate Step)."
-                    ),
-                    normalized_student_latex=norm_student,
-                    normalized_target_latex=norm_ref,
-                    misconception_code="VARIABLE_NOT_ISOLATED",
-                )
+        if (
+            isinstance(student_obj, sp.Equality)
+            and isinstance(reference_obj, sp.Equality)
+            and not _has_isolated_variable(student_obj, reference_obj)
+        ):
+            return VerifyStepResponse(
+                is_equivalent=False,
+                feedback_type="misconception",
+                message=(
+                    f"Your equation is valid, but isolate {sp.latex(reference_obj.lhs)} "
+                    "completely for your final answer (or record this as an Intermediate Step)."
+                ),
+                normalized_student_latex=norm_student,
+                normalized_target_latex=norm_ref,
+                misconception_code="VARIABLE_NOT_ISOLATED",
+            )
 
         if payload.require_constant_of_integration and not has_const:
             return VerifyStepResponse(

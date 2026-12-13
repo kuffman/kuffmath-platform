@@ -1,7 +1,9 @@
 from __future__ import annotations
+
 import re
+
 import sympy as sp
-from sympy.parsing.latex import parse_latex, LaTeXParsingError
+from sympy.parsing.latex import LaTeXParsingError, parse_latex
 
 MAX_LATEX_LENGTH = 500
 FORBIDDEN_COMMANDS = (
@@ -59,7 +61,21 @@ def normalize_mathlive_latex(raw_latex: str) -> str:
 def safe_parse_latex(raw_latex: str) -> sp.Basic:
     cleaned = normalize_mathlive_latex(raw_latex)
     try:
-        parsed = parse_latex(cleaned)
+        # Keep both sides, even for tautologies. ANTLR may otherwise reduce
+        # an Equality to a Boolean and erase its original exclusions.
+        def exact_decimal(match):
+            value = sp.Rational(match.group())
+            return rf"(\frac{{{value.p}}}{{{value.q}}})"
+
+        # In school algebra x(x−1) denotes multiplication. Preserve f(x),
+        # y(x) and named functions, whose meaning cannot be inferred here.
+        cleaned = re.sub(r"(?<![a-zA-Z\\])([xyz])\s*(?=\(\s*\1(?![a-zA-Z]))", r"\1*", cleaned)
+        parts = cleaned.split("=")
+        if len(parts) > 2 or not all(p.strip() for p in parts):
+            raise MathParseError("Expected a single expression or equation.")
+        sides = [parse_latex(re.sub(r"\d+\.\d+", exact_decimal, p.strip()), strict=True)
+                 for p in parts]
+        parsed = sp.Eq(*sides, evaluate=False) if len(sides) == 2 else sides[0]
     except (LaTeXParsingError, Exception) as exc:
         raise MathParseError(f"Could not parse mathematical syntax: {exc}") from exc
 

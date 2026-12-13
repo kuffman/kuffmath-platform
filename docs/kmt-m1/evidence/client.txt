@@ -1,0 +1,13 @@
+✔ only conclusive results update a supported mastery record (1.402ms)
+✔ contradictory or incomplete responses are ungraded (0.0555ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 68.109
+PASS inversion pole, boundary suppression and regular contour recovery
+PASS ungraded scratchpad and unchanged mastery
+PASS ungraded exam, score exclusion and unchanged mastery 6

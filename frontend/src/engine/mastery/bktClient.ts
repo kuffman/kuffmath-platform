@@ -1,4 +1,4 @@
-import type { PreUniModuleId } from "@/types/math";
+import type { PreUniModuleId, VerifyStepResponse } from "@/types/math";
 
 export type ConcreteModuleId = Exclude<PreUniModuleId, "all">;
 
@@ -112,6 +112,17 @@ export function saveBktState(state: BKTState): void {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch {
     // Ignore storage quota errors in private browsing
+  }
+}
+
+export function isGraded(result: VerifyStepResponse): boolean {
+  return (result.feedback_type === "correct" && result.is_equivalent === true) ||
+    (["incorrect", "misconception"].includes(result.feedback_type) && result.is_equivalent === false);
+}
+
+export function recordVerification(moduleId: PreUniModuleId, result: VerifyStepResponse) {
+  if (isGraded(result) && MODULE_METADATA.some((m) => m.id === moduleId)) {
+    recordAttemptBkt(moduleId, result.is_equivalent);
   }
 }
 

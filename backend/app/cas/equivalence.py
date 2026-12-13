@@ -1,5 +1,9 @@
+"""Exact grading for supported expressions and equations, with original domains."""
 from __future__ import annotations
+
 from dataclasses import dataclass
+from typing import Literal
+
 import sympy as sp
 
 
@@ -9,77 +13,173 @@ class EquivalenceResult:
     student_expr: sp.Basic
     target_expr: sp.Basic
     structural_note: str | None = None
+    status: Literal["equivalent", "different", "indeterminate", "undefined"] = "different"
 
 
-def _numeric_spot_check(diff_expr: sp.Expr, symbols: list[sp.Symbol]) -> bool:
-    test_values = [0.37, 1.13, -0.79, 2.41, -1.67]
-    valid_checks = 0
+class Unsupported(Exception):
+    """No exact domain or equality certificate is available."""
 
-    for idx, base_val in enumerate(test_values):
-        subs_map = {
-            sym: sp.Float(base_val + 0.19 * s_idx + 0.05 * idx)
-            for s_idx, sym in enumerate(symbols)
-        }
-        try:
-            evaluated = complex(diff_expr.subs(subs_map).evalf())
-            if any(v != v or abs(v) == float("inf") for v in (evaluated.real, evaluated.imag)):
-                continue
-            valid_checks += 1
-            if abs(evaluated) > 1e-7:
-                return False
-        except (ZeroDivisionError, ValueError, TypeError):
+
+class Undefined(Exception):
+    """An operand has no defined values in the selected domain."""
+
+
+def _zero_set(expr, symbol, universe):
+    if not expr.free_symbols:
+        if expr.is_zero is None:
+            raise Unsupported
+        return universe if expr.is_zero else sp.S.EmptySet
+    if symbol is None:
+        raise Unsupported
+    roots = sp.solveset(expr, symbol, domain=universe)
+    if roots.has(sp.ConditionSet, sp.Float):
+        raise Unsupported
+    return roots
+
+
+def _domain(original, symbol, universe, substitutions):
+    """Collect constraints from every original node before cancelling any factors."""
+    domain = universe
+    for node in sp.postorder_traversal(original):
+        if isinstance(node, sp.Float):
+            raise Unsupported
+        if node in (sp.zoo, sp.oo, -sp.oo, sp.nan):
+            raise Undefined
+        if isinstance(node, (sp.Number, sp.NumberSymbol, sp.Symbol, sp.Equality,
+                             sp.Add, sp.Mul)) or node == sp.I:
             continue
+        if node.func in (sp.sin, sp.cos, sp.exp, sp.Abs):
+            continue
+        if node.func == sp.tan:
+            domain -= _zero_set(sp.cos(node.args[0].xreplace(substitutions)), symbol, universe)
+            continue
+        if node.func == sp.log:
+            if len(node.args) > 1 and node.args[1] != sp.E:
+                raise Unsupported
+            base = node.args[0].xreplace(substitutions)
+            positive = True
+        elif node.is_Pow:
+            base = node.base.xreplace(substitutions)
+            power = sp.simplify(node.exp.xreplace(substitutions))
+            if not power.is_Rational:
+                if base.is_positive is True:
+                    continue
+                raise Unsupported
+            if power <= 0:
+                domain -= _zero_set(base, symbol, universe)
+            if power.is_integer:
+                continue
+            # Real radicals are restricted to the real principal branch.
+            if power.q % 2 and universe == sp.S.Reals and base.is_nonnegative is not True:
+                raise Unsupported
+            positive = False
+        else:
+            raise Unsupported
 
-    return valid_checks >= 3
+        if universe == sp.S.Complexes:
+            if positive:
+                domain -= _zero_set(base, symbol, universe)
+            continue
+        if base.is_real is not True:
+            raise Unsupported
+        condition = base > 0 if positive else base >= 0
+        if condition == sp.S.false:
+            raise Undefined
+        if condition != sp.S.true:
+            if symbol is None:
+                raise Unsupported
+            domain &= sp.solve_univariate_inequality(condition, symbol, relational=False)
+
+    if domain.is_empty:
+        raise Undefined
+    if domain.is_empty is None:
+        raise Unsupported
+    return domain
 
 
-def _are_expressions_equal(expr_a: sp.Expr, expr_b: sp.Expr) -> bool:
-    if expr_a == expr_b:
+def _same_set(left, right):
+    if left == right:
         return True
+    delta = left.symmetric_difference(right)
+    if delta.is_empty is None:
+        raise Unsupported
+    return delta.is_empty
 
-    diff = expr_a - expr_b
-    if sp.expand(diff) == 0 or sp.simplify(diff) == 0 or sp.trigsimp(diff) == 0:
+
+def _identity(left, right, symbols, domain):
+    difference = sp.simplify(left - right)
+    if difference == 0:
         return True
-
-    free_syms = sorted(diff.free_symbols, key=lambda s: s.name)
-    if not free_syms:
-        try:
-            return abs(complex(diff.evalf())) < 1e-9
-        except (ValueError, TypeError):
+    if difference.has(sp.nan, sp.zoo, sp.oo, -sp.oo, sp.Float):
+        raise Unsupported
+    if difference.is_zero is False:
+        return False
+    # Exact substitutions can disprove equality. Agreement never proves it.
+    for n in (0, 1, -1, 2, -2, 3):
+        if domain.contains(n) != sp.S.true:
+            continue
+        value = difference.subs({s: n + i for i, s in enumerate(symbols)})
+        if value.is_finite is True and value.is_zero is False:
             return False
-
-    return _numeric_spot_check(diff, free_syms)
+    if symbols and difference.is_polynomial(*symbols) and domain.is_finite_set is False:
+        poly = sp.Poly(difference, *symbols)
+        if any(c.is_zero is False for c in poly.coeffs()):
+            return False
+    raise Unsupported
 
 
 def check_equivalence(
     student_obj: sp.Basic,
     target_obj: sp.Basic,
     allow_equation_scaling: bool = True,
+    domain: Literal["real", "complex"] = "real",
 ) -> EquivalenceResult:
-    student_is_eq = isinstance(student_obj, sp.Equality)
-    target_is_eq = isinstance(target_obj, sp.Equality)
+    def result(status, note=None):
+        return EquivalenceResult(status == "equivalent", student_obj, target_obj, note, status)
 
-    if student_is_eq != target_is_eq:
-        note = (
-            "Expected an algebraic expression rather than an equation with '='."
-            if student_is_eq
-            else "Expected a full equation containing '=', not just a single expression."
-        )
-        return EquivalenceResult(False, student_obj, target_obj, structural_note=note)
+    if not all(isinstance(x, (sp.Expr, sp.Equality)) for x in (student_obj, target_obj)):
+        return result("indeterminate", "Only expressions and single equations can be graded.")
+    equation = isinstance(student_obj, sp.Equality)
+    universe = sp.S.Reals if domain == "real" else sp.S.Complexes
+    original = sorted(student_obj.free_symbols | target_obj.free_symbols, key=sp.default_sort_key)
+    constants = {sp.Symbol("pi"): sp.pi, sp.Symbol("i"): sp.I, sp.Symbol("e"): sp.E}
+    variables = [s for s in original if s not in constants]
+    symbols = [sp.Symbol(s.name, **{domain: True}) for s in variables]
+    replace = constants | dict(zip(variables, symbols))
+    symbol = symbols[0] if len(symbols) == 1 else None
+    try:
+        sd, td = (_domain(obj, symbol, universe, replace) for obj in (student_obj, target_obj))
+        # Resolve undefined/unsupported operands before assessing presentation.
+        if equation != isinstance(target_obj, sp.Equality):
+            return result("different", "Match the requested answer form (equation or expression).")
+        if not equation:
+            if not _same_set(sd, td):
+                return result("different", "The expressions have different domains of definition.")
+            same = _identity(student_obj.xreplace(replace), target_obj.xreplace(replace), symbols, sd)
+        else:
+            def residual(eq):
+                return sp.simplify(eq.lhs.xreplace(replace) - eq.rhs.xreplace(replace))
 
-    if student_is_eq and target_is_eq:
-        s_canon = sp.simplify(student_obj.lhs - student_obj.rhs)
-        t_canon = sp.simplify(target_obj.lhs - target_obj.rhs)
-
-        if _are_expressions_equal(s_canon, t_canon) or _are_expressions_equal(s_canon, -t_canon):
-            return EquivalenceResult(True, student_obj, target_obj)
-
-        if allow_equation_scaling and t_canon != 0:
-            ratio = sp.simplify(s_canon / t_canon)
-            if ratio.is_number and ratio != 0:
-                return EquivalenceResult(True, student_obj, target_obj)
-
-        return EquivalenceResult(False, student_obj, target_obj)
-
-    assert isinstance(student_obj, sp.Expr) and isinstance(target_obj, sp.Expr)
-    return EquivalenceResult(_are_expressions_equal(student_obj, target_obj), student_obj, target_obj)
+            a, b = residual(student_obj), residual(target_obj)
+            if sd == td and (a == b or a == -b):
+                same = True
+            elif not allow_equation_scaling:
+                same = False
+            elif len(symbols) <= 1:
+                same = _same_set(sd & _zero_set(a, symbol, universe),
+                                 td & _zero_set(b, symbol, universe))
+            else:
+                # A nonzero constant multiple preserves the zero locus, including
+                # multivariate equations for which we cannot enumerate roots.
+                ratio = sp.cancel(a / b)
+                if not (sd == td and ratio.is_number and ratio.is_finite is True
+                        and ratio.is_zero is False and sp.simplify(a - ratio * b) == 0):
+                    raise Unsupported
+                same = True
+            if not same:
+                return result("different", "The equations do not have the same allowed solutions.")
+        return result("equivalent" if same else "different")
+    except Undefined:
+        return result("undefined", "An expression is undefined throughout the selected domain.")
+    except (Unsupported, NotImplementedError, ValueError, TypeError, ArithmeticError, sp.PolynomialError):
+        return result("indeterminate", "Exact equivalence could not be established in this domain.")

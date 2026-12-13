@@ -11,7 +11,7 @@ import {
 import { MathDisplay } from "@/engine/math/MathDisplay";
 import { MathInput } from "@/engine/math/MathInput";
 import { generateExamPaper, verifyMathStep } from "@/services/casApi";
-import { recordAttemptBkt, type ConcreteModuleId } from "@/engine/mastery/bktClient";
+import { isGraded, recordVerification, type ConcreteModuleId } from "@/engine/mastery/bktClient";
 import type { PracticeProblem, VerifyStepResponse } from "@/types/math";
 
 interface ExamTemplate {
@@ -145,6 +145,7 @@ export function ExamSimulator() {
         try {
           verification = await verifyMathStep({
             student_latex: submitted,
+            domain: q.moduleId === "uni_complex_analysis" || q.topicTag.includes("complex") ? "complex" : "real",
             target_latex: q.targetLatex,
             previous_step_latex: q.initialWorkLatex,
             topic_tag: q.topicTag,
@@ -154,13 +155,13 @@ export function ExamSimulator() {
         } catch {
           verification = {
             is_equivalent: false,
-            feedback_type: "syntax_error",
-            message: "Could not verify response due to a connection error.",
+            feedback_type: "indeterminate",
+            message: "Verification unavailable. This question was left ungraded.",
           };
         }
       }
 
-      recordAttemptBkt(q.moduleId, verification.is_equivalent);
+      recordVerification(q.moduleId, verification);
       results.push({
         problem: q,
         studentLatex: submitted,
@@ -307,8 +308,9 @@ export function ExamSimulator() {
     );
   }
 
-  const scoreCount = gradedResults.filter((r) => r.verification.is_equivalent).length;
-  const scorePct = Math.round((scoreCount / Math.max(1, gradedResults.length)) * 100);
+  const graded = gradedResults.filter((r) => isGraded(r.verification));
+  const scoreCount = graded.filter((r) => r.verification.is_equivalent).length;
+  const scorePct = Math.round((scoreCount / Math.max(1, graded.length)) * 100);
 
   return (
     <section className="scratchpad-container">
@@ -325,27 +327,27 @@ export function ExamSimulator() {
 
         <div className="score-summary-banner">
           <div className="big-score">
-            {scoreCount} / {gradedResults.length} <span>({scorePct}%)</span>
+            {graded.length ? <>{scoreCount} / {graded.length} <span>({scorePct}%)</span></> : "No graded answers"}
           </div>
           <p>
-            All question outcomes have been recorded into your Bayesian Knowledge Tracing mastery
-            profile.
+            {gradedResults.length - graded.length} ungraded. Only graded answers count toward the score and mastery.
           </p>
         </div>
 
         <div className="marking-scheme-list">
           {gradedResults.map((item, idx) => {
-            const passed = item.verification.is_equivalent;
+            const gradedItem = isGraded(item.verification);
+            const passed = gradedItem && item.verification.is_equivalent;
             return (
               <div
                 key={item.problem.id}
-                className={`marking-item ${passed ? "mark-pass" : "mark-fail"}`}
+                className={`marking-item ${!gradedItem ? "" : passed ? "mark-pass" : "mark-fail"}`}
               >
                 <div className="marking-header">
                   <strong>
                     Q{idx + 1}: {item.problem.title}
                   </strong>
-                  {passed ? (
+                  {!gradedItem ? <span className="mark-badge">Ungraded</span> : passed ? (
                     <span className="mark-badge pass">
                       <CheckCircle2 size={14} /> 1 / 1 Mark
                     </span>

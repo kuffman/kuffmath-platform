@@ -55,6 +55,7 @@ export const ComplexAnalysisLab: React.FC = () => {
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
+    setData(null);
     setError(null);
 
     analyzeComplex({
@@ -305,7 +306,7 @@ export const ComplexAnalysisLab: React.FC = () => {
                       />
                     ) : null
                   )}
-                  {data && (
+                  {data?.conformal.w0 && !data.conformal.plot_clipped && (
                     <Point
                       x={data.conformal.w0[0]}
                       y={data.conformal.w0[1]}
@@ -374,7 +375,12 @@ export const ComplexAnalysisLab: React.FC = () => {
                 <div style={{ padding: "0.65rem", background: "#f8fafc", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
                   <div style={{ color: "#64748b", fontSize: "0.75rem" }}>Local Scaling &amp; Rotation at z₀</div>
                   <div style={{ marginTop: "0.25rem", fontWeight: 700, fontSize: "0.9rem" }}>
-                    |f&apos;(z₀)| = {data.conformal.magnification} &nbsp;|&nbsp; arg f&apos;(z₀) = {data.conformal.rotation_deg}°
+                    <div>f(z₀) (Re, Im) = {data.conformal.w0?.join(", ") ?? (data.conformal.point_status === "singular" ? "undefined" : "unavailable")}
+                      {data.conformal.plot_clipped && " (outside plot limit)"}</div>
+                    {data.conformal.magnification === null
+                      ? "No local scaling or rotation available"
+                      : <>|f&apos;(z₀)| = {data.conformal.magnification} · Rotation {data.conformal.rotation_deg === null
+                        ? "undefined" : data.conformal.rotation_deg + "°"}</>}
                   </div>
                 </div>
               </div>
@@ -499,7 +505,7 @@ export const ComplexAnalysisLab: React.FC = () => {
                     key={idx}
                     x={p.x}
                     y={p.y}
-                    color={p.inside_contour ? "#dc2626" : "#94a3b8"}
+                    color={p.inside_contour === null ? "#b45309" : p.inside_contour ? "#dc2626" : "#94a3b8"}
                   />
                 ))}
               </Mafs>
@@ -509,6 +515,7 @@ export const ComplexAnalysisLab: React.FC = () => {
               <span><strong style={{ color: "#7c3aed" }}>◯</strong> Positively Oriented Contour C</span>
               <span><strong style={{ color: "#dc2626" }}>●</strong> Enclosed Pole</span>
               <span><strong style={{ color: "#94a3b8" }}>●</strong> Exterior Pole</span>
+              <span><strong style={{ color: "#b45309" }}>●</strong> On or near C</span>
             </div>
           </div>
 
@@ -535,17 +542,25 @@ export const ComplexAnalysisLab: React.FC = () => {
                 </div>
 
                 <div style={{ padding: "0.75rem", background: "#f5f3ff", border: "1px solid #ddd6fe", borderRadius: "8px" }}>
-                  <div style={{ color: "#5b21b6", fontSize: "0.78rem", fontWeight: 700, marginBottom: "0.3rem" }}>
-                    Cauchy Residue Theorem ({data.contour.enclosed_count} pole{data.contour.enclosed_count === 1 ? "" : "s"} enclosed)
-                  </div>
-                  <MathFormula
-                    latex={`\oint_C g(z)\,dz = 2\pi i \sum_{z_k \in \text{int}(C)} \operatorname{Res}(g, z_k) = ${data.contour.integral_latex}`}
-                    display
-                  />
-                  <div style={{ fontSize: "0.82rem", color: "#4c1d95", marginTop: "0.25rem" }}>
-                    Numeric value: {data.contour.integral_re} {data.contour.integral_im >= 0 ? "+" : "−"}{" "}
-                    {Math.abs(data.contour.integral_im)}i
-                  </div>
+                  {data.contour.integral_status === "defined" &&
+                    data.contour.integral_re !== null && data.contour.integral_im !== null ? (
+                    <>
+                      <strong>Residue theorem · poles enclosed {data.contour.enclosed_count}</strong>
+                      <MathFormula
+                        latex={String.raw`\oint_C g(z)\,dz = 2\pi i \sum_{z_k \in \text{int}(C)} \operatorname{Res}(g, z_k) = ${data.contour.integral_latex}`}
+                        display
+                      />
+                      <div>Numeric value: {data.contour.integral_re} {data.contour.integral_im >= 0 ? "+" : "−"}{" "}
+                        {Math.abs(data.contour.integral_im)}i</div>
+                    </>
+                  ) : (
+                    <div role="status">
+                      {data.contour.integral_status === "undefined"
+                        ? "Undefined integral. A pole lies on C."
+                        : "Indeterminate integral. A pole is too close to C."}
+                      {" "}Move the centre or change the radius.
+                    </div>
+                  )}
                 </div>
 
                 <div style={{ display: "flex", flexDirection: "column", gap: "0.45rem" }}>
@@ -569,7 +584,7 @@ export const ComplexAnalysisLab: React.FC = () => {
                       <div>
                         <strong>{p.label}</strong> (order {p.order}) —{" "}
                         <span style={{ color: p.inside_contour ? "#b91c1c" : "#64748b", fontWeight: 600 }}>
-                          {p.inside_contour ? "Inside C" : "Outside C"}
+                          {{ inside: "Inside C", outside: "Outside C", on_contour: "On C", near_contour: "Near C" }[p.position]}
                         </span>
                       </div>
                       <div>
