@@ -37,7 +37,12 @@ export default function App() {
   const [scratchpadModule, setScratchpadModule] = useState<PreUniModuleId>("all");
 
   useEffect(() => {
-    checkBackendHealth().then(setCasOnline);
+    const refreshHealth = () => {
+      checkBackendHealth().then(setCasOnline);
+    };
+    refreshHealth();
+    window.addEventListener("focus", refreshHealth);
+    return () => window.removeEventListener("focus", refreshHealth);
   }, []);
 
   const handlePracticeFromMastery = (mod: PreUniModuleId) => {
@@ -103,11 +108,11 @@ export default function App() {
           }
         >
           <span className="status-dot" />
-          {casOnline
-            ? casNode === "cloud-fallback"
-              ? "SymPy CAS · Cloud Fallback"
-              : "SymPy CAS · Local M1"
-            : "CAS Offline"}
+          {casOnline && casNode === "cloud-fallback"
+            ? "SymPy CAS · Cloud Fallback"
+            : casOnline && casNode === "local-m1"
+              ? "SymPy CAS · Local M1"
+              : "CAS Offline"}
         </div>
         </div>
       </header>

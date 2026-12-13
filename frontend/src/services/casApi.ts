@@ -65,14 +65,23 @@ async function fetchWithTimeout(
   }
 }
 
+function resolveCasUrl(baseOrigin: string, path: string): string {
+  const cleanOrigin = baseOrigin.replace(/\/api\/v1$/, "").replace(/\/$/, "");
+  if (path === "/health" || path.startsWith("/api/v1")) {
+    return `${cleanOrigin}${path}`;
+  }
+  return `${cleanOrigin}/api/v1${path}`;
+}
+
 async function casFetch(path: string, init?: RequestInit): Promise<Response> {
   try {
     const primaryRes = await fetchWithTimeout(
-      `${PRIMARY_CAS_URL}${path}`,
+      resolveCasUrl(PRIMARY_CAS_URL, path),
       init,
       3000
     );
-    if (primaryRes.ok || primaryRes.status < 500) {
+    const contentType = primaryRes.headers.get("content-type") || "";
+    if ((primaryRes.ok || primaryRes.status < 500) && !contentType.includes("text/html")) {
       updateCasNode("local-m1");
       return primaryRes;
     }
@@ -81,13 +90,19 @@ async function casFetch(path: string, init?: RequestInit): Promise<Response> {
   }
 
   if (FALLBACK_CAS_URL) {
-    const fallbackRes = await fetchWithTimeout(
-      `${FALLBACK_CAS_URL}${path}`,
-      init,
-      15000
-    );
-    updateCasNode(fallbackRes.ok ? "cloud-fallback" : "offline");
-    return fallbackRes;
+    try {
+      const fallbackRes = await fetchWithTimeout(
+        resolveCasUrl(FALLBACK_CAS_URL, path),
+        init,
+        15000
+      );
+      const contentType = fallbackRes.headers.get("content-type") || "";
+      const valid = fallbackRes.ok && !contentType.includes("text/html");
+      updateCasNode(valid ? "cloud-fallback" : "offline");
+      return fallbackRes;
+    } catch {
+      // Cloud Run fallback also unreachable
+    }
   }
 
   updateCasNode("offline");
@@ -227,9 +242,11 @@ export async function analyzeOdeAndField(
 
 export async function checkBackendHealth(): Promise<boolean> {
   try {
-    const res = await fetch(`${SERVER_ORIGIN}/health`);
-    return res.ok;
+    const res = await casFetch("/health", { method: "GET" });
+    const contentType = res.headers.get("content-type") || "";
+    return res.ok && !contentType.includes("text/html");
   } catch {
+    updateCasNode("offline");
     return false;
   }
 }
