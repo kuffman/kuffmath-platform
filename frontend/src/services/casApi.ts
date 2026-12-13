@@ -1,0 +1,96 @@
+import type {
+  PracticeProblem,
+  PreUniModuleId,
+  VerifyStepRequest,
+  VerifyStepResponse,
+} from "@/types/math";
+
+const API_BASE = "/api/v1";
+
+interface RawGeneratedProblem {
+  problem_id: string;
+  module_id: PreUniModuleId;
+  module_label: string;
+  title: string;
+  prompt_text: string;
+  prompt_latex: string;
+  initial_work_latex: string;
+  target_latex: string;
+  topic_tag: string;
+  require_constant_of_integration: boolean;
+  hint_latex: string;
+}
+
+function mapRawProblem(raw: RawGeneratedProblem): PracticeProblem {
+  return {
+    id: raw.problem_id,
+    moduleId: raw.module_id,
+    moduleLabel: raw.module_label,
+    title: raw.title,
+    promptText: raw.prompt_text,
+    promptLatex: raw.prompt_latex,
+    initialWorkLatex: raw.initial_work_latex,
+    targetLatex: raw.target_latex,
+    topicTag: raw.topic_tag,
+    requireConstantOfIntegration: raw.require_constant_of_integration,
+    hintLatex: raw.hint_latex,
+  };
+}
+
+export async function verifyMathStep(payload: VerifyStepRequest): Promise<VerifyStepResponse> {
+  const response = await fetch(`${API_BASE}/verify`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+
+  if (!response.ok) {
+    const errorBody = await response.json().catch(() => ({ detail: "Symbolic verification failed." }));
+    throw new Error(errorBody.detail || `Server error (${response.status})`);
+  }
+
+  return response.json() as Promise<VerifyStepResponse>;
+}
+
+export async function generatePracticeProblem(
+  moduleId: PreUniModuleId = "all"
+): Promise<PracticeProblem> {
+  const response = await fetch(`${API_BASE}/generate`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ module_id: moduleId, difficulty: "standard" }),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Problem generation failed (${response.status})`);
+  }
+
+  const raw = (await response.json()) as RawGeneratedProblem;
+  return mapRawProblem(raw);
+}
+
+export async function generateExamPaper(
+  modules: Exclude<PreUniModuleId, "all">[]
+): Promise<PracticeProblem[]> {
+  const response = await fetch(`${API_BASE}/generate/exam`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ modules }),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Exam paper generation failed (${response.status})`);
+  }
+
+  const rawList = (await response.json()) as RawGeneratedProblem[];
+  return rawList.map(mapRawProblem);
+}
+
+export async function checkBackendHealth(): Promise<boolean> {
+  try {
+    const res = await fetch("/health");
+    return res.ok;
+  } catch {
+    return false;
+  }
+}

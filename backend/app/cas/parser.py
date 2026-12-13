@@ -1,0 +1,67 @@
+import re
+import sympy as sp
+from sympy.parsing.latex import parse_latex, LaTeXParsingError
+
+MAX_LATEX_LENGTH = 500
+FORBIDDEN_COMMANDS = (
+    r"\input",
+    r"\include",
+    r"\write",
+    r"\read",
+    r"\openout",
+    r"\openin",
+    r"\catcode",
+    r"\def",
+    r"\let",
+)
+
+
+class MathParseError(ValueError):
+    """Raised when student or target LaTeX cannot be safely parsed."""
+
+
+def normalize_mathlive_latex(raw_latex: str) -> str:
+    text = raw_latex.strip()
+    if not text:
+        raise MathParseError("Empty mathematical expression.")
+    if len(text) > MAX_LATEX_LENGTH:
+        raise MathParseError(f"Expression exceeds maximum length of {MAX_LATEX_LENGTH} characters.")
+
+    lowered = text.lower()
+    for cmd in FORBIDDEN_COMMANDS:
+        if cmd in lowered:
+            raise MathParseError(f"Unsupported LaTeX command: {cmd}")
+
+    replacements = [
+        (r"\left(", "("),
+        (r"\right)", ")"),
+        (r"\left[", "["),
+        (r"\right]", "]"),
+        (r"\left|", "|"),
+        (r"\right|", "|"),
+        (r"\dfrac", r"\frac"),
+        (r"\tfrac", r"\frac"),
+        (r"\exponentialE", "e"),
+        (r"\imaginaryI", "i"),
+        (r"\cdot", " * "),
+        (r"\times", " * "),
+        (r"\,", " "),
+        (r"\;", " "),
+        (r"\!", ""),
+    ]
+    for old, new in replacements:
+        text = text.replace(old, new)
+
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def safe_parse_latex(raw_latex: str) -> sp.Basic:
+    cleaned = normalize_mathlive_latex(raw_latex)
+    try:
+        parsed = parse_latex(cleaned)
+    except (LaTeXParsingError, Exception) as exc:
+        raise MathParseError(f"Could not parse mathematical syntax: {exc}") from exc
+
+    if parsed is None:
+        raise MathParseError("Parsed result is empty.")
+    return parsed

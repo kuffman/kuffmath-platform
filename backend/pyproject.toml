@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=69.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kuffmath-cas-backend"
+version = "0.1.0"
+description = "Symbolic Computer Algebra System (CAS) & step-verification API"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.32.0",
+    "pydantic>=2.9.0",
+    "pydantic-settings>=2.6.0",
+    "sympy>=1.13.3",
+    "antlr4-python3-runtime==4.11.1",
+    "numpy>=2.1.0",
+    "scipy>=1.14.0",
+    "redis>=5.2.0",
+    "firebase-admin>=6.6.0"
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3.0",
+    "httpx>=0.28.0",
+    "ruff>=0.8.0"
+]
+
+[tool.setuptools.packages.find]
+include = ["app*"]
