@@ -16,7 +16,6 @@ import type {
   ComplexAnalyzeResponse,
 } from "@/types/math";
 
-const SERVER_ORIGIN = (import.meta.env.VITE_CAS_SERVER_URL ?? "").replace(/\/$/, "");
 const PRIMARY_CAS_URL = (
   import.meta.env.VITE_CAS_PRIMARY_URL ||
   import.meta.env.VITE_CAS_API_URL ||
