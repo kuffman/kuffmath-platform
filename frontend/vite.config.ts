@@ -2,11 +2,13 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 import path from "path";
+import tailwindcss from "@tailwindcss/vite";
 
 const CAS_SERVER = process.env.VITE_CAS_SERVER || "http://100.127.135.57:8000";
 
 export default defineConfig({
   plugins: [
+    tailwindcss(),
     react(),
     VitePWA({
       registerType: "autoUpdate",

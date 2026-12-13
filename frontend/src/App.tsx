@@ -1,7 +1,21 @@
-import { getCasNode, subscribeCasNode, type CasNodeSource } from "./services/casApi";
-import { KuffTechSuiteBadge, KuffTechLegalFooter } from "@/components/KuffTechLegalFooter";
 import { useEffect, useState } from "react";
-import { Compass, Calculator, FileCheck2, BarChart3 } from "lucide-react";
+import {
+  Compass,
+  Calculator,
+  FileCheck2,
+  BarChart3,
+  Layers,
+} from "lucide-react";
+import {
+  checkBackendHealth,
+  getCasNode,
+  subscribeCasNode,
+  type CasNodeSource,
+} from "./services/casApi";
+import {
+  KuffTechSuiteBadge,
+  KuffTechLegalFooter,
+} from "@/components/KuffTechLegalFooter";
 import { StepScratchpad } from "@/components/StepScratchpad";
 import { ExamSimulator } from "@/components/ExamSimulator";
 import { MasteryDashboard } from "@/components/MasteryDashboard";
@@ -13,7 +27,6 @@ import { Multivariable3DLab } from "@/curriculum/university/labs/Multivariable3D
 import { DifferentialEquationsLab } from "@/curriculum/university/labs/DifferentialEquationsLab";
 import { FourierPdeLab } from "@/curriculum/university/labs/FourierPdeLab";
 import { ComplexAnalysisLab } from "@/curriculum/university/labs/ComplexAnalysisLab";
-import { checkBackendHealth } from "@/services/casApi";
 import type { PreUniModuleId } from "@/types/math";
 import "./App.css";
 
@@ -27,13 +40,34 @@ type ActiveLab =
   | "uni_ode_2d"
   | "uni_fourier_pde"
   | "uni_complex_2d";
+type LabTrackFilter = "all" | "pre-uni" | "university";
+
+interface LabNavItem {
+  id: ActiveLab;
+  track: "pre-uni" | "university";
+  badge: string;
+  label: string;
+}
+
+const LAB_ITEMS: LabNavItem[] = [
+  { id: "module2_functions", track: "pre-uni", badge: "M2", label: "Functions (2D)" },
+  { id: "module4_trig", track: "pre-uni", badge: "M4", label: "Unit Circle (2D)" },
+  { id: "module7_calculus", track: "pre-uni", badge: "M7", label: "Calculus (2D)" },
+  { id: "uni_linalg_3d", track: "university", badge: "Uni", label: "Linear Algebra (3D)" },
+  { id: "uni_multivar_3d", track: "university", badge: "Uni", label: "Multivariable (3D)" },
+  { id: "uni_ode_2d", track: "university", badge: "Uni", label: "ODEs & Vector Fields" },
+  { id: "uni_fourier_pde", track: "university", badge: "Uni", label: "Fourier & PDEs" },
+  { id: "uni_complex_2d", track: "university", badge: "Uni", label: "Complex Analysis" },
+];
 
 export default function App() {
   const [casOnline, setCasOnline] = useState<boolean>(false);
   const [casNode, setCasNode] = useState<CasNodeSource>(() => getCasNode());
   useEffect(() => subscribeCasNode(setCasNode), []);
+
   const [activeTab, setActiveTab] = useState<ActiveTab>("lab");
   const [activeLab, setActiveLab] = useState<ActiveLab>("uni_ode_2d");
+  const [labTrack, setLabTrack] = useState<LabTrackFilter>("all");
   const [scratchpadModule, setScratchpadModule] = useState<PreUniModuleId>("all");
 
   useEffect(() => {
@@ -50,169 +84,257 @@ export default function App() {
     setActiveTab("scratchpad");
   };
 
+  const handleTrackChange = (nextTrack: LabTrackFilter) => {
+    setLabTrack(nextTrack);
+    if (nextTrack !== "all") {
+      const currentMeta = LAB_ITEMS.find((item) => item.id === activeLab);
+      if (currentMeta && currentMeta.track !== nextTrack) {
+        const firstInTrack = LAB_ITEMS.find((item) => item.track === nextTrack);
+        if (firstInTrack) {
+          setActiveLab(firstInTrack.id);
+        }
+      }
+    }
+  };
+
+  const visibleLabs =
+    labTrack === "all"
+      ? LAB_ITEMS
+      : LAB_ITEMS.filter((item) => item.track === labTrack);
+
+  const isCloudFallback = casOnline && casNode === "cloud-fallback";
+  const isLocalM1 = casOnline && casNode === "local-m1";
+
   return (
-    <div className="app-shell">
-      <header className="top-bar">
-        <div>
-          <KuffTechSuiteBadge />
-          <h1 className="brand-title">KuffMath — Mathematics Workbench</h1>
-          <p className="brand-subtitle">
-            Pre-University &amp; University STEM Symbolic + 2D/3D Visual Engine
-          </p>
-        </div>
+    <div className="min-h-screen bg-slate-50 text-slate-900">
+      <div className="mx-auto max-w-[1400px] px-3 pt-3 pb-10 sm:px-6 sm:pt-4">
+        {/* Compact Top Workbench Header */}
+        <header className="mb-3 rounded-2xl border border-slate-200/90 bg-white/95 px-4 py-3 shadow-xs backdrop-blur sm:px-5 sm:py-3.5">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            {/* Brand & Ecosystem Identity */}
+            <div className="min-w-0">
+              <div className="mb-1 flex flex-wrap items-center gap-2">
+                <KuffTechSuiteBadge />
+                {/* Mobile-only inline CAS pill */}
+                <div
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium sm:hidden ${
+                    isCloudFallback
+                      ? "border-amber-200 bg-amber-50 text-amber-800"
+                      : isLocalM1
+                        ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                        : "border-rose-200 bg-rose-50 text-rose-700"
+                  }`}
+                >
+                  <span
+                    className={`h-2 w-2 rounded-full ${
+                      isCloudFallback
+                        ? "bg-amber-500"
+                        : isLocalM1
+                          ? "bg-emerald-500"
+                          : "bg-rose-500"
+                    }`}
+                  />
+                  {isCloudFallback
+                    ? "CAS · Cloud"
+                    : isLocalM1
+                      ? "CAS · Local M1"
+                      : "CAS Offline"}
+                </div>
+              </div>
 
-        <div className="header-actions">
-          <nav className="mode-nav" aria-label="Workspace mode">
-            <button
-              type="button"
-              className={`mode-btn ${activeTab === "lab" ? "active" : ""}`}
-              onClick={() => setActiveTab("lab")}
-            >
-              <Compass size={16} />
-              Visual Labs
-            </button>
-            <button
-              type="button"
-              className={`mode-btn ${activeTab === "scratchpad" ? "active" : ""}`}
-              onClick={() => setActiveTab("scratchpad")}
-            >
-              <Calculator size={16} />
-              Step Verifier
-            </button>
-            <button
-              type="button"
-              className={`mode-btn ${activeTab === "exam" ? "active" : ""}`}
-              onClick={() => setActiveTab("exam")}
-            >
-              <FileCheck2 size={16} />
-              Exam Simulator
-            </button>
-            <button
-              type="button"
-              className={`mode-btn ${activeTab === "mastery" ? "active" : ""}`}
-              onClick={() => setActiveTab("mastery")}
-            >
-              <BarChart3 size={16} />
-              Readiness
-            </button>
-          </nav>
-
-          <div
-          className={`status-pill ${casOnline ? "online" : ""}`}
-          title={
-            casOnline
-              ? casNode === "cloud-fallback"
-                ? "Connected to Google Cloud Run Fallback (europe-west1)"
-                : "Connected to KuffTech-M1-Server (Local Node)"
-              : "SymPy CAS Unreachable"
-          }
-        >
-          <span className="status-dot" />
-          {casOnline && casNode === "cloud-fallback"
-            ? "SymPy CAS · Cloud Fallback"
-            : casOnline && casNode === "local-m1"
-              ? "SymPy CAS · Local M1"
-              : "CAS Offline"}
-        </div>
-        </div>
-      </header>
-
-      <main>
-        {activeTab === "lab" && (
-          <>
-            <div className="lab-switcher-bar" role="tablist" aria-label="Interactive Visual Labs">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeLab === "module2_functions"}
-                className={`tab-btn ${activeLab === "module2_functions" ? "active" : ""}`}
-                onClick={() => setActiveLab("module2_functions")}
-              >
-                M2: Functions (2D)
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeLab === "module4_trig"}
-                className={`tab-btn ${activeLab === "module4_trig" ? "active" : ""}`}
-                onClick={() => setActiveLab("module4_trig")}
-              >
-                M4: Unit Circle (2D)
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeLab === "module7_calculus"}
-                className={`tab-btn ${activeLab === "module7_calculus" ? "active" : ""}`}
-                onClick={() => setActiveLab("module7_calculus")}
-              >
-                M7: Calculus (2D)
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeLab === "uni_linalg_3d"}
-                className={`tab-btn ${activeLab === "uni_linalg_3d" ? "active" : ""}`}
-                onClick={() => setActiveLab("uni_linalg_3d")}
-              >
-                Uni: Linear Algebra (3D)
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeLab === "uni_multivar_3d"}
-                className={`tab-btn ${activeLab === "uni_multivar_3d" ? "active" : ""}`}
-                onClick={() => setActiveLab("uni_multivar_3d")}
-              >
-                Uni: Multivariable (3D)
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeLab === "uni_ode_2d"}
-                className={`tab-btn ${activeLab === "uni_ode_2d" ? "active" : ""}`}
-                onClick={() => setActiveLab("uni_ode_2d")}
-              >
-                Uni: ODEs &amp; Vector Fields
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeLab === "uni_fourier_pde"}
-                className={`tab-btn ${activeLab === "uni_fourier_pde" ? "active" : ""}`}
-                onClick={() => setActiveLab("uni_fourier_pde")}
-              >
-                Uni: Fourier &amp; PDEs
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeLab === "uni_complex_2d"}
-                className={`tab-btn ${activeLab === "uni_complex_2d" ? "active" : ""}`}
-                onClick={() => setActiveLab("uni_complex_2d")}
-              >
-                Uni: Complex Analysis
-              </button>
+              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+                <h1 className="text-lg font-bold tracking-tight text-slate-950 sm:text-xl">
+                  KuffMath — Mathematics Workbench
+                </h1>
+                <p className="text-xs text-slate-500 sm:text-[13px]">
+                  Pre-University &amp; University STEM Symbolic + 2D/3D Visual Engine
+                </p>
+              </div>
             </div>
 
-            {activeLab === "module2_functions" && <FunctionTransformationLab />}
-            {activeLab === "module4_trig" && <UnitCircleLab />}
-            {activeLab === "module7_calculus" && <SecantTangentLab />}
-            {activeLab === "uni_linalg_3d" && <LinearAlgebra3DLab />}
-            {activeLab === "uni_multivar_3d" && <Multivariable3DLab />}
-            {activeLab === "uni_ode_2d" && <DifferentialEquationsLab />}
-            {activeLab === "uni_fourier_pde" && <FourierPdeLab />}
-            {activeLab === "uni_complex_2d" && <ComplexAnalysisLab />}
-          </>
-        )}
+            {/* Primary Mode Segmented Control & Desktop CAS Node Telemetry */}
+            <div className="flex flex-wrap items-center justify-between gap-2.5 sm:justify-start lg:justify-end">
+              <nav
+                aria-label="Workspace mode"
+                className="flex w-full overflow-x-auto rounded-xl border border-slate-200/80 bg-slate-100/90 p-1 sm:w-auto"
+              >
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("lab")}
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs transition sm:text-[13px] ${
+                    activeTab === "lab"
+                      ? "bg-white font-semibold text-slate-950 shadow-xs ring-1 ring-slate-900/5"
+                      : "font-medium text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  <Compass size={15} />
+                  <span>Visual Labs</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("scratchpad")}
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs transition sm:text-[13px] ${
+                    activeTab === "scratchpad"
+                      ? "bg-white font-semibold text-slate-950 shadow-xs ring-1 ring-slate-900/5"
+                      : "font-medium text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  <Calculator size={15} />
+                  <span>Step Verifier</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("exam")}
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs transition sm:text-[13px] ${
+                    activeTab === "exam"
+                      ? "bg-white font-semibold text-slate-950 shadow-xs ring-1 ring-slate-900/5"
+                      : "font-medium text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  <FileCheck2 size={15} />
+                  <span>Exam Simulator</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("mastery")}
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs transition sm:text-[13px] ${
+                    activeTab === "mastery"
+                      ? "bg-white font-semibold text-slate-950 shadow-xs ring-1 ring-slate-900/5"
+                      : "font-medium text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  <BarChart3 size={15} />
+                  <span>Readiness</span>
+                </button>
+              </nav>
 
-        {activeTab === "scratchpad" && <StepScratchpad initialModule={scratchpadModule} />}
-        {activeTab === "exam" && <ExamSimulator />}
-        {activeTab === "mastery" && (
-          <MasteryDashboard onPracticeModule={handlePracticeFromMastery} />
-        )}
-      </main>
-      <KuffTechLegalFooter />
+              {/* Desktop / Tablet CAS Status Pill */}
+              <div
+                title={
+                  isCloudFallback
+                    ? "Connected to Google Cloud Run Fallback (europe-west1)"
+                    : isLocalM1
+                      ? "Connected to KuffTech-M1-Server (Local Node)"
+                      : "SymPy CAS Unreachable"
+                }
+                className={`hidden shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold sm:inline-flex ${
+                  isCloudFallback
+                    ? "border-amber-200 bg-amber-50 text-amber-800"
+                    : isLocalM1
+                      ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                      : "border-rose-200 bg-rose-50 text-rose-700"
+                }`}
+              >
+                <span
+                  className={`h-2 w-2 rounded-full ${
+                    isCloudFallback
+                      ? "bg-amber-500"
+                      : isLocalM1
+                        ? "bg-emerald-500"
+                        : "bg-rose-500"
+                  }`}
+                />
+                <span>
+                  {isCloudFallback
+                    ? "SymPy CAS · Cloud Fallback"
+                    : isLocalM1
+                      ? "SymPy CAS · Local M1"
+                      : "CAS Offline"}
+                </span>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <main>
+          {activeTab === "lab" && (
+            <>
+              {/* Single-Row Curriculum Track Filter + Visual Lab Rail */}
+              <div className="mb-3 flex flex-col gap-2 rounded-xl border border-slate-200/80 bg-white px-3 py-2 shadow-2xs sm:flex-row sm:items-center">
+                <div className="flex shrink-0 items-center gap-1 border-b border-slate-100 pb-2 sm:border-r sm:border-b-0 sm:pr-2.5 sm:pb-0">
+                  <Layers size={14} className="mr-1 text-slate-400" />
+                  {(
+                    [
+                      { id: "all", label: "All" },
+                      { id: "pre-uni", label: "Pre-Uni" },
+                      { id: "university", label: "University" },
+                    ] as const
+                  ).map((track) => (
+                    <button
+                      key={track.id}
+                      type="button"
+                      onClick={() => handleTrackChange(track.id)}
+                      className={`rounded-md px-2 py-1 text-xs font-medium transition ${
+                        labTrack === track.id
+                          ? "bg-slate-200/80 font-semibold text-slate-900"
+                          : "text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+                      }`}
+                    >
+                      {track.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div
+                  role="tablist"
+                  aria-label="Interactive Visual Labs"
+                  className="flex items-center gap-1.5 overflow-x-auto py-0.5"
+                >
+                  {visibleLabs.map((lab) => {
+                    const selected = activeLab === lab.id;
+                    return (
+                      <button
+                        key={lab.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={selected}
+                        onClick={() => setActiveLab(lab.id)}
+                        className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
+                          selected
+                            ? "border-slate-900 bg-slate-900 text-white shadow-2xs"
+                            : "border-slate-200 bg-slate-50/70 text-slate-700 hover:border-slate-300 hover:bg-white hover:text-slate-950"
+                        }`}
+                      >
+                        <span
+                          className={`rounded px-1.5 py-0.5 text-[10px] font-semibold tracking-wide ${
+                            selected
+                              ? "bg-white/15 text-white"
+                              : lab.track === "pre-uni"
+                                ? "bg-sky-100 text-sky-800"
+                                : "bg-indigo-100 text-indigo-800"
+                          }`}
+                        >
+                          {lab.badge}
+                        </span>
+                        <span>{lab.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {activeLab === "module2_functions" && <FunctionTransformationLab />}
+              {activeLab === "module4_trig" && <UnitCircleLab />}
+              {activeLab === "module7_calculus" && <SecantTangentLab />}
+              {activeLab === "uni_linalg_3d" && <LinearAlgebra3DLab />}
+              {activeLab === "uni_multivar_3d" && <Multivariable3DLab />}
+              {activeLab === "uni_ode_2d" && <DifferentialEquationsLab />}
+              {activeLab === "uni_fourier_pde" && <FourierPdeLab />}
+              {activeLab === "uni_complex_2d" && <ComplexAnalysisLab />}
+            </>
+          )}
+
+          {activeTab === "scratchpad" && (
+            <StepScratchpad initialModule={scratchpadModule} />
+          )}
+          {activeTab === "exam" && <ExamSimulator />}
+          {activeTab === "mastery" && (
+            <MasteryDashboard onPracticeModule={handlePracticeFromMastery} />
+          )}
+        </main>
+
+        <KuffTechLegalFooter />
+      </div>
     </div>
   );
 }
