@@ -26,6 +26,7 @@ ModuleId = Literal[
 class GenerateProblemRequest(BaseModel):
     module_id: ModuleId = Field(default="all")
     difficulty: Literal["foundation", "standard", "challenge"] = Field(default="standard")
+    seed: int | None = Field(default=None, description="Optional deterministic RNG seed")
 
 
 class GeneratedProblemResponse(BaseModel):
@@ -694,6 +695,8 @@ GENERATORS = {
 @router.post("", response_model=GeneratedProblemResponse)
 async def generate_problem(payload: GenerateProblemRequest) -> GeneratedProblemResponse:
     """Generate a randomized pre-university or university problem."""
+    if payload.seed is not None:
+        random.seed(payload.seed)
     if payload.module_id == "all":
         pre_uni_keys = [k for k in GENERATORS if k.startswith("module_")]
         chosen_key = random.choice(pre_uni_keys)
@@ -703,6 +706,7 @@ async def generate_problem(payload: GenerateProblemRequest) -> GeneratedProblemR
 
 
 class GenerateExamRequest(BaseModel):
+    seed: int | None = Field(default=None, description="Optional deterministic RNG seed")
     modules: list[ModuleId] = Field(
         default=[
             "module_1_indices_surds",
@@ -718,6 +722,8 @@ class GenerateExamRequest(BaseModel):
 @router.post("/exam", response_model=list[GeneratedProblemResponse])
 async def generate_exam_paper(payload: GenerateExamRequest) -> list[GeneratedProblemResponse]:
     """Generate a multi-question exam paper across specified syllabus modules."""
+    if payload.seed is not None:
+        random.seed(payload.seed)
     questions: list[GeneratedProblemResponse] = []
     seen_titles: set[str] = set()
 

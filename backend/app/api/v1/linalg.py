@@ -20,6 +20,7 @@ class EigenItem(BaseModel):
     is_real: bool
     value_float: float | None = None
     eigenvector_float: list[float] | None = None
+    geometric_multiplicity: int = 1
 
 
 class MatrixAnalyzeResponse(BaseModel):
@@ -79,6 +80,7 @@ async def analyze_matrix(payload: MatrixAnalyzeRequest) -> MatrixAnalyzeResponse
                 is_real=is_real,
                 value_float=val_flt,
                 eigenvector_float=vec_flt,
+                geometric_multiplicity=len(vec_list),
             )
         )
 
