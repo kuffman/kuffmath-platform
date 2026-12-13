@@ -68,6 +68,22 @@ export default defineConfig({
       },
     },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes("node_modules")) return;
+          if (id.includes("three") || id.includes("@react-three")) return "vendor-three";
+          if (id.includes("mafs")) return "vendor-mafs";
+          if (id.includes("katex")) return "vendor-katex";
+          if (id.includes("lucide-react")) return "vendor-icons";
+          if (id.includes("/react/") || id.includes("/react-dom/") || id.includes("/scheduler/")) {
+            return "vendor-react";
+          }
+        },
+      },
+    },
+  },
   preview: {
     host: "127.0.0.1",
     port: 4173,

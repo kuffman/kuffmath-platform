@@ -66,14 +66,36 @@ async function casFetch(path: string, init?: RequestInit): Promise<Response> {
       ...init, headers, credentials: "omit", redirect: "error", cache: "no-store",
       signal: AbortSignal.timeout(health ? 5000 : 20000),
     }).then(async response => {
-      if (!response.headers.get("Content-Type")?.includes("application/json"))
+      if (!response.headers.get("Content-Type")?.includes("application/json")) {
+        updateCasNode("offline");
         throw new Error("Unexpected service response.");
-      updateCasNode("local-m1");
+      }
+      // Deterministic client/solver errors prove the CAS node is reachable; short-circuit without marking offline
+      if (response.status === 408 || response.status === 422) {
+        updateCasNode("local-m1");
+        const error = await response.json().catch(() => ({}));
+        const fallbackMsg =
+          response.status === 408
+            ? "Symbolic evaluation timed out (408)."
+            : "Invalid mathematical expression (422).";
+        throw new Error(error.detail || fallbackMsg);
+      }
       if (!response.ok) {
-        const error = await response.json();
+        if (response.status === 401 || response.status === 403 || response.status >= 500) {
+          updateCasNode("offline");
+        } else {
+          updateCasNode("local-m1");
+        }
+        const error = await response.json().catch(() => ({}));
         throw new Error(error.detail || "Calculation unavailable.");
       }
+      updateCasNode("local-m1");
       return response;
+    }).catch((err) => {
+      if (err instanceof TypeError || (err instanceof DOMException && (err.name === "TimeoutError" || err.name === "AbortError"))) {
+        updateCasNode("offline");
+      }
+      throw err;
     }).finally(() => pending.delete(key));
     pending.set(key, operation);
   }
