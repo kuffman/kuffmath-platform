@@ -176,3 +176,87 @@ export interface FourierPdeResponse {
   fourier: FourierSeriesResult;
   pde: PdeSolutionResult;
 }
+
+
+export type ConformalMapId =
+  | "quadratic"
+  | "exponential"
+  | "mobius_cayley"
+  | "joukowsky"
+  | "inversion"
+  | "non_holomorphic";
+
+export type ContourPresetId =
+  | "simple_poles_unit"
+  | "double_pole"
+  | "trig_singularity"
+  | "rational_pair";
+
+export interface ComplexAnalyzeRequest {
+  map_id: ConformalMapId;
+  x0: number;
+  y0: number;
+  grid_radius: number;
+  contour_id: ContourPresetId;
+  contour_x: number;
+  contour_y: number;
+  contour_r: number;
+}
+
+export interface GridCurve {
+  family: "horizontal" | "vertical";
+  level: number;
+  z_points: number[][];
+  w_points: number[][];
+}
+
+export interface ConformalResult {
+  map_id: ConformalMapId;
+  title: string;
+  f_latex: string;
+  u_latex: string;
+  v_latex: string;
+  ux_latex: string;
+  uy_latex: string;
+  vx_latex: string;
+  vy_latex: string;
+  is_holomorphic: boolean;
+  cr_verdict: string;
+  derivative_latex: string;
+  z0: number[];
+  w0: number[];
+  f_prime_val: number[];
+  magnification: number;
+  rotation_deg: number;
+  curves: GridCurve[];
+}
+
+export interface PoleInfo {
+  label: string;
+  x: number;
+  y: number;
+  order: number;
+  residue_latex: string;
+  residue_re: number;
+  residue_im: number;
+  inside_contour: boolean;
+}
+
+export interface ContourResult {
+  contour_id: ContourPresetId;
+  title: string;
+  integrand_latex: string;
+  contour_x: number;
+  contour_y: number;
+  contour_r: number;
+  poles: PoleInfo[];
+  integral_latex: string;
+  integral_re: number;
+  integral_im: number;
+  enclosed_count: number;
+}
+
+export interface ComplexAnalyzeResponse {
+  conformal: ConformalResult;
+  contour: ContourResult;
+}

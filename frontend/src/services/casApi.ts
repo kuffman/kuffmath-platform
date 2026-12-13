@@ -12,6 +12,8 @@ import type {
   FourierPdeResponse,
   FourierWaveformId,
   PdePresetId,
+  ComplexAnalyzeRequest,
+  ComplexAnalyzeResponse,
 } from "@/types/math";
 
 const SERVER_ORIGIN = (import.meta.env.VITE_CAS_SERVER_URL ?? "").replace(/\/$/, "");
@@ -182,4 +184,21 @@ export async function analyzeFourierAndPde(
   }
 
   return response.json() as Promise<FourierPdeResponse>;
+}
+
+
+export async function analyzeComplex(
+  payload: ComplexAnalyzeRequest
+): Promise<ComplexAnalyzeResponse> {
+  const response = await fetch(`${API_BASE}/complex/analyze`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Complex analysis evaluation failed (${response.status})`);
+  }
+
+  return response.json() as Promise<ComplexAnalyzeResponse>;
 }
