@@ -1,3 +1,4 @@
+import { getCasNode, subscribeCasNode, type CasNodeSource } from "./services/casApi";
 import { KuffTechSuiteBadge, KuffTechLegalFooter } from "@/components/KuffTechLegalFooter";
 import { useEffect, useState } from "react";
 import { Compass, Calculator, FileCheck2, BarChart3 } from "lucide-react";
@@ -29,6 +30,8 @@ type ActiveLab =
 
 export default function App() {
   const [casOnline, setCasOnline] = useState<boolean>(false);
+  const [casNode, setCasNode] = useState<CasNodeSource>(() => getCasNode());
+  useEffect(() => subscribeCasNode(setCasNode), []);
   const [activeTab, setActiveTab] = useState<ActiveTab>("lab");
   const [activeLab, setActiveLab] = useState<ActiveLab>("uni_ode_2d");
   const [scratchpadModule, setScratchpadModule] = useState<PreUniModuleId>("all");
@@ -89,10 +92,23 @@ export default function App() {
             </button>
           </nav>
 
-          <div className={`status-pill ${casOnline ? "online" : ""}`}>
-            <span className="status-dot" />
-            {casOnline ? "SymPy CAS Online" : "CAS Offline"}
-          </div>
+          <div
+          className={`status-pill ${casOnline ? "online" : ""}`}
+          title={
+            casOnline
+              ? casNode === "cloud-fallback"
+                ? "Connected to Google Cloud Run Fallback (europe-west1)"
+                : "Connected to KuffTech-M1-Server (Local Node)"
+              : "SymPy CAS Unreachable"
+          }
+        >
+          <span className="status-dot" />
+          {casOnline
+            ? casNode === "cloud-fallback"
+              ? "SymPy CAS · Cloud Fallback"
+              : "SymPy CAS · Local M1"
+            : "CAS Offline"}
+        </div>
         </div>
       </header>
 

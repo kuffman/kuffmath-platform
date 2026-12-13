@@ -30,6 +30,26 @@ const FALLBACK_CAS_URL = (
 
 export type CasNodeSource = "local-m1" | "cloud-fallback" | "offline";
 export let currentCasNode: CasNodeSource = "offline";
+type CasNodeListener = (node: CasNodeSource) => void;
+const casNodeListeners = new Set<CasNodeListener>();
+
+function updateCasNode(next: CasNodeSource): void {
+  if (currentCasNode !== next) {
+    currentCasNode = next;
+    casNodeListeners.forEach((listener) => listener(next));
+  }
+}
+
+export function getCasNode(): CasNodeSource {
+  return currentCasNode;
+}
+
+export function subscribeCasNode(listener: CasNodeListener): () => void {
+  casNodeListeners.add(listener);
+  return () => {
+    casNodeListeners.delete(listener);
+  };
+}
 
 async function fetchWithTimeout(
   url: string,
@@ -53,7 +73,7 @@ async function casFetch(path: string, init?: RequestInit): Promise<Response> {
       3000
     );
     if (primaryRes.ok || primaryRes.status < 500) {
-      currentCasNode = "local-m1";
+      updateCasNode("local-m1");
       return primaryRes;
     }
   } catch {
@@ -66,11 +86,11 @@ async function casFetch(path: string, init?: RequestInit): Promise<Response> {
       init,
       15000
     );
-    currentCasNode = fallbackRes.ok ? "cloud-fallback" : "offline";
+    updateCasNode(fallbackRes.ok ? "cloud-fallback" : "offline");
     return fallbackRes;
   }
 
-  currentCasNode = "offline";
+  updateCasNode("offline");
   throw new Error("Both primary M1 CAS server and Cloud Run fallback are unreachable.");
 }
 
