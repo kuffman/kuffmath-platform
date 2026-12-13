@@ -11,7 +11,8 @@ import type {
   VerifyStepResponse,
 } from "@/types/math";
 
-const API_BASE = "/api/v1";
+const SERVER_ORIGIN = (import.meta.env.VITE_CAS_SERVER_URL ?? "").replace(/\/$/, "");
+const API_BASE = `${SERVER_ORIGIN}/api/v1`;
 
 interface RawGeneratedProblem {
   problem_id: string;
@@ -146,7 +147,7 @@ export async function analyzeOdeAndField(
 
 export async function checkBackendHealth(): Promise<boolean> {
   try {
-    const res = await fetch("/health");
+    const res = await fetch(`${SERVER_ORIGIN}/health`);
     return res.ok;
   } catch {
     return false;

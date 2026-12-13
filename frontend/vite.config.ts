@@ -1,40 +1,70 @@
-import path from 'path';
-import { defineConfig } from 'vite';
-import react from '@vitejs/plugin-react';
-import { VitePWA } from 'vite-plugin-pwa';
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import { VitePWA } from "vite-plugin-pwa";
+import path from "path";
+
+const CAS_SERVER = process.env.VITE_CAS_SERVER || "http://100.127.135.57:8000";
 
 export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
-      includeAssets: ['icons/*.png'],
+      registerType: "autoUpdate",
+      includeAssets: ["kuffmath-icon.svg"],
       manifest: {
-        name: 'KuffMath — Interactive Pre-University Mathematics',
-        short_name: 'KuffMath',
-        description: 'Visual-first interactive mathematics with step-by-step symbolic verification.',
-        theme_color: '#0f172a',
-        background_color: '#ffffff',
-        display: 'standalone',
+        name: "KuffMath — Mathematics Workbench",
+        short_name: "KuffMath",
+        description:
+          "Pre-University & University STEM Symbolic CAS and Interactive 2D/3D Mathematics Workbench",
+        theme_color: "#0f172a",
+        background_color: "#f8fafc",
+        display: "standalone",
+        orientation: "any",
+        start_url: "/",
         icons: [
-          { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
-          { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' }
-        ]
-      }
-    })
+          {
+            src: "kuffmath-icon.svg",
+            sizes: "any",
+            type: "image/svg+xml",
+            purpose: "any maskable",
+          },
+        ],
+      },
+      workbox: {
+        globPatterns: ["**/*.{js,css,html,ico,png,svg,woff,woff2,ttf}"],
+        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+        navigateFallbackDenylist: [/^\/api/, /^\/health/],
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }) =>
+              url.pathname.startsWith("/api/") || url.pathname === "/health",
+            handler: "NetworkOnly",
+          },
+        ],
+      },
+    }),
   ],
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, './src')
-    }
+      "@": path.resolve(__dirname, "./src"),
+    },
   },
   server: {
+    host: true,
     port: 5173,
     proxy: {
-      '/api': {
-        target: 'http://localhost:8000',
-        changeOrigin: true
-      }
-    }
-  }
+      "/api": {
+        target: CAS_SERVER,
+        changeOrigin: true,
+      },
+      "/health": {
+        target: CAS_SERVER,
+        changeOrigin: true,
+      },
+    },
+  },
+  preview: {
+    host: true,
+    port: 4173,
+  },
 });

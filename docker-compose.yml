@@ -1,0 +1,9 @@
+services:
+  kuffmath-cas:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: kuffmath-cas
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
