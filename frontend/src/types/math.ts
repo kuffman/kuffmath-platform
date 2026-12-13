@@ -112,3 +112,67 @@ export interface OdeAnalyzeResponse {
   curl_at_pt: number;
   field_classification: string;
 }
+
+
+export type FourierWaveformId =
+  | "square"
+  | "sawtooth"
+  | "triangle"
+  | "rectified_sine"
+  | "parabolic";
+
+export type PdePresetId =
+  | "heat_plucked"
+  | "heat_step"
+  | "wave_plucked"
+  | "wave_standing";
+
+export interface HarmonicItem {
+  n: number;
+  an: number;
+  bn: number;
+  amplitude: number;
+}
+
+export interface FourierSeriesResult {
+  waveform_id: FourierWaveformId;
+  title: string;
+  piecewise_latex: string;
+  a0_latex: string;
+  an_formula_latex: string;
+  bn_formula_latex: string;
+  series_latex: string;
+  harmonics: HarmonicItem[];
+  x_grid: number[];
+  target_y: number[];
+  approx_y: number[];
+  parseval_exact: number;
+  parseval_partial: number;
+  parseval_ratio_pct: number;
+  max_overshoot: number;
+}
+
+export interface PdeModalItem {
+  n: number;
+  initial_coeff: number;
+  current_coeff: number;
+  temporal_factor: number;
+}
+
+export interface PdeSolutionResult {
+  pde_id: PdePresetId;
+  pde_title: string;
+  pde_latex: string;
+  bc_ic_latex: string;
+  modal_solution_latex: string;
+  x_grid: number[];
+  u_initial: number[];
+  u_current: number[];
+  modal_weights: PdeModalItem[];
+  modal_energy: number;
+}
+
+export interface FourierPdeResponse {
+  fourier: FourierSeriesResult;
+  pde: PdeSolutionResult;
+}

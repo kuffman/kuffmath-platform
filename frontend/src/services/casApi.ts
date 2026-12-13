@@ -9,6 +9,9 @@ import type {
   VectorFieldId,
   VerifyStepRequest,
   VerifyStepResponse,
+  FourierPdeResponse,
+  FourierWaveformId,
+  PdePresetId,
 } from "@/types/math";
 
 const SERVER_ORIGIN = (import.meta.env.VITE_CAS_SERVER_URL ?? "").replace(/\/$/, "");
@@ -152,4 +155,31 @@ export async function checkBackendHealth(): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+
+export async function analyzeFourierAndPde(
+  waveformId: FourierWaveformId,
+  nTerms: number,
+  pdeId: PdePresetId,
+  diffusivityOrSpeed: number,
+  tVal: number
+): Promise<FourierPdeResponse> {
+  const response = await fetch(`${API_BASE}/fourier/analyze`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      waveform_id: waveformId,
+      n_terms: nTerms,
+      pde_id: pdeId,
+      diffusivity_or_speed: diffusivityOrSpeed,
+      t_val: tVal,
+    }),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Fourier & PDE analysis failed (${response.status})`);
+  }
+
+  return response.json() as Promise<FourierPdeResponse>;
 }
