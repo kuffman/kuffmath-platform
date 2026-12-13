@@ -20,10 +20,11 @@ let token = "";
 const pending = new Map<string, Promise<Response>>();
 
 export async function connect(value: string) {
+  value = value.trim();
   if (!window.isSecureContext || !/^[A-Za-z0-9._~-]{32,256}$/.test(value)) return false;
   const result = await fetch("/api/v1/session", {
     headers: { Authorization: "Bearer " + value }, redirect: "error", credentials: "omit",
-    cache: "no-store", signal: AbortSignal.timeout(5000),
+    cache: "no-store", signal: AbortSignal.timeout(15000),
   });
   if (!result.ok || (await result.json()).role !== "learner") return false;
   token = value;

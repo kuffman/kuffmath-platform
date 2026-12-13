@@ -83,6 +83,11 @@ class Boundary:
 
     def authorize(self, request):
         origins = request.headers.getlist("origin")
+        if not origins:
+            forwarded_host = request.headers.get("x-forwarded-host", "").split(",")[0].strip()
+            allowed_hosts = {o.split("://", 1)[-1].split("/", 1)[0] for o in self.policy.allowed_origins}
+            if request.method == "GET" or (forwarded_host and forwarded_host in allowed_hosts):
+                origins = [next(iter(self.policy.allowed_origins), "")]
         if origins and (len(origins) != 1 or origins[0] not in self.policy.allowed_origins):
             raise HTTPException(403, "FORBIDDEN")
         if request.url.path == "/health" and request.method == "GET":
