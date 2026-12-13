@@ -2,14 +2,6 @@ import { useEffect, useRef } from "react";
 import "mathlive";
 import type { MathfieldElement } from "mathlive";
 
-declare module "react" {
-  namespace JSX {
-    interface IntrinsicElements {
-      "math-field": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement>;
-    }
-  }
-}
-
 interface MathInputProps {
   value: string;
   onChange: (latex: string) => void;
@@ -20,10 +12,10 @@ interface MathInputProps {
 const QUICK_PALETTE: Array<{ label: string; latex: string }> = [
   { label: "a/b", latex: "\\frac{#@}{#?}" },
   { label: "x²", latex: "#@^2" },
-  { label: "√", latex: "\sqrt{#@}" },
-  { label: "sin", latex: "\sin(#@)" },
-  { label: "cos", latex: "\cos(#@)" },
-  { label: "π", latex: "\pi" },
+  { label: "√", latex: "\\sqrt{#@}" },
+  { label: "sin", latex: "\\sin(#@)" },
+  { label: "cos", latex: "\\cos(#@)" },
+  { label: "π", latex: "\\pi" },
   { label: "+ C", latex: "+ C" },
 ];
 

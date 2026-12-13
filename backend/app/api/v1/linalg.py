@@ -57,7 +57,7 @@ def _analyze_matrix(payload: MatrixAnalyzeRequest) -> MatrixAnalyzeResponse:
     if n not in (2, 3) or any(len(r) != n for r in payload.rows):
         raise HTTPException(status_code=400, detail="Matrix must be square of dimension 2x2 or 3x3.")
 
-    exact_rows = [[sp.nsimplify(val, rational=True) for val in row] for row in payload.rows]
+    exact_rows = [[sp.Rational(str(val)) for val in row] for row in payload.rows]
     mat = sp.Matrix(exact_rows)
 
     det_sym = sp.simplify(mat.det())

@@ -18,3 +18,14 @@ Authority source for A-002 and A-003 is the founder's 13 December instruction in
 | KMT-A-005 | Execution authorized by Opoku Kuffour | KMT-M2 Security and Computational Isolation. Local implementation, worker termination and resource controls, authentication and authorization, restrictive configuration and CORS, structured diagnostics, regression tests and lifecycle measurements. |
 
 Source is the founder's explicit M2 instruction in this session. Supersedes the earlier hold on local M2 implementation only. No push, merge, deployment, server or Tailscale changes, production credentials, external identity provisioning, history rewriting, spending, public access expansion, licensing changes, Actions activation, agent dispatch or KMT-M3. M2 acceptance remains with the founder.
+
+## KMT-M3 · founder decisions of 13 December 2026
+
+Opoku Kuffour, Founder and Programme Director, authorized the following decisions in the direct M3 instruction.
+
+| Reference | Disposition | Scope |
+|---|---|---|
+| KMT-A-006 | Accepted | KMT-M2 at 860f86445f785b1efc723063d3c1c48583c8228f for documented local scope only. No production security approval. |
+| KMT-A-007 | Execution authorized | KMT-M3 local dependency locking, lint, independent mathematical references, bounded Linux checks and regressions. No M4. |
+
+All M2 restrictions and R01–R11 carry forward. Earlier remote authorization discrepancy remains unresolved. No remote writes, deployments, infrastructure changes, expenditure, production credentials, history rewriting, licensing, visibility changes, hosted Actions or dispatch.

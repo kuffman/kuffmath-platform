@@ -43,18 +43,18 @@ const BASE_FUNCTIONS: Record<BaseFunctionKey, BaseFunctionDef> = {
     fn: (x) => x * x,
     renderTransformedLatex: (a, b, c, d) => {
       const inner = formatInnerScale(b, formatShift("x", c));
-      const wrapped = b === 1 && c === 0 ? "x^2" : `\left(${inner}\right)^2`;
+      const wrapped = b === 1 && c === 0 ? "x^2" : `\\left(${inner}\\right)^2`;
       return `g(x) = ${formatOuterScale(a)}${wrapped}${formatVerticalShift(d)}`;
     },
   },
   sine: {
     key: "sine",
     label: "Sine  f(x) = sin(x)",
-    formulaLatex: "f(x) = \sin(x)",
+    formulaLatex: "f(x) = \\sin(x)",
     fn: (x) => Math.sin(x),
     renderTransformedLatex: (a, b, c, d) => {
       const inner = formatInnerScale(b, formatShift("x", c));
-      return `g(x) = ${formatOuterScale(a)}\sin\!\left(${inner}\right)${formatVerticalShift(d)}`;
+      return `g(x) = ${formatOuterScale(a)}\\sin\\!\\left(${inner}\\right)${formatVerticalShift(d)}`;
     },
   },
   abs: {
@@ -64,7 +64,7 @@ const BASE_FUNCTIONS: Record<BaseFunctionKey, BaseFunctionDef> = {
     fn: (x) => Math.abs(x),
     renderTransformedLatex: (a, b, c, d) => {
       const inner = formatInnerScale(b, formatShift("x", c));
-      return `g(x) = ${formatOuterScale(a)}\left|${inner}\right|${formatVerticalShift(d)}`;
+      return `g(x) = ${formatOuterScale(a)}\\left|${inner}\\right|${formatVerticalShift(d)}`;
     },
   },
   cubic: {
@@ -74,7 +74,7 @@ const BASE_FUNCTIONS: Record<BaseFunctionKey, BaseFunctionDef> = {
     fn: (x) => x * x * x,
     renderTransformedLatex: (a, b, c, d) => {
       const inner = formatInnerScale(b, formatShift("x", c));
-      const wrapped = b === 1 && c === 0 ? "x^3" : `\left(${inner}\right)^3`;
+      const wrapped = b === 1 && c === 0 ? "x^3" : `\\left(${inner}\\right)^3`;
       return `g(x) = ${formatOuterScale(a)}${wrapped}${formatVerticalShift(d)}`;
     },
   },
@@ -105,7 +105,7 @@ const CHALLENGES: TransformChallenge[] = [
   {
     title: "Challenge 2: Frequency Doubling & Amplitude",
     baseKey: "sine",
-    targetLatex: "g(x) = 2\sin(2x) - 1",
+    targetLatex: "g(x) = 2\\sin(2x) - 1",
     a: 2,
     b: 2,
     c: 0,
@@ -245,7 +245,7 @@ export function FunctionTransformationLab() {
             <div className="point-mapping-caption">
               Tracked Point Mapping:{" "}
               <MathDisplay
-                latex={`(${probeX.toFixed(1)},\, ${baseY.toFixed(2)}) \;\mapsto\; (${mappedX.toFixed(2)},\, ${mappedY.toFixed(2)})`}
+                latex={`(${probeX.toFixed(1)},\\, ${baseY.toFixed(2)}) \\;\\mapsto\\; (${mappedX.toFixed(2)},\\, ${mappedY.toFixed(2)})`}
               />
             </div>
           </div>
