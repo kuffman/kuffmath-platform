@@ -18,7 +18,7 @@ interface MathInputProps {
 }
 
 const QUICK_PALETTE: Array<{ label: string; latex: string }> = [
-  { label: "a/b", latex: "\frac{#@}{#?}" },
+  { label: "a/b", latex: "\\frac{#@}{#?}" },
   { label: "x²", latex: "#@^2" },
   { label: "√", latex: "\sqrt{#@}" },
   { label: "sin", latex: "\sin(#@)" },
