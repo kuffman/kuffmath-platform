@@ -235,10 +235,14 @@ export async function analyzeOdeAndField(
 }
 
 export async function checkBackendHealth(): Promise<boolean> {
+  if (!token) {
+    updateCasNode("offline");
+    return false;
+  }
   try {
-    const res = await casFetch("/health", { method: "GET" });
+    const res = await casFetch("/session", { method: "GET" });
     const contentType = res.headers.get("content-type") || "";
-    return res.ok && !contentType.includes("text/html");
+    return res.ok && contentType.includes("application/json");
   } catch {
     updateCasNode("offline");
     return false;
