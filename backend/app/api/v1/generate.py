@@ -38,6 +38,10 @@ ModuleId = Literal[
     "uni_linalg_matrices",
     "uni_multivar_calc",
     "uni_ode_systems", "uni_fourier_pde", "uni_complex_analysis",
+    "igcse_1_number", "igcse_2_algebra", "igcse_3_geometry",
+    "igcse_4_trig_vectors", "igcse_5_prob_stats",
+    "alevel_p1_pure", "alevel_p3_pure", "alevel_m1_mechanics",
+    "alevel_s1_stats", "alevel_s2_stats",
 ]
 
 
@@ -693,6 +697,498 @@ def _gen_uni_complex() -> GeneratedProblemResponse:
         hint_latex=r"\oint_C g(z)\,dz = 2\pi i \sum \operatorname{Res}(g, z_k)",
     )
 
+
+
+def _gen_igcse_1() -> GeneratedProblemResponse:
+    variant = random.choice(["bounds_area", "compound_interest", "ratio_proportion"])
+    if variant == "bounds_area":
+        l, w = random.choice([(12, 8), (15, 6), (20, 9), (14, 5)])
+        upper = sp.Rational(l * 10 + 5, 10) * sp.Rational(w * 10 + 5, 10)
+        return GeneratedProblemResponse(
+            problem_id=f"igcse1-bnd-{random.randint(1000, 9999)}",
+            module_id="igcse_1_number",
+            module_label="IGCSE (0580) • Number & Proportion",
+            title="Upper Bound of Rectangular Area",
+            prompt_text=f"A rectangle measures {l} cm by {w} cm, each rounded to the nearest cm. Find the upper bound of its area in cm²:",
+            prompt_latex=rf"A_{{\max}} = ({l} + 0.5) \times ({w} + 0.5)",
+            initial_work_latex=rf"({l} + 0.5) \times ({w} + 0.5)",
+            target_latex=sp.latex(upper),
+            topic_tag="algebra",
+            hint_latex=r"\text{Add } 0.5\text{ cm to both rounded dimensions before multiplying.}",
+        )
+    if variant == "compound_interest":
+        p = random.choice([1000, 2000, 2500, 4000])
+        r = random.choice([4, 5, 10])
+        n = random.choice([2, 3])
+        amt = sp.Rational(p, 1) * (1 + sp.Rational(r, 100)) ** n
+        return GeneratedProblemResponse(
+            problem_id=f"igcse1-cmp-{random.randint(1000, 9999)}",
+            module_id="igcse_1_number",
+            module_label="IGCSE (0580) • Number & Proportion",
+            title="Compound Interest Growth",
+            prompt_text=f"Calculate the exact final amount when ${p} is invested at {r}% compound interest per year for {n} years:",
+            prompt_latex=rf"A = {p}\left(1 + \frac{{{r}}}{{100}}\right)^{{{n}}}",
+            initial_work_latex=rf"{p}\left(1 + \frac{{{r}}}{{100}}\right)^{{{n}}}",
+            target_latex=sp.latex(amt),
+            topic_tag="algebra",
+            hint_latex=rf"\text{{Multiply }} {p} \text{{ by }} (1 + {r}/100)^{{{n}}}.",
+        )
+    a, b = random.choice([(3, 5), (2, 7), (4, 9), (5, 3)])
+    total = (a + b) * random.choice([12, 15, 20, 25])
+    larger = sp.Rational(max(a, b) * total, a + b)
+    return GeneratedProblemResponse(
+        problem_id=f"igcse1-rat-{random.randint(1000, 9999)}",
+        module_id="igcse_1_number",
+        module_label="IGCSE (0580) • Number & Proportion",
+        title="Proportional Division",
+        prompt_text=f"Share {total} in the ratio {a}:{b} and state the larger share:",
+        prompt_latex=rf"\text{{Larger share of }} {total} \text{{ in ratio }} {a}:{b}",
+        initial_work_latex=rf"\frac{{{max(a, b)}}}{{{a}+{b}}} \times {total}",
+        target_latex=sp.latex(larger),
+        topic_tag="algebra",
+        hint_latex=rf"\text{{Divide }} {total} \text{{ by }} {a + b} \text{{ parts, then multiply by }} {max(a, b)}.",
+    )
+
+
+def _gen_igcse_2() -> GeneratedProblemResponse:
+    x = sp.Symbol("x")
+    variant = random.choice(["factor_quad", "alg_fraction", "nth_term"])
+    if variant == "factor_quad":
+        r1 = random.choice([-5, -4, -3, -2, 2, 3, 4, 5])
+        r2 = random.choice([-4, -3, -1, 1, 2, 3, 5])
+        expr = sp.expand((x - r1) * (x - r2))
+        factored = sp.factor(expr)
+        return GeneratedProblemResponse(
+            problem_id=f"igcse2-fac-{random.randint(1000, 9999)}",
+            module_id="igcse_2_algebra",
+            module_label="IGCSE (0580) • Algebra & Graphs",
+            title="Factorise Quadratic Expression",
+            prompt_text="Factorise completely:",
+            prompt_latex=sp.latex(expr),
+            initial_work_latex=sp.latex(expr),
+            target_latex=sp.latex(factored),
+            topic_tag="algebra",
+            hint_latex=rf"\text{{Find two integers whose sum is }} {-r1 - r2} \text{{ and product is }} {r1 * r2}.",
+        )
+    if variant == "alg_fraction":
+        a, b = random.choice([(2, 3), (3, 4), (4, 5), (5, 2)])
+        expr = sp.Rational(a, 1) / (x + 1) + sp.Rational(b, 1) / (x + 2)
+        combined = sp.together(expr)
+        return GeneratedProblemResponse(
+            problem_id=f"igcse2-frc-{random.randint(1000, 9999)}",
+            module_id="igcse_2_algebra",
+            module_label="IGCSE (0580) • Algebra & Graphs",
+            title="Combine Algebraic Fractions",
+            prompt_text="Write as a single simplified fraction:",
+            prompt_latex=sp.latex(expr),
+            initial_work_latex=sp.latex(expr),
+            target_latex=sp.latex(combined),
+            topic_tag="algebra",
+            hint_latex=r"\text{Use the common denominator } (x+1)(x+2).",
+        )
+    n = sp.Symbol("n")
+    d = random.choice([3, 4, 5, 7])
+    c = random.choice([-2, 1, 3, 6])
+    seq = [d * k + c for k in range(1, 5)]
+    nth = d * n + c
+    return GeneratedProblemResponse(
+        problem_id=f"igcse2-seq-{random.randint(1000, 9999)}",
+        module_id="igcse_2_algebra",
+        module_label="IGCSE (0580) • Algebra & Graphs",
+        title="Linear Sequence nth Term",
+        prompt_text=f"Find an expression in terms of n for the nth term of the sequence {', '.join(map(str, seq))}, ...:",
+        prompt_latex=rf"u_1={seq[0]},\; u_2={seq[1]},\; u_3={seq[2]},\; u_4={seq[3]}",
+        initial_work_latex=r"u_n = u_1 + (n-1)d",
+        target_latex=sp.latex(nth),
+        topic_tag="algebra",
+        hint_latex=rf"\text{{Common difference }} d = {d}; \text{{ evaluate }} {d}n + ({seq[0]} - {d}).",
+    )
+
+
+def _gen_igcse_3() -> GeneratedProblemResponse:
+    variant = random.choice(["sector_area", "line_gradient", "sphere_volume"])
+    if variant == "sector_area":
+        r = random.choice([6, 9, 12, 15])
+        theta = random.choice([60, 90, 120, 150])
+        area = sp.Rational(theta, 360) * sp.pi * (r ** 2)
+        return GeneratedProblemResponse(
+            problem_id=f"igcse3-sec-{random.randint(1000, 9999)}",
+            module_id="igcse_3_geometry",
+            module_label="IGCSE (0580) • Coordinate Geometry & Mensuration",
+            title="Exact Area of a Circular Sector",
+            prompt_text=f"Find the exact area (in terms of π) of a sector of radius {r} cm and angle {theta}°:",
+            prompt_latex=rf"A = \frac{{{theta}}}{{360}} \pi ({r})^2",
+            initial_work_latex=rf"\frac{{{theta}}}{{360}} \pi \cdot {r**2}",
+            target_latex=sp.latex(area),
+            topic_tag="geometry",
+            hint_latex=rf"\text{{Simplify }} \frac{{{theta}}}{{360}} \times {r**2}\pi.",
+        )
+    if variant == "line_gradient":
+        x1, y1 = random.choice([(1, 2), (2, -1), (-2, 4)])
+        m = random.choice([-3, -2, 2, 3, 4])
+        dx = random.choice([2, 3])
+        x2, y2 = x1 + dx, y1 + m * dx
+        return GeneratedProblemResponse(
+            problem_id=f"igcse3-grd-{random.randint(1000, 9999)}",
+            module_id="igcse_3_geometry",
+            module_label="IGCSE (0580) • Coordinate Geometry & Mensuration",
+            title="Perpendicular Line Gradient",
+            prompt_text=f"Find the gradient of a line perpendicular to the line joining ({x1}, {y1}) and ({x2}, {y2}):",
+            prompt_latex=rf"m_{{\perp}} = -\frac{{1}}{{m_{{AB}}}}",
+            initial_work_latex=rf"-\frac{{{x2 - x1}}}{{{y2 - y1}}}",
+            target_latex=sp.latex(sp.Rational(-1, m)),
+            topic_tag="geometry",
+            hint_latex=rf"\text{{First find }} m_{{AB}} = \frac{{{y2}-{y1}}}{{{x2}-{x1}}} = {m}, \text{{ then take }} -1/m.",
+        )
+    r = random.choice([3, 6, 9])
+    vol = sp.Rational(4, 3) * sp.pi * (r ** 3)
+    return GeneratedProblemResponse(
+        problem_id=f"igcse3-sph-{random.randint(1000, 9999)}",
+        module_id="igcse_3_geometry",
+        module_label="IGCSE (0580) • Coordinate Geometry & Mensuration",
+        title="Exact Volume of a Sphere",
+        prompt_text=f"Calculate the exact volume (in terms of π) of a sphere of radius {r} cm:",
+        prompt_latex=rf"V = \frac{{4}}{{3}} \pi ({r})^3",
+        initial_work_latex=rf"\frac{{4}}{{3}} \pi \cdot {r**3}",
+        target_latex=sp.latex(vol),
+        topic_tag="geometry",
+        hint_latex=rf"\text{{Compute }} \frac{{4}}{{3}} \times {r**3}\pi.",
+    )
+
+
+def _gen_igcse_4() -> GeneratedProblemResponse:
+    variant = random.choice(["cosine_rule", "vector_mag"])
+    if variant == "cosine_rule":
+        b, c = random.choice([(5, 8), (6, 10), (7, 8), (3, 8)])
+        a_sq = b**2 + c**2 - b * c
+        target = sp.sqrt(a_sq)
+        return GeneratedProblemResponse(
+            problem_id=f"igcse4-cos-{random.randint(1000, 9999)}",
+            module_id="igcse_4_trig_vectors",
+            module_label="IGCSE (0580) • Trigonometry & 2D Vectors",
+            title="Exact Side Length via Cosine Rule",
+            prompt_text=f"In triangle ABC, b = {b}, c = {c}, and angle A = 60°. Find the exact length of side a:",
+            prompt_latex=rf"a = \sqrt{{{b}^2 + {c}^2 - 2({b})({c})\cos(60^\circ)}}",
+            initial_work_latex=rf"\sqrt{{{b**2} + {c**2} - {b*c}}}",
+            target_latex=sp.latex(target),
+            topic_tag="trigonometry",
+            hint_latex=r"\text{Use } \cos(60^\circ) = \frac{1}{2}.",
+        )
+    vx, vy = random.choice([(3, -4), (-5, 12), (6, 8), (-8, 15)])
+    mag = sp.sqrt(vx**2 + vy**2)
+    return GeneratedProblemResponse(
+        problem_id=f"igcse4-vec-{random.randint(1000, 9999)}",
+        module_id="igcse_4_trig_vectors",
+        module_label="IGCSE (0580) • Trigonometry & 2D Vectors",
+        title="Magnitude of a 2D Column Vector",
+        prompt_text=f"Find the magnitude of the vector v = ({vx}, {vy}):",
+        prompt_latex=rf"|\mathbf{{v}}| = \left|\begin{{pmatrix}} {vx} \\ {vy} \end{{pmatrix}}\right|",
+        initial_work_latex=rf"\sqrt{{({vx})^2 + ({vy})^2}}",
+        target_latex=sp.latex(mag),
+        topic_tag="vectors",
+        hint_latex=rf"\text{{Evaluate }} \sqrt{{{vx**2} + {vy**2}}}.",
+    )
+
+
+def _gen_igcse_5() -> GeneratedProblemResponse:
+    variant = random.choice(["without_replacement", "frequency_mean"])
+    if variant == "without_replacement":
+        red = random.choice([3, 4, 5])
+        blue = random.choice([4, 5, 6])
+        tot = red + blue
+        prob = sp.Rational(red, tot) * sp.Rational(red - 1, tot - 1)
+        return GeneratedProblemResponse(
+            problem_id=f"igcse5-prb-{random.randint(1000, 9999)}",
+            module_id="igcse_5_prob_stats",
+            module_label="IGCSE (0580) • Probability & Statistics",
+            title="Selection Without Replacement",
+            prompt_text=f"A bag has {red} red and {blue} blue counters. Two are picked at random without replacement. Find P(both red):",
+            prompt_latex=rf"P(\text{{RR}}) = \frac{{{red}}}{{{tot}}} \times \frac{{{red - 1}}}{{{tot - 1}}}",
+            initial_work_latex=rf"\frac{{{red}}}{{{tot}}} \times \frac{{{red - 1}}}{{{tot - 1}}}",
+            target_latex=sp.latex(prob),
+            topic_tag="statistics",
+            hint_latex=r"\text{After picking one red counter, both red count and total decrease by 1.}",
+        )
+    vals = random.choice([[4, 6, 8, 10, 12], [5, 7, 9, 13, 16], [2, 5, 8, 11, 14]])
+    mean = sp.Rational(sum(vals), len(vals))
+    return GeneratedProblemResponse(
+        problem_id=f"igcse5-avg-{random.randint(1000, 9999)}",
+        module_id="igcse_5_prob_stats",
+        module_label="IGCSE (0580) • Probability & Statistics",
+        title="Arithmetic Mean of Dataset",
+        prompt_text=f"Find the exact mean of the dataset {', '.join(map(str, vals))}:",
+        prompt_latex=rf"\bar{{x}} = \frac{{{' + '.join(map(str, vals))}}}{{{len(vals)}}}",
+        initial_work_latex=rf"\frac{{{sum(vals)}}}{{{len(vals)}}}",
+        target_latex=sp.latex(mean),
+        topic_tag="statistics",
+        hint_latex=rf"\text{{Sum the {len(vals)} values and divide by {len(vals)}.}}",
+    )
+
+
+def _gen_alevel_p1() -> GeneratedProblemResponse:
+    x = sp.Symbol("x")
+    variant = random.choice(["complete_square", "tangent_gradient", "definite_integral"])
+    if variant == "complete_square":
+        a = random.choice([1, 2, 3])
+        h = random.choice([-3, -2, 2, 3])
+        k = random.choice([-5, -1, 4, 7])
+        expr = sp.expand(a * (x - h) ** 2 + k)
+        return GeneratedProblemResponse(
+            problem_id=f"alp1-csq-{random.randint(1000, 9999)}",
+            module_id="alevel_p1_pure",
+            module_label="A Level (9709) • Pure Mathematics 1",
+            title="Completing the Square (9709/P1)",
+            prompt_text="Express in completed square form a(x - h)² + k:",
+            prompt_latex=sp.latex(expr),
+            initial_work_latex=sp.latex(expr),
+            target_latex=sp.latex(a * (x - h) ** 2 + k),
+            topic_tag="algebra",
+            hint_latex=rf"\text{{Factor out }} {a} \text{{ from the }} x^2 \text{{ and }} x \text{{ terms first.}}",
+        )
+    if variant == "tangent_gradient":
+        c = random.choice([2, 3, 4])
+        x0 = random.choice([1, 2, 3])
+        f = c * x**3 - 4 * x + 1
+        grad = sp.diff(f, x).subs(x, x0)
+        return GeneratedProblemResponse(
+            problem_id=f"alp1-tan-{random.randint(1000, 9999)}",
+            module_id="alevel_p1_pure",
+            module_label="A Level (9709) • Pure Mathematics 1",
+            title="Gradient of Curve at a Point (9709/P1)",
+            prompt_text=f"Find the gradient of y = {sp.latex(f)} at x = {x0}:",
+            prompt_latex=rf"\left.\frac{{dy}}{{dx}}\right|_{{x={x0}}} \text{{ for }} y = {sp.latex(f)}",
+            initial_work_latex=rf"\frac{{d}}{{dx}}\left({sp.latex(f)}\right)",
+            target_latex=sp.latex(grad),
+            topic_tag="calculus",
+            hint_latex=rf"\text{{Differentiate term-by-term and substitute }} x = {x0}.",
+        )
+    a = random.choice([1, 2])
+    b = a + random.choice([1, 2])
+    integrand = 3 * x**2 + 2 * x
+    val = sp.integrate(integrand, (x, a, b))
+    return GeneratedProblemResponse(
+        problem_id=f"alp1-int-{random.randint(1000, 9999)}",
+        module_id="alevel_p1_pure",
+        module_label="A Level (9709) • Pure Mathematics 1",
+        title="Definite Integral Evaluation (9709/P1)",
+        prompt_text=f"Evaluate the definite integral from x = {a} to x = {b}:",
+        prompt_latex=rf"\int_{{{a}}}^{{{b}}} ({sp.latex(integrand)})\,dx",
+        initial_work_latex=rf"\left[x^3 + x^2\right]_{{{a}}}^{{{b}}}",
+        target_latex=sp.latex(val),
+        topic_tag="calculus",
+        hint_latex=rf"\text{{Evaluate }} F({b}) - F({a}) \text{{ where }} F(x) = x^3 + x^2.",
+    )
+
+
+def _gen_alevel_p3() -> GeneratedProblemResponse:
+    x = sp.Symbol("x")
+    variant = random.choice(["partial_fractions", "by_parts", "complex_modulus"])
+    if variant == "partial_fractions":
+        a, b = random.choice([(1, 3), (2, 5), (1, 4)])
+        num = (a + b) * x + (2 * a + b)
+        pf = sp.apart(num / ((x + 1) * (x + 2)), x)
+        return GeneratedProblemResponse(
+            problem_id=f"alp3-pf-{random.randint(1000, 9999)}",
+            module_id="alevel_p3_pure",
+            module_label="A Level (9709) • Pure Mathematics 3",
+            title="Partial Fractions Decomposition (9709/P3)",
+            prompt_text="Express in partial fractions:",
+            prompt_latex=rf"\frac{{{sp.latex(num)}}}{{(x+1)(x+2)}}",
+            initial_work_latex=rf"\frac{{A}}{{x+1}} + \frac{{B}}{{x+2}}",
+            target_latex=sp.latex(pf),
+            topic_tag="algebra",
+            hint_latex=r"\text{Substitute } x = -1 \text{ and } x = -2 \text{ into the numerator identity.}",
+        )
+    if variant == "by_parts":
+        k = random.choice([2, 3, 4])
+        integrand = x * sp.exp(k * x)
+        res = sp.integrate(integrand, x)
+        return GeneratedProblemResponse(
+            problem_id=f"alp3-ibp-{random.randint(1000, 9999)}",
+            module_id="alevel_p3_pure",
+            module_label="A Level (9709) • Pure Mathematics 3",
+            title="Integration by Parts (9709/P3)",
+            prompt_text="Find the indefinite integral (omit + C):",
+            prompt_latex=rf"\int x e^{{{k}x}}\,dx",
+            initial_work_latex=rf"\frac{{x}}{{{k}}}e^{{{k}x}} - \int \frac{{1}}{{{k}}}e^{{{k}x}}\,dx",
+            target_latex=sp.latex(res),
+            topic_tag="calculus",
+            require_constant_of_integration=True,
+            hint_latex=rf"\text{{Set }} u = x \text{{ and }} \frac{{dv}}{{dx}} = e^{{{k}x}}.",
+        )
+    re_p, im_p = random.choice([(3, 4), (5, -12), (8, 6), (-6, 8)])
+    mod_val = sp.sqrt(re_p**2 + im_p**2)
+    z_str = f"{re_p} {'+' if im_p >= 0 else '-'} {abs(im_p)}i"
+    return GeneratedProblemResponse(
+        problem_id=f"alp3-cpx-{random.randint(1000, 9999)}",
+        module_id="alevel_p3_pure",
+        module_label="A Level (9709) • Pure Mathematics 3",
+        title="Modulus of a Complex Number (9709/P3)",
+        prompt_text=f"Find the modulus |z| of z = {z_str}:",
+        prompt_latex=rf"|{z_str}|",
+        initial_work_latex=rf"\sqrt{{({re_p})^2 + ({im_p})^2}}",
+        target_latex=sp.latex(mod_val),
+        topic_tag="complex",
+        hint_latex=rf"\text{{Compute }} \sqrt{{{re_p**2} + {im_p**2}}}.",
+    )
+
+
+def _gen_alevel_m1() -> GeneratedProblemResponse:
+    variant = random.choice(["suvat_dist", "newton_second", "momentum_impact"])
+    if variant == "suvat_dist":
+        u = random.choice([4, 6, 8, 10])
+        a = random.choice([2, 3, 4])
+        t = random.choice([3, 4, 5])
+        s = sp.Rational(u * t, 1) + sp.Rational(1, 2) * a * (t ** 2)
+        return GeneratedProblemResponse(
+            problem_id=f"alm1-suv-{random.randint(1000, 9999)}",
+            module_id="alevel_m1_mechanics",
+            module_label="A Level (9709) • Mechanics (Paper 4)",
+            title="Constant Acceleration Displacement (9709/M1)",
+            prompt_text=f"A particle moves in a straight line with u = {u} m/s, constant acceleration a = {a} m/s² for t = {t} s. Find displacement s:",
+            prompt_latex=rf"s = ({u})({t}) + \frac{{1}}{{2}}({a})({t})^2",
+            initial_work_latex=rf"{u*t} + \frac{{1}}{{2}}({a})({t**2})",
+            target_latex=sp.latex(s),
+            topic_tag="algebra",
+            hint_latex=r"\text{Apply } s = ut + \frac{1}{2}at^2.",
+        )
+    if variant == "newton_second":
+        m = random.choice([4, 5, 8, 10])
+        f_drive = random.choice([30, 40, 50])
+        f_res = random.choice([6, 10, 14])
+        acc = sp.Rational(f_drive - f_res, m)
+        return GeneratedProblemResponse(
+            problem_id=f"alm1-n2l-{random.randint(1000, 9999)}",
+            module_id="alevel_m1_mechanics",
+            module_label="A Level (9709) • Mechanics (Paper 4)",
+            title="Newton's Second Law Acceleration (9709/M1)",
+            prompt_text=f"A block of mass {m} kg is pulled by {f_drive} N against {f_res} N resistance. Find its acceleration in m/s²:",
+            prompt_latex=rf"a = \frac{{{f_drive} - {f_res}}}{{{m}}}",
+            initial_work_latex=rf"\frac{{{f_drive - f_res}}}{{{m}}}",
+            target_latex=sp.latex(acc),
+            topic_tag="algebra",
+            hint_latex=r"\text{Resolve horizontally: } F_{\text{net}} = ma.",
+        )
+    m1, u1 = random.choice([(3, 6), (4, 5), (2, 9)])
+    m2 = random.choice([1, 2, 3])
+    v_common = sp.Rational(m1 * u1, m1 + m2)
+    return GeneratedProblemResponse(
+        problem_id=f"alm1-mom-{random.randint(1000, 9999)}",
+        module_id="alevel_m1_mechanics",
+        module_label="A Level (9709) • Mechanics (Paper 4)",
+        title="Coalescing Conservation of Momentum (9709/M1)",
+        prompt_text=f"A {m1} kg particle moving at {u1} m/s coalesces with a stationary {m2} kg particle. Find their common speed:",
+        prompt_latex=rf"v = \frac{{{m1} \times {u1}}}{{{m1} + {m2}}}",
+        initial_work_latex=rf"\frac{{{m1 * u1}}}{{{m1 + m2}}}",
+        target_latex=sp.latex(v_common),
+        topic_tag="algebra",
+        hint_latex=r"\text{Equate initial momentum } m_1 u_1 \text{ to combined momentum } (m_1 + m_2)v.",
+    )
+
+
+def _gen_alevel_s1() -> GeneratedProblemResponse:
+    variant = random.choice(["combinations", "binomial_exact", "geometric_expected"])
+    if variant == "combinations":
+        n = random.choice([7, 8, 9, 10])
+        r = random.choice([3, 4])
+        ways = sp.binomial(n, r)
+        return GeneratedProblemResponse(
+            problem_id=f"als1-cmb-{random.randint(1000, 9999)}",
+            module_id="alevel_s1_stats",
+            module_label="A Level (9709) • Statistics 1 (Paper 5)",
+            title="Committee Selection Combinations (9709/S1)",
+            prompt_text=f"How many ways can a committee of {r} students be chosen from {n} candidates?",
+            prompt_latex=rf"\binom{{{n}}}{{{r}}} = \frac{{{n}!}}{{{r}!({n - r})!}}",
+            initial_work_latex=rf"\frac{{{n}!}}{{{r}!({n - r})!}}",
+            target_latex=sp.latex(ways),
+            topic_tag="statistics",
+            hint_latex=rf"\text{{Evaluate }} ^nC_r = \binom{{{n}}}{{{r}}}.",
+        )
+    if variant == "binomial_exact":
+        n = random.choice([4, 5])
+        k = random.choice([2, 3])
+        p = sp.Rational(1, 3)
+        prob = sp.binomial(n, k) * (p ** k) * ((1 - p) ** (n - k))
+        return GeneratedProblemResponse(
+            problem_id=f"als1-bin-{random.randint(1000, 9999)}",
+            module_id="alevel_s1_stats",
+            module_label="A Level (9709) • Statistics 1 (Paper 5)",
+            title="Exact Binomial Probability (9709/S1)",
+            prompt_text=f"For X ~ B({n}, 1/3), find the exact probability P(X = {k}):",
+            prompt_latex=rf"P(X = {k}) = \binom{{{n}}}{{{k}}}\left(\frac{{1}}{{3}}\right)^{{{k}}}\left(\frac{{2}}{{3}}\right)^{{{n - k}}}",
+            initial_work_latex=rf"\binom{{{n}}}{{{k}}}\left(\frac{{1}}{{3}}\right)^{{{k}}}\left(\frac{{2}}{{3}}\right)^{{{n - k}}}",
+            target_latex=sp.latex(prob),
+            topic_tag="statistics",
+            hint_latex=r"\text{Use } P(X=k) = \binom{n}{k} p^k (1-p)^{n-k}.",
+        )
+    q_den = random.choice([4, 5, 6])
+    exp_val = sp.Rational(q_den, 1)
+    return GeneratedProblemResponse(
+        problem_id=f"als1-geo-{random.randint(1000, 9999)}",
+        module_id="alevel_s1_stats",
+        module_label="A Level (9709) • Statistics 1 (Paper 5)",
+        title="Expected Trials of Geometric Distribution (9709/S1)",
+        prompt_text=f"For X ~ Geo(1/{q_den}), state the expected value E(X):",
+        prompt_latex=rf"E(X) = \frac{{1}}{{1/{q_den}}}",
+        initial_work_latex=rf"\frac{{1}}{{1/{q_den}}}",
+        target_latex=sp.latex(exp_val),
+        topic_tag="statistics",
+        hint_latex=r"\text{For } X \sim \text{Geo}(p), \text{ } E(X) = \frac{1}{p}.",
+    )
+
+
+def _gen_alevel_s2() -> GeneratedProblemResponse:
+    x = sp.Symbol("x")
+    variant = random.choice(["linear_comb_var", "pdf_constant", "poisson_exact"])
+    if variant == "linear_comb_var":
+        vx, vy = random.choice([(4, 9), (5, 3), (6, 2)])
+        a, b = random.choice([(2, 3), (3, 2), (2, 1)])
+        var_res = (a ** 2) * vx + (b ** 2) * vy
+        return GeneratedProblemResponse(
+            problem_id=f"als2-var-{random.randint(1000, 9999)}",
+            module_id="alevel_s2_stats",
+            module_label="A Level (9709) • Statistics 2 (Paper 6)",
+            title="Variance of Linear Combination (9709/S2)",
+            prompt_text=f"Independent X and Y have Var(X) = {vx} and Var(Y) = {vy}. Find Var({a}X - {b}Y):",
+            prompt_latex=rf"\text{{Var}}({a}X - {b}Y) = {a}^2({vx}) + {b}^2({vy})",
+            initial_work_latex=rf"{a**2}({vx}) + {b**2}({vy})",
+            target_latex=sp.latex(var_res),
+            topic_tag="statistics",
+            hint_latex=r"\text{For independent } X, Y: \text{ } \text{Var}(aX - bY) = a^2\text{Var}(X) + b^2\text{Var}(Y).",
+        )
+    if variant == "pdf_constant":
+        upper = random.choice([2, 3, 4])
+        integral_base = sp.integrate(x**2, (x, 0, upper))
+        k_val = sp.Rational(1, integral_base)
+        return GeneratedProblemResponse(
+            problem_id=f"als2-pdf-{random.randint(1000, 9999)}",
+            module_id="alevel_s2_stats",
+            module_label="A Level (9709) • Statistics 2 (Paper 6)",
+            title="Continuous PDF Normalising Constant (9709/S2)",
+            prompt_text=f"A continuous RV X has pdf f(x) = kx² on [0, {upper}] and 0 elsewhere. Find the exact value of k:",
+            prompt_latex=rf"\int_0^{{{upper}}} k x^2\,dx = 1",
+            initial_work_latex=rf"k \left[\frac{{x^3}}{{3}}\right]_0^{{{upper}}} = 1",
+            target_latex=sp.latex(k_val),
+            topic_tag="calculus",
+            hint_latex=rf"\text{{Integrate }} x^2 \text{{ from }} 0 \text{{ to }} {upper} \text{{ and set }} k \cdot I = 1.",
+        )
+    lam = random.choice([2, 3, 4])
+    k = random.choice([1, 2])
+    prob = (sp.Rational(lam, 1) ** k) * sp.exp(-lam) / sp.factorial(k)
+    return GeneratedProblemResponse(
+        problem_id=f"als2-poi-{random.randint(1000, 9999)}",
+        module_id="alevel_s2_stats",
+        module_label="A Level (9709) • Statistics 2 (Paper 6)",
+        title="Exact Poisson Probability (9709/S2)",
+        prompt_text=f"For X ~ Po({lam}), find the exact probability P(X = {k}):",
+        prompt_latex=rf"P(X = {k}) = \frac{{{lam}^{{{k}}} e^{{-{lam}}}}}{{{k}!}}",
+        initial_work_latex=rf"\frac{{{lam**k} e^{{-{lam}}}}}{{{sp.factorial(k)}}}",
+        target_latex=sp.latex(prob),
+        topic_tag="statistics",
+        hint_latex=r"\text{Apply } P(X=k) = \frac{\lambda^k e^{-\lambda}}{k!}.",
+    )
+
+
 GENERATORS = {
     "module_1_indices_surds": _gen_module_1,
     "module_2_functions_algebra": _gen_module_2,
@@ -707,6 +1203,16 @@ GENERATORS = {
     "uni_ode_systems": _gen_uni_ode,
     "uni_fourier_pde": _gen_uni_fourier,
     "uni_complex_analysis": _gen_uni_complex,
+    "igcse_1_number": _gen_igcse_1,
+    "igcse_2_algebra": _gen_igcse_2,
+    "igcse_3_geometry": _gen_igcse_3,
+    "igcse_4_trig_vectors": _gen_igcse_4,
+    "igcse_5_prob_stats": _gen_igcse_5,
+    "alevel_p1_pure": _gen_alevel_p1,
+    "alevel_p3_pure": _gen_alevel_p3,
+    "alevel_m1_mechanics": _gen_alevel_m1,
+    "alevel_s1_stats": _gen_alevel_s1,
+    "alevel_s2_stats": _gen_alevel_s2,
 }
 
 

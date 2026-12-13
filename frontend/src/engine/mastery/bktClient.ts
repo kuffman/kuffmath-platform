@@ -58,6 +58,66 @@ export const MODULE_METADATA: ModuleMeta[] = [
     fullTitle: "Integral Calculus & Basic ODEs",
     feedsUniversityTrack: "Advanced Calculus",
   },
+  {
+    id: "igcse_1_number",
+    shortTitle: "IGCSE 1",
+    fullTitle: "IGCSE (0580): Number & Proportion",
+    feedsUniversityTrack: "Both Tracks",
+  },
+  {
+    id: "igcse_2_algebra",
+    shortTitle: "IGCSE 2",
+    fullTitle: "IGCSE (0580): Algebra & Graphs",
+    feedsUniversityTrack: "Both Tracks",
+  },
+  {
+    id: "igcse_3_geometry",
+    shortTitle: "IGCSE 3",
+    fullTitle: "IGCSE (0580): Coordinate Geometry & Mensuration",
+    feedsUniversityTrack: "Both Tracks",
+  },
+  {
+    id: "igcse_4_trig_vectors",
+    shortTitle: "IGCSE 4",
+    fullTitle: "IGCSE (0580): Trigonometry & 2D Vectors",
+    feedsUniversityTrack: "Linear Algebra",
+  },
+  {
+    id: "igcse_5_prob_stats",
+    shortTitle: "IGCSE 5",
+    fullTitle: "IGCSE (0580): Probability & Statistics",
+    feedsUniversityTrack: "Both Tracks",
+  },
+  {
+    id: "alevel_p1_pure",
+    shortTitle: "9709 P1",
+    fullTitle: "A Level (9709): Pure Mathematics 1",
+    feedsUniversityTrack: "Advanced Calculus",
+  },
+  {
+    id: "alevel_p3_pure",
+    shortTitle: "9709 P3",
+    fullTitle: "A Level (9709): Pure Mathematics 2 & 3",
+    feedsUniversityTrack: "Advanced Calculus",
+  },
+  {
+    id: "alevel_m1_mechanics",
+    shortTitle: "9709 M1",
+    fullTitle: "A Level (9709): Mechanics (Paper 4)",
+    feedsUniversityTrack: "Advanced Calculus",
+  },
+  {
+    id: "alevel_s1_stats",
+    shortTitle: "9709 S1",
+    fullTitle: "A Level (9709): Statistics 1 (Paper 5)",
+    feedsUniversityTrack: "Both Tracks",
+  },
+  {
+    id: "alevel_s2_stats",
+    shortTitle: "9709 S2",
+    fullTitle: "A Level (9709): Statistics 2 (Paper 6)",
+    feedsUniversityTrack: "Both Tracks",
+  },
 ];
 
 export interface ModuleMasteryRecord {

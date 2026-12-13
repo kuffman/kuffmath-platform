@@ -229,6 +229,16 @@ KEYS = {
     "uni_ode_systems": "x",  # divergence 4x-3x
     "uni_fourier_pde": r"\frac{8}{\pi}",  # integral of sin over [0,pi] = 2
     "uni_complex_analysis": r"4 i \pi",  # residue 2 at 1 inside radius 2
+    "igcse_1_number": '60',
+    "igcse_2_algebra": '3 n - 2',
+    "igcse_3_geometry": '36 \\pi',
+    "igcse_4_trig_vectors": '7',
+    "igcse_5_prob_stats": '\\frac{1}{12}',
+    "alevel_p1_pure": '10',
+    "alevel_p3_pure": '5',
+    "alevel_m1_mechanics": '\\frac{9}{2}',
+    "alevel_s1_stats": '4',
+    "alevel_s2_stats": '\\frac{2}{e^{2}}',
 }
 
 

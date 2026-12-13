@@ -14,7 +14,17 @@ export type PreUniModuleId =
   | "uni_multivar_calc"
   | "uni_ode_systems"
   | "uni_fourier_pde"
-  | "uni_complex_analysis";
+  | "uni_complex_analysis"
+  | "igcse_1_number"
+  | "igcse_2_algebra"
+  | "igcse_3_geometry"
+  | "igcse_4_trig_vectors"
+  | "igcse_5_prob_stats"
+  | "alevel_p1_pure"
+  | "alevel_p3_pure"
+  | "alevel_m1_mechanics"
+  | "alevel_s1_stats"
+  | "alevel_s2_stats";
 
 export interface VerifyStepRequest {
   domain?: "real" | "complex";

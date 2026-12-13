@@ -35,6 +35,16 @@ const MODULE_OPTIONS: Array<{ id: PreUniModuleId; label: string }> = [
   { id: "uni_ode_systems", label: "University: Differential Equations & Vector Fields" },
   { id: "uni_fourier_pde", label: "University: Fourier Series & 1D PDEs" },
   { id: "uni_complex_analysis", label: "University: Complex Analysis & Residues" },
+  { id: "igcse_1_number", label: "IGCSE (0580): Number & Proportion" },
+  { id: "igcse_2_algebra", label: "IGCSE (0580): Algebra & Graphs" },
+  { id: "igcse_3_geometry", label: "IGCSE (0580): Geometry & Mensuration" },
+  { id: "igcse_4_trig_vectors", label: "IGCSE (0580): Trigonometry & 2D Vectors" },
+  { id: "igcse_5_prob_stats", label: "IGCSE (0580): Probability & Statistics" },
+  { id: "alevel_p1_pure", label: "A Level (9709): Pure Mathematics 1" },
+  { id: "alevel_p3_pure", label: "A Level (9709): Pure Mathematics 2 & 3" },
+  { id: "alevel_m1_mechanics", label: "A Level (9709): Mechanics (Paper 4)" },
+  { id: "alevel_s1_stats", label: "A Level (9709): Statistics 1 (Paper 5)" },
+  { id: "alevel_s2_stats", label: "A Level (9709): Statistics 2 (Paper 6)" },
 ];
 
 const INITIAL_PROBLEM: PracticeProblem = {
