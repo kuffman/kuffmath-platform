@@ -11,7 +11,8 @@ export type PreUniModuleId =
   | "module_7_differential_calculus"
   | "module_8_integral_calculus"
   | "uni_linalg_matrices"
-  | "uni_multivar_calc";
+  | "uni_multivar_calc"
+  | "uni_ode_systems";
 
 export interface VerifyStepRequest {
   student_latex: string;
@@ -92,4 +93,22 @@ export interface MultivarAnalyzeResponse {
   hessian_latex: string;
   hessian_det_float: number;
   curvature_label: string;
+}
+
+export type OdePresetId = "exponential" | "logistic" | "circle" | "isocline";
+export type VectorFieldId = "vortex" | "source" | "saddle_field" | "spiral";
+
+export interface OdeAnalyzeResponse {
+  ode_id: OdePresetId;
+  ode_latex: string;
+  slope_at_ic: number | null;
+  general_solution_latex: string;
+  particular_solution_latex: string;
+  field_id: VectorFieldId;
+  field_latex: string;
+  divergence_latex: string;
+  divergence_at_pt: number;
+  curl_latex: string;
+  curl_at_pt: number;
+  field_classification: string;
 }

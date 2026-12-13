@@ -1,3 +1,4 @@
+from __future__ import annotations
 import re
 import sympy as sp
 from sympy.parsing.latex import parse_latex, LaTeXParsingError

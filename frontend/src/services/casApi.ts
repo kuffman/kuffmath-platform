@@ -2,8 +2,11 @@ import type {
   MatrixAnalyzeResponse,
   MultivarAnalyzeResponse,
   MultivarSurfaceId,
+  OdeAnalyzeResponse,
+  OdePresetId,
   PracticeProblem,
   PreUniModuleId,
+  VectorFieldId,
   VerifyStepRequest,
   VerifyStepResponse,
 } from "@/types/math";
@@ -120,6 +123,25 @@ export async function analyzeMultivarSurface(
   }
 
   return response.json() as Promise<MultivarAnalyzeResponse>;
+}
+
+export async function analyzeOdeAndField(
+  odeId: OdePresetId,
+  x0: number,
+  y0: number,
+  fieldId: VectorFieldId
+): Promise<OdeAnalyzeResponse> {
+  const response = await fetch(`${API_BASE}/ode/analyze`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ode_id: odeId, x0, y0, field_id: fieldId }),
+  });
+
+  if (!response.ok) {
+    throw new Error(`ODE & Vector Field analysis failed (${response.status})`);
+  }
+
+  return response.json() as Promise<OdeAnalyzeResponse>;
 }
 
 export async function checkBackendHealth(): Promise<boolean> {

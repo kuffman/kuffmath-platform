@@ -8,6 +8,7 @@ import { UnitCircleLab } from "@/curriculum/pre-uni/labs/UnitCircleLab";
 import { SecantTangentLab } from "@/curriculum/pre-uni/labs/SecantTangentLab";
 import { LinearAlgebra3DLab } from "@/curriculum/university/labs/LinearAlgebra3DLab";
 import { Multivariable3DLab } from "@/curriculum/university/labs/Multivariable3DLab";
+import { DifferentialEquationsLab } from "@/curriculum/university/labs/DifferentialEquationsLab";
 import { checkBackendHealth } from "@/services/casApi";
 import type { PreUniModuleId } from "@/types/math";
 import "./App.css";
@@ -18,12 +19,13 @@ type ActiveLab =
   | "module4_trig"
   | "module7_calculus"
   | "uni_linalg_3d"
-  | "uni_multivar_3d";
+  | "uni_multivar_3d"
+  | "uni_ode_2d";
 
 export default function App() {
   const [casOnline, setCasOnline] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<ActiveTab>("lab");
-  const [activeLab, setActiveLab] = useState<ActiveLab>("uni_multivar_3d");
+  const [activeLab, setActiveLab] = useState<ActiveLab>("uni_ode_2d");
   const [scratchpadModule, setScratchpadModule] = useState<PreUniModuleId>("all");
 
   useEffect(() => {
@@ -41,7 +43,7 @@ export default function App() {
         <div>
           <h1 className="brand-title">KuffMath — Mathematics Workbench</h1>
           <p className="brand-subtitle">
-            Pre-University &amp; University STEM Symbolic + 3D Visual Engine
+            Pre-University &amp; University STEM Symbolic + 2D/3D Visual Engine
           </p>
         </div>
 
@@ -135,7 +137,16 @@ export default function App() {
                 className={`tab-btn ${activeLab === "uni_multivar_3d" ? "active" : ""}`}
                 onClick={() => setActiveLab("uni_multivar_3d")}
               >
-                Uni: Multivariable Calculus (3D)
+                Uni: Multivariable (3D)
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeLab === "uni_ode_2d"}
+                className={`tab-btn ${activeLab === "uni_ode_2d" ? "active" : ""}`}
+                onClick={() => setActiveLab("uni_ode_2d")}
+              >
+                Uni: ODEs &amp; Vector Fields
               </button>
             </div>
 
@@ -144,6 +155,7 @@ export default function App() {
             {activeLab === "module7_calculus" && <SecantTangentLab />}
             {activeLab === "uni_linalg_3d" && <LinearAlgebra3DLab />}
             {activeLab === "uni_multivar_3d" && <Multivariable3DLab />}
+            {activeLab === "uni_ode_2d" && <DifferentialEquationsLab />}
           </>
         )}
 

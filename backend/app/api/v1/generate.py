@@ -1,3 +1,4 @@
+from __future__ import annotations
 import random
 from typing import Literal
 from fastapi import APIRouter
@@ -18,6 +19,7 @@ ModuleId = Literal[
     "module_8_integral_calculus",
     "uni_linalg_matrices",
     "uni_multivar_calc",
+    "uni_ode_systems",
 ]
 
 
@@ -580,6 +582,64 @@ def _gen_uni_multivar() -> GeneratedProblemResponse:
     )
 
 
+def _gen_uni_ode() -> GeneratedProblemResponse:
+    x, y = sp.symbols("x y")
+    variant = random.choice(["ivp_poly", "ivp_exp", "div_2d"])
+
+    if variant == "ivp_poly":
+        k = random.choice([2, 4, 6])
+        c0 = random.choice([-3, -1, 2, 5])
+        rhs = k * x
+        sol_expr = sp.Rational(k, 2) * x**2 + c0
+        return GeneratedProblemResponse(
+            problem_id=f"uni-ode-poly-{random.randint(1000, 9999)}",
+            module_id="uni_ode_systems",
+            module_label="University ODEs • Initial Value Problems",
+            title="Solve the Separable Initial Value Problem",
+            prompt_text=f"Find y(x) satisfying the ODE with initial condition y(0) = {c0}:",
+            prompt_latex=rf"\frac{{dy}}{{dx}} = {sp.latex(rhs)}, \quad y(0) = {c0}",
+            initial_work_latex=rf"y(x) = \int {sp.latex(rhs)}\,dx + C",
+            target_latex=rf"y = {sp.latex(sol_expr)}",
+            topic_tag="integration",
+            hint_latex=r"\text{Integrate both sides with respect to } x \text{ and substitute } x = 0,\; y = y(0).",
+        )
+
+    if variant == "ivp_exp":
+        a = random.choice([2, 3, 4, 5])
+        c0 = random.choice([2, 3, 4, 6])
+        sol_expr = c0 * sp.exp(-a * x)
+        return GeneratedProblemResponse(
+            problem_id=f"uni-ode-exp-{random.randint(1000, 9999)}",
+            module_id="uni_ode_systems",
+            module_label="University ODEs • First-Order Linear",
+            title="First-Order Exponential Decay IVP",
+            prompt_text=f"Solve the linear ODE subject to y(0) = {c0}:",
+            prompt_latex=rf"\frac{{dy}}{{dx}} + {a}y = 0, \quad y(0) = {c0}",
+            initial_work_latex=rf"y(x) = C e^{{-{a}x}}",
+            target_latex=rf"y = {sp.latex(sol_expr)}",
+            topic_tag="differentiation",
+            hint_latex=r"\text{The general solution to } y' + ay = 0 \text{ is } y(x) = y(0)e^{-ax}.",
+        )
+
+    a = random.choice([2, 3, 4])
+    b = random.choice([-3, -2, 2, 5])
+    P = a * x**2 + 3 * y
+    Q = b * x * y + 4 * x
+    div_expr = sp.diff(P, x) + sp.diff(Q, y)
+    return GeneratedProblemResponse(
+        problem_id=f"uni-ode-div-{random.randint(1000, 9999)}",
+        module_id="uni_ode_systems",
+        module_label="University Vector Calculus • Divergence",
+        title="Divergence of a 2D Vector Field",
+        prompt_text="Compute the scalar divergence div F = ∂P/∂x + ∂Q/∂y:",
+        prompt_latex=rf"\mathbf{{F}}(x, y) = \left\langle {sp.latex(P)},\; {sp.latex(Q)} \right\rangle",
+        initial_work_latex=rf"\frac{{\partial}}{{\partial x}}\left({sp.latex(P)}\right) + \frac{{\partial}}{{\partial y}}\left({sp.latex(Q)}\right)",
+        target_latex=sp.latex(div_expr),
+        topic_tag="differentiation",
+        hint_latex=r"\nabla \cdot \langle P, Q \rangle = \frac{\partial P}{\partial x} + \frac{\partial Q}{\partial y}",
+    )
+
+
 GENERATORS = {
     "module_1_indices_surds": _gen_module_1,
     "module_2_functions_algebra": _gen_module_2,
@@ -591,6 +651,7 @@ GENERATORS = {
     "module_8_integral_calculus": _gen_module_8,
     "uni_linalg_matrices": _gen_uni_linalg,
     "uni_multivar_calc": _gen_uni_multivar,
+    "uni_ode_systems": _gen_uni_ode,
 }
 
 

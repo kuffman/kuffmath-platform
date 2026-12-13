@@ -32,6 +32,7 @@ const MODULE_OPTIONS: Array<{ id: PreUniModuleId; label: string }> = [
   { id: "module_8_integral_calculus", label: "Module 8: Integral Calculus" },
   { id: "uni_linalg_matrices", label: "University: Linear Algebra & Eigenvalues" },
   { id: "uni_multivar_calc", label: "University: Multivariable & Partial Calculus" },
+  { id: "uni_ode_systems", label: "University: Differential Equations & Vector Fields" },
 ];
 
 const INITIAL_PROBLEM: PracticeProblem = {
