@@ -1,0 +1,67 @@
+{
+  "CAS-01": {
+    "accepted": true,
+    "sampled": 1,
+    "parsed": "\\frac{x}{100000000}"
+  },
+  "CAS-02": {
+    "accepted": true,
+    "parsed": "\\frac{x^{2} - 1}{x - 1}"
+  },
+  "CAS-02 equation": {
+    "accepted": true,
+    "parsed": "\\frac{x^{2} - 1}{x - 1} = 2"
+  },
+  "control": {
+    "accepted": false,
+    "parsed": "x + 1"
+  },
+  "CA-01 x=0": {
+    "w0": [
+      0.0,
+      0.0
+    ],
+    "f_prime_val": [
+      0.0,
+      0.0
+    ],
+    "is_holomorphic": true,
+    "cr_verdict": "Holomorphic, but critical point f'(z₀) = 0 (conformality breaks)"
+  },
+  "CA-01 x=0.02": {
+    "w0": [
+      0.0,
+      0.0
+    ],
+    "f_prime_val": [
+      -2500.0,
+      0.0
+    ],
+    "is_holomorphic": true,
+    "cr_verdict": "Holomorphic & Conformal: u_x = v_y and u_y = -v_x with f'(z₀) ≠ 0"
+  },
+  "CA-01 x=1": {
+    "w0": [
+      1.0,
+      -0.0
+    ],
+    "f_prime_val": [
+      -1.0,
+      0.0
+    ],
+    "is_holomorphic": true,
+    "cr_verdict": "Holomorphic & Conformal: u_x = v_y and u_y = -v_x with f'(z₀) ≠ 0"
+  },
+  "CA-02": {
+    "enclosed_count": 0,
+    "integral_re": 0.0,
+    "integral_im": 0.0,
+    "integral_latex": "0"
+  },
+  "SEC-01": {
+    "http": 408,
+    "started": true,
+    "finished_at_response": false,
+    "finished_after_release": true
+  }
+}
