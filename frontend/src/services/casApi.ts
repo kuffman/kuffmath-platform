@@ -1,5 +1,7 @@
 import type {
   MatrixAnalyzeResponse,
+  MultivarAnalyzeResponse,
+  MultivarSurfaceId,
   PracticeProblem,
   PreUniModuleId,
   VerifyStepRequest,
@@ -100,6 +102,24 @@ export async function analyzeMatrix3x3(rows: number[][]): Promise<MatrixAnalyzeR
   }
 
   return response.json() as Promise<MatrixAnalyzeResponse>;
+}
+
+export async function analyzeMultivarSurface(
+  surfaceId: MultivarSurfaceId,
+  x0: number,
+  y0: number
+): Promise<MultivarAnalyzeResponse> {
+  const response = await fetch(`${API_BASE}/multivar/analyze`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ surface_id: surfaceId, x0, y0 }),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Multivariable surface analysis failed (${response.status})`);
+  }
+
+  return response.json() as Promise<MultivarAnalyzeResponse>;
 }
 
 export async function checkBackendHealth(): Promise<boolean> {

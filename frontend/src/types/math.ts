@@ -10,7 +10,8 @@ export type PreUniModuleId =
   | "module_6_complex_binomial"
   | "module_7_differential_calculus"
   | "module_8_integral_calculus"
-  | "uni_linalg_matrices";
+  | "uni_linalg_matrices"
+  | "uni_multivar_calc";
 
 export interface VerifyStepRequest {
   student_latex: string;
@@ -71,4 +72,24 @@ export interface MatrixAnalyzeResponse {
   rref_latex: string;
   charpoly_latex: string;
   eigenvalues: EigenItem[];
+}
+
+export type MultivarSurfaceId = "paraboloid" | "saddle" | "gaussian" | "wave";
+
+export interface MultivarAnalyzeResponse {
+  surface_id: MultivarSurfaceId;
+  f_latex: string;
+  fx_latex: string;
+  fy_latex: string;
+  z0_latex: string;
+  z0_float: number;
+  grad_x_latex: string;
+  grad_y_latex: string;
+  grad_x_float: number;
+  grad_y_float: number;
+  grad_norm_float: number;
+  tangent_plane_latex: string;
+  hessian_latex: string;
+  hessian_det_float: number;
+  curvature_label: string;
 }

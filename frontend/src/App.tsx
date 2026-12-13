@@ -7,6 +7,7 @@ import { FunctionTransformationLab } from "@/curriculum/pre-uni/labs/FunctionTra
 import { UnitCircleLab } from "@/curriculum/pre-uni/labs/UnitCircleLab";
 import { SecantTangentLab } from "@/curriculum/pre-uni/labs/SecantTangentLab";
 import { LinearAlgebra3DLab } from "@/curriculum/university/labs/LinearAlgebra3DLab";
+import { Multivariable3DLab } from "@/curriculum/university/labs/Multivariable3DLab";
 import { checkBackendHealth } from "@/services/casApi";
 import type { PreUniModuleId } from "@/types/math";
 import "./App.css";
@@ -16,12 +17,13 @@ type ActiveLab =
   | "module2_functions"
   | "module4_trig"
   | "module7_calculus"
-  | "uni_linalg_3d";
+  | "uni_linalg_3d"
+  | "uni_multivar_3d";
 
 export default function App() {
   const [casOnline, setCasOnline] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<ActiveTab>("lab");
-  const [activeLab, setActiveLab] = useState<ActiveLab>("uni_linalg_3d");
+  const [activeLab, setActiveLab] = useState<ActiveLab>("uni_multivar_3d");
   const [scratchpadModule, setScratchpadModule] = useState<PreUniModuleId>("all");
 
   useEffect(() => {
@@ -124,7 +126,16 @@ export default function App() {
                 className={`tab-btn ${activeLab === "uni_linalg_3d" ? "active" : ""}`}
                 onClick={() => setActiveLab("uni_linalg_3d")}
               >
-                Uni: Linear Algebra (3D WebGL)
+                Uni: Linear Algebra (3D)
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeLab === "uni_multivar_3d"}
+                className={`tab-btn ${activeLab === "uni_multivar_3d" ? "active" : ""}`}
+                onClick={() => setActiveLab("uni_multivar_3d")}
+              >
+                Uni: Multivariable Calculus (3D)
               </button>
             </div>
 
@@ -132,6 +143,7 @@ export default function App() {
             {activeLab === "module4_trig" && <UnitCircleLab />}
             {activeLab === "module7_calculus" && <SecantTangentLab />}
             {activeLab === "uni_linalg_3d" && <LinearAlgebra3DLab />}
+            {activeLab === "uni_multivar_3d" && <Multivariable3DLab />}
           </>
         )}
 

@@ -17,6 +17,7 @@ ModuleId = Literal[
     "module_7_differential_calculus",
     "module_8_integral_calculus",
     "uni_linalg_matrices",
+    "uni_multivar_calc",
 ]
 
 
@@ -519,6 +520,66 @@ def _gen_uni_linalg() -> GeneratedProblemResponse:
     )
 
 
+def _gen_uni_multivar() -> GeneratedProblemResponse:
+    x, y = sp.symbols("x y")
+    variant = random.choice(["partial_x", "partial_y", "double_integral"])
+
+    if variant == "partial_x":
+        a = random.choice([2, 3, 4])
+        b = random.choice([2, 3, 5])
+        c = random.choice([-4, -2, 3, 6])
+        f_expr = a * x**3 * y**2 + b * x * y**4 + c * y**2
+        fx_expr = sp.diff(f_expr, x)
+        return GeneratedProblemResponse(
+            problem_id=f"uni-mv-px-{random.randint(1000, 9999)}",
+            module_id="uni_multivar_calc",
+            module_label="University Multivariable Calculus • Partials",
+            title="First-Order Partial Derivative ∂f/∂x",
+            prompt_text="Compute the partial derivative ∂f/∂x (treating y as a constant):",
+            prompt_latex=rf"f(x, y) = {sp.latex(f_expr)}",
+            initial_work_latex=rf"\frac{{\partial}}{{\partial x}}\left({sp.latex(f_expr)}\right)",
+            target_latex=sp.latex(fx_expr),
+            topic_tag="differentiation",
+            hint_latex=r"\text{Hold } y \text{ fixed and differentiate with respect to } x.",
+        )
+
+    if variant == "partial_y":
+        a = random.choice([2, 3, 5])
+        b = random.choice([-3, -2, 2, 4])
+        f_expr = a * x**2 * y**3 + b * x**4 * y + 7 * x
+        fy_expr = sp.diff(f_expr, y)
+        return GeneratedProblemResponse(
+            problem_id=f"uni-mv-py-{random.randint(1000, 9999)}",
+            module_id="uni_multivar_calc",
+            module_label="University Multivariable Calculus • Partials",
+            title="First-Order Partial Derivative ∂f/∂y",
+            prompt_text="Compute the partial derivative ∂f/∂y (treating x as a constant):",
+            prompt_latex=rf"f(x, y) = {sp.latex(f_expr)}",
+            initial_work_latex=rf"\frac{{\partial}}{{\partial y}}\left({sp.latex(f_expr)}\right)",
+            target_latex=sp.latex(fy_expr),
+            topic_tag="differentiation",
+            hint_latex=r"\text{Hold } x \text{ fixed and differentiate with respect to } y.",
+        )
+
+    k = random.choice([2, 4, 6])
+    x_hi = random.choice([1, 2, 3])
+    y_hi = random.choice([1, 2])
+    integrand = k * x * y
+    exact_val = sp.integrate(sp.integrate(integrand, (y, 0, y_hi)), (x, 0, x_hi))
+    return GeneratedProblemResponse(
+        problem_id=f"uni-mv-dbl-{random.randint(1000, 9999)}",
+        module_id="uni_multivar_calc",
+        module_label="University Multivariable Calculus • Multiple Integrals",
+        title="Iterated Double Integral over a Rectangle",
+        prompt_text="Evaluate the iterated double integral:",
+        prompt_latex=rf"\int_0^{{{x_hi}}} \int_0^{{{y_hi}}} {sp.latex(integrand)} \, dy \, dx",
+        initial_work_latex=rf"\int_0^{{{x_hi}}} \left[ {sp.latex(sp.integrate(integrand, y))} \right]_0^{{{y_hi}}} dx",
+        target_latex=sp.latex(exact_val),
+        topic_tag="integration",
+        hint_latex=r"\text{Integrate with respect to } y \text{ first, then integrate the result with respect to } x.",
+    )
+
+
 GENERATORS = {
     "module_1_indices_surds": _gen_module_1,
     "module_2_functions_algebra": _gen_module_2,
@@ -529,6 +590,7 @@ GENERATORS = {
     "module_7_differential_calculus": _gen_module_7,
     "module_8_integral_calculus": _gen_module_8,
     "uni_linalg_matrices": _gen_uni_linalg,
+    "uni_multivar_calc": _gen_uni_multivar,
 }
 
 

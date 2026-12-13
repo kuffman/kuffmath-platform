@@ -31,6 +31,7 @@ const MODULE_OPTIONS: Array<{ id: PreUniModuleId; label: string }> = [
   { id: "module_7_differential_calculus", label: "Module 7: Differential Calculus" },
   { id: "module_8_integral_calculus", label: "Module 8: Integral Calculus" },
   { id: "uni_linalg_matrices", label: "University: Linear Algebra & Eigenvalues" },
+  { id: "uni_multivar_calc", label: "University: Multivariable & Partial Calculus" },
 ];
 
 const INITIAL_PROBLEM: PracticeProblem = {
@@ -109,7 +110,8 @@ export function StepScratchpad({ initialModule }: StepScratchpadProps) {
 
       setResult(response);
 
-      if (mode === "final" && activeProblem.moduleId !== "uni_linalg_matrices") {
+      const isPreUni = activeProblem.moduleId.startsWith("module_");
+      if (mode === "final" && isPreUni) {
         recordAttemptBkt(activeProblem.moduleId, response.is_equivalent);
       }
 
