@@ -1,5 +1,23 @@
 from __future__ import annotations
-import random
+from contextvars import ContextVar
+import random as _stdlib_random
+
+_request_rng: ContextVar[_stdlib_random.Random | None] = ContextVar("_request_rng", default=None)
+
+
+class _ContextScopedRandom:
+    def _rng(self) -> _stdlib_random.Random:
+        scoped = _request_rng.get()
+        return scoped if scoped is not None else _stdlib_random._inst
+
+    def seed(self, a=None, version: int = 2) -> None:
+        _request_rng.set(_stdlib_random.Random(a))
+
+    def __getattr__(self, name: str):
+        return getattr(self._rng(), name)
+
+
+random = _ContextScopedRandom()
 from typing import Literal
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
@@ -695,14 +713,16 @@ GENERATORS = {
 @router.post("", response_model=GeneratedProblemResponse)
 async def generate_problem(payload: GenerateProblemRequest) -> GeneratedProblemResponse:
     """Generate a randomized pre-university or university problem."""
-    if payload.seed is not None:
-        random.seed(payload.seed)
-    if payload.module_id == "all":
-        pre_uni_keys = [k for k in GENERATORS if k.startswith("module_")]
-        chosen_key = random.choice(pre_uni_keys)
-    else:
-        chosen_key = payload.module_id
-    return GENERATORS[chosen_key]()
+    token = _request_rng.set(_stdlib_random.Random(payload.seed) if payload.seed is not None else None)
+    try:
+        if payload.module_id == "all":
+            pre_uni_keys = [k for k in GENERATORS if k.startswith("module_")]
+            chosen_key = random.choice(pre_uni_keys)
+        else:
+            chosen_key = payload.module_id
+        return GENERATORS[chosen_key]()
+    finally:
+        _request_rng.reset(token)
 
 
 class GenerateExamRequest(BaseModel):
@@ -722,19 +742,21 @@ class GenerateExamRequest(BaseModel):
 @router.post("/exam", response_model=list[GeneratedProblemResponse])
 async def generate_exam_paper(payload: GenerateExamRequest) -> list[GeneratedProblemResponse]:
     """Generate a multi-question exam paper across specified syllabus modules."""
-    if payload.seed is not None:
-        random.seed(payload.seed)
-    questions: list[GeneratedProblemResponse] = []
-    seen_titles: set[str] = set()
+    token = _request_rng.set(_stdlib_random.Random(payload.seed) if payload.seed is not None else None)
+    try:
+        questions: list[GeneratedProblemResponse] = []
+        seen_titles: set[str] = set()
 
-    for mod in payload.modules:
-        key = random.choice(list(GENERATORS.keys())) if mod == "all" else mod
-        candidate = GENERATORS[key]()
-        for _ in range(4):
-            if candidate.title not in seen_titles:
-                break
+        for mod in payload.modules:
+            key = random.choice(list(GENERATORS.keys())) if mod == "all" else mod
             candidate = GENERATORS[key]()
-        seen_titles.add(candidate.title)
-        questions.append(candidate)
+            for _ in range(4):
+                if candidate.title not in seen_titles:
+                    break
+                candidate = GENERATORS[key]()
+            seen_titles.add(candidate.title)
+            questions.append(candidate)
 
-    return questions
+        return questions
+    finally:
+        _request_rng.reset(token)

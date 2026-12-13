@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:integrity": "node --test tests/integrity.test.mjs",
+    "test:e2e": "node tests/failover.e2e.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.0.0",
@@ -29,6 +31,7 @@
     "@types/react-dom": "^19.0.2",
     "@types/three": "^0.171.0",
     "@vitejs/plugin-react": "^4.3.4",
+    "playwright-core": "^1.66.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^5.7.2",
     "vite": "^6.0.5",

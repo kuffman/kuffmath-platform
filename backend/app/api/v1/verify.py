@@ -1,7 +1,12 @@
 from __future__ import annotations
 
 import re
-from concurrent.futures import ThreadPoolExecutor
+import asyncio
+import multiprocessing as mp
+import os
+import signal
+import threading
+from concurrent.futures import ProcessPoolExecutor
 from concurrent.futures import TimeoutError as FuturesTimeoutError
 from typing import Literal
 
@@ -21,7 +26,45 @@ if safe_parse_latex("x") != sp.Symbol("x"):
     raise RuntimeError("LaTeX parser failed its startup check")
 
 router = APIRouter(prefix="/verify", tags=["Symbolic Verification"])
-_executor = ThreadPoolExecutor(max_workers=4)
+_mp_ctx = mp.get_context("spawn")
+_pool_lock = threading.Lock()
+_executor: ProcessPoolExecutor | None = None
+
+
+def _warmup_worker() -> bool:
+    return True
+
+
+def _spawn_warm_pool() -> ProcessPoolExecutor:
+    pool = ProcessPoolExecutor(max_workers=2, mp_context=_mp_ctx)
+    pool.submit(_warmup_worker)
+    return pool
+
+
+def _get_executor() -> ProcessPoolExecutor:
+    global _executor
+    with _pool_lock:
+        if _executor is None or getattr(_executor, "_broken", False):
+            _executor = _spawn_warm_pool()
+        return _executor
+
+
+def _kill_and_reset_executor(pool: ProcessPoolExecutor) -> None:
+    global _executor
+    with _pool_lock:
+        if _executor is pool:
+            _executor = _spawn_warm_pool()
+    procs = getattr(pool, "_processes", None) or {}
+    for proc in list(procs.values()):
+        try:
+            if proc.is_alive() and proc.pid:
+                os.kill(proc.pid, signal.SIGKILL)
+        except Exception:
+            pass
+    try:
+        pool.shutdown(wait=False, cancel_futures=True)
+    except Exception:
+        pass
 
 
 class VerifyStepRequest(BaseModel):
@@ -187,11 +230,15 @@ def _evaluate_step_sync(payload: VerifyStepRequest) -> VerifyStepResponse:
 
 @router.post("", response_model=VerifyStepResponse)
 async def verify_step(payload: VerifyStepRequest) -> VerifyStepResponse:
-    future = _executor.submit(_evaluate_step_sync, payload)
+    loop = asyncio.get_running_loop()
+    pool = _get_executor()
     try:
-        return future.result(timeout=settings.CAS_TIMEOUT_SECONDS)
-    except FuturesTimeoutError as exc:
-        future.cancel()
+        return await asyncio.wait_for(
+            loop.run_in_executor(pool, _evaluate_step_sync, payload),
+            timeout=settings.CAS_TIMEOUT_SECONDS,
+        )
+    except (asyncio.TimeoutError, FuturesTimeoutError) as exc:
+        _kill_and_reset_executor(pool)
         raise HTTPException(
             status_code=408,
             detail="Symbolic verification timed out. Try simplifying your expression into smaller steps.",
