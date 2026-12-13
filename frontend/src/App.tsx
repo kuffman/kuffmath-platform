@@ -1,3 +1,4 @@
+import { connect } from "@/services/casApi";
 import { useEffect, useState } from "react";
 import {
   Compass,
@@ -102,7 +103,28 @@ export default function App() {
       ? LAB_ITEMS
       : LAB_ITEMS.filter((item) => item.track === labTrack);
 
-  const isCloudFallback = casOnline && casNode === "cloud-fallback";
+  const [connected, setConnected] = useState(false);
+  const [notice, setNotice] = useState("");
+  if (!connected) return (
+    <main className="max-w-md mx-auto p-6">
+      <h1 className="text-xl font-bold">KuffMath · Private workbench</h1>
+      <form className="grid gap-3 mt-4" onSubmit={async event => {
+        event.preventDefault();
+        const form = event.currentTarget;
+        const value = String(new FormData(form).get("access") ?? "");
+        form.reset();
+        try {
+          if (await connect(value)) { setConnected(true); return; }
+        } catch { /* keep credentials out of error messages */ }
+        setNotice("Access unavailable. Check your token and connection.");
+      }}>
+        <label>Access token <input className="border rounded p-2" type="password" name="access" required autoComplete="off" /></label>
+        <button className="rounded bg-slate-900 text-white p-2">Connect</button>
+        <span role="status">{notice}</span>
+      </form>
+      <button onClick={() => setConnected(true)}>Continue offline</button>
+    </main>
+  );
   const isLocalM1 = casOnline && casNode === "local-m1";
 
   return (
@@ -118,26 +140,20 @@ export default function App() {
                 {/* Mobile-only inline CAS pill */}
                 <div
                   className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium sm:hidden ${
-                    isCloudFallback
-                      ? "border-amber-200 bg-amber-50 text-amber-800"
-                      : isLocalM1
+                    isLocalM1
                         ? "border-emerald-200 bg-emerald-50 text-emerald-800"
                         : "border-rose-200 bg-rose-50 text-rose-700"
                   }`}
                 >
                   <span
                     className={`h-2 w-2 rounded-full ${
-                      isCloudFallback
-                        ? "bg-amber-500"
-                        : isLocalM1
+                      isLocalM1
                           ? "bg-emerald-500"
                           : "bg-rose-500"
                     }`}
                   />
-                  {isCloudFallback
-                    ? "CAS · Cloud"
-                    : isLocalM1
-                      ? "CAS · Local M1"
+                  {isLocalM1
+                      ? "CAS · Local"
                       : "CAS Offline"}
                 </div>
               </div>
@@ -211,34 +227,26 @@ export default function App() {
               {/* Desktop / Tablet CAS Status Pill */}
               <div
                 title={
-                  isCloudFallback
-                    ? "Connected to Google Cloud Run Fallback (europe-west1)"
-                    : isLocalM1
+                  isLocalM1
                       ? "Connected to KuffTech-M1-Server (Local Node)"
                       : "SymPy CAS Unreachable"
                 }
                 className={`hidden shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold sm:inline-flex ${
-                  isCloudFallback
-                    ? "border-amber-200 bg-amber-50 text-amber-800"
-                    : isLocalM1
+                  isLocalM1
                       ? "border-emerald-200 bg-emerald-50 text-emerald-800"
                       : "border-rose-200 bg-rose-50 text-rose-700"
                 }`}
               >
                 <span
                   className={`h-2 w-2 rounded-full ${
-                    isCloudFallback
-                      ? "bg-amber-500"
-                      : isLocalM1
+                    isLocalM1
                         ? "bg-emerald-500"
                         : "bg-rose-500"
                   }`}
                 />
                 <span>
-                  {isCloudFallback
-                    ? "SymPy CAS · Cloud Fallback"
-                    : isLocalM1
-                      ? "SymPy CAS · Local M1"
+                  {isLocalM1
+                      ? "SymPy CAS · Local"
                       : "CAS Offline"}
                 </span>
               </div>
@@ -247,6 +255,7 @@ export default function App() {
         </header>
 
         <main>
+          <button onClick={() => location.reload()}>Disconnect</button>
           {activeTab === "lab" && (
             <>
               {/* Single-Row Curriculum Track Filter + Visual Lab Rail */}

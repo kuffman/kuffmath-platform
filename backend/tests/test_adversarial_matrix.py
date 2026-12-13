@@ -8,7 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.cas.parser import safe_parse_latex
-from app.core.config import settings
+from app.core import isolation
 from app.main import app
 
 client = TestClient(app)
@@ -387,20 +387,27 @@ def test_gen_01_seeded_generation_and_verified_solutions(module_id: str) -> None
 # SEC-01: Timeout termination and server recovery
 # ---------------------------------------------------------------------------
 def test_sec_01_timeout_termination_and_server_recovery(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(settings, "CAS_TIMEOUT_SECONDS", 0.25)
+    import sys
+    children = []
+    spawn = isolation.subprocess.Popen
 
-    heavy_expr = r"(x + y + z + w)^{120}"
-    t0 = time.perf_counter()
-    res = client.post(
-        VERIFY_URL,
-        json={"student_latex": heavy_expr, "target_latex": r"(x + y + z + w)^{120} + 1"},
-    )
-    elapsed = time.perf_counter() - t0
+    def track(*args, **kwargs):
+        child = spawn(*args, **kwargs)
+        children.append(child)
+        return child
 
-    assert res.status_code in (200, 408, 504)
-    assert elapsed < 5.0
-    if res.status_code == 200:
-        assert res.json()["feedback_type"] in ("indeterminate", "incorrect")
+    # Finite inert task, deliberately longer than the real execution deadline.
+    with monkeypatch.context() as patch:
+        patch.setattr(isolation.subprocess, "Popen", track)
+        patch.setattr(isolation, "command", lambda *_: [
+            sys.executable, "-I", "-c", "import time;print('READY',flush=True);time.sleep(8)"
+        ])
+        t0 = time.perf_counter()
+        res = client.post(VERIFY_URL, json={"student_latex": "x", "target_latex": "x"})
+        assert res.status_code == 408 and res.json()["code"] == "TIMEOUT"
+        assert time.perf_counter() - t0 < 6
+        assert len(children) == 1 and children[0].returncode == -9
+        assert client.app.state.workers.diagnostics()["active"] == 0
 
     # Immediate health and CAS recovery check
     health = client.get("/health")

@@ -16,18 +16,21 @@ import type {
   ComplexAnalyzeResponse,
 } from "@/types/math";
 
-const PRIMARY_CAS_URL = (
-  import.meta.env.VITE_CAS_PRIMARY_URL ||
-  import.meta.env.VITE_CAS_API_URL ||
-  "https://kufftech-m1-server.taila1966f.ts.net"
-).replace(/\/$/, "");
+let token = "";
+const pending = new Map<string, Promise<Response>>();
 
-const FALLBACK_CAS_URL = (
-  import.meta.env.VITE_CAS_FALLBACK_URL ||
-  "https://kuffmath-cas-fallback-963749705203.europe-west1.run.app"
-).replace(/\/$/, "");
+export async function connect(value: string) {
+  if (!window.isSecureContext || !/^[A-Za-z0-9._~-]{32,256}$/.test(value)) return false;
+  const result = await fetch("/api/v1/session", {
+    headers: { Authorization: "Bearer " + value }, redirect: "error", credentials: "omit",
+    cache: "no-store", signal: AbortSignal.timeout(5000),
+  });
+  if (!result.ok || (await result.json()).role !== "learner") return false;
+  token = value;
+  return true;
+}
 
-export type CasNodeSource = "local-m1" | "cloud-fallback" | "offline";
+export type CasNodeSource = "local-m1" | "offline";
 export let currentCasNode: CasNodeSource = "offline";
 type CasNodeListener = (node: CasNodeSource) => void;
 const casNodeListeners = new Set<CasNodeListener>();
@@ -50,62 +53,31 @@ export function subscribeCasNode(listener: CasNodeListener): () => void {
   };
 }
 
-async function fetchWithTimeout(
-  url: string,
-  init: RequestInit | undefined,
-  timeoutMs: number
-): Promise<Response> {
-  const controller = new AbortController();
-  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    return await fetch(url, { ...init, signal: controller.signal });
-  } finally {
-    window.clearTimeout(timer);
-  }
-}
-
-function resolveCasUrl(baseOrigin: string, path: string): string {
-  const cleanOrigin = baseOrigin.replace(/\/api\/v1$/, "").replace(/\/$/, "");
-  if (path === "/health" || path.startsWith("/api/v1")) {
-    return `${cleanOrigin}${path}`;
-  }
-  return `${cleanOrigin}/api/v1${path}`;
-}
-
 async function casFetch(path: string, init?: RequestInit): Promise<Response> {
-  try {
-    const primaryRes = await fetchWithTimeout(
-      resolveCasUrl(PRIMARY_CAS_URL, path),
-      init,
-      3000
-    );
-    const contentType = primaryRes.headers.get("content-type") || "";
-    if ((primaryRes.ok || primaryRes.status < 500) && !contentType.includes("text/html")) {
+  const health = path === "/health";
+  if (!health && !token) throw new Error("Connect to the calculation service first.");
+  const key = JSON.stringify([path, init?.body]);
+  let operation = pending.get(key);
+  if (!operation) {
+    const headers = new Headers(init?.headers);
+    if (!health) headers.set("Authorization", "Bearer " + token);
+    // One same-origin attempt. Server default budget is 10s startup + 3s work.
+    operation = fetch(health ? path : "/api/v1" + path, {
+      ...init, headers, credentials: "omit", redirect: "error", cache: "no-store",
+      signal: AbortSignal.timeout(health ? 5000 : 20000),
+    }).then(async response => {
+      if (!response.headers.get("Content-Type")?.includes("application/json"))
+        throw new Error("Unexpected service response.");
       updateCasNode("local-m1");
-      return primaryRes;
-    }
-  } catch {
-    // Primary M1 server offline, timed out, or Tailscale inactive
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.detail || "Calculation unavailable.");
+      }
+      return response;
+    }).finally(() => pending.delete(key));
+    pending.set(key, operation);
   }
-
-  if (FALLBACK_CAS_URL) {
-    try {
-      const fallbackRes = await fetchWithTimeout(
-        resolveCasUrl(FALLBACK_CAS_URL, path),
-        init,
-        15000
-      );
-      const contentType = fallbackRes.headers.get("content-type") || "";
-      const valid = fallbackRes.ok && !contentType.includes("text/html");
-      updateCasNode(valid ? "cloud-fallback" : "offline");
-      return fallbackRes;
-    } catch {
-      // Cloud Run fallback also unreachable
-    }
-  }
-
-  updateCasNode("offline");
-  throw new Error("Both primary M1 CAS server and Cloud Run fallback are unreachable.");
+  return (await operation).clone();
 }
 
 interface RawGeneratedProblem {

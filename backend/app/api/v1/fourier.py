@@ -1,6 +1,7 @@
 from __future__ import annotations
 import math
 from typing import Literal
+from fastapi import Request
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 import sympy as sp
@@ -11,7 +12,7 @@ WaveformId = Literal["square", "sawtooth", "triangle", "rectified_sine", "parabo
 PdeId = Literal["heat_plucked", "heat_step", "wave_plucked", "wave_standing"]
 
 
-class FourierPdeRequest(BaseModel):
+class FourierPdeRequest(BaseModel, extra="forbid", allow_inf_nan=False):
     waveform_id: WaveformId = "square"
     n_terms: int = Field(default=7, ge=1, le=30)
     pde_id: PdeId = "heat_plucked"
@@ -282,7 +283,11 @@ def _compute_pde(
 
 
 @router.post("/analyze", response_model=FourierPdeResponse)
-async def analyze_fourier_and_pde(req: FourierPdeRequest) -> FourierPdeResponse:
+async def analyze_fourier_and_pde(req: FourierPdeRequest, request: Request) -> FourierPdeResponse:
+    return await request.app.state.workers.run("fourier", req, request)
+
+
+def _analyze_fourier_and_pde(req: FourierPdeRequest) -> FourierPdeResponse:
     fourier_res = _compute_fourier(req.waveform_id, req.n_terms)
     pde_res = _compute_pde(req.pde_id, req.diffusivity_or_speed, req.t_val, req.n_terms)
     return FourierPdeResponse(fourier=fourier_res, pde=pde_res)

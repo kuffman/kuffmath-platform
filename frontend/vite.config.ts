@@ -4,7 +4,7 @@ import { VitePWA } from "vite-plugin-pwa";
 import path from "path";
 import tailwindcss from "@tailwindcss/vite";
 
-const CAS_SERVER = process.env.VITE_CAS_SERVER || "http://100.127.135.57:8000";
+const CAS_SERVER = "http://127.0.0.1:8000";
 
 export default defineConfig({
   plugins: [
@@ -55,7 +55,7 @@ export default defineConfig({
     },
   },
   server: {
-    host: true,
+    host: "127.0.0.1",
     port: 5173,
     proxy: {
       "/api": {
@@ -69,7 +69,7 @@ export default defineConfig({
     },
   },
   preview: {
-    host: true,
+    host: "127.0.0.1",
     port: 4173,
   },
 });

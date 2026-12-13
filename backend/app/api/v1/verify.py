@@ -1,23 +1,16 @@
 from __future__ import annotations
 
 import re
-import asyncio
-import multiprocessing as mp
-import os
-import signal
-import threading
-from concurrent.futures import ProcessPoolExecutor
-from concurrent.futures import TimeoutError as FuturesTimeoutError
 from typing import Literal
 
 import sympy as sp
-from fastapi import APIRouter, HTTPException
+from fastapi import Request
+from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
 from app.cas.equivalence import check_equivalence
 from app.cas.misconceptions import classify_misconception
 from app.cas.parser import MathParseError, safe_parse_latex
-from app.core.config import settings
 
 # Load and check the ANTLR grammar at application import. Lazy import of
 # SymPy's parser and scientific libraries otherwise consumes the first
@@ -26,53 +19,15 @@ if safe_parse_latex("x") != sp.Symbol("x"):
     raise RuntimeError("LaTeX parser failed its startup check")
 
 router = APIRouter(prefix="/verify", tags=["Symbolic Verification"])
-_mp_ctx = mp.get_context("spawn")
-_pool_lock = threading.Lock()
-_executor: ProcessPoolExecutor | None = None
 
 
-def _warmup_worker() -> bool:
-    return True
 
-
-def _spawn_warm_pool() -> ProcessPoolExecutor:
-    pool = ProcessPoolExecutor(max_workers=2, mp_context=_mp_ctx)
-    pool.submit(_warmup_worker)
-    return pool
-
-
-def _get_executor() -> ProcessPoolExecutor:
-    global _executor
-    with _pool_lock:
-        if _executor is None or getattr(_executor, "_broken", False):
-            _executor = _spawn_warm_pool()
-        return _executor
-
-
-def _kill_and_reset_executor(pool: ProcessPoolExecutor) -> None:
-    global _executor
-    with _pool_lock:
-        if _executor is pool:
-            _executor = _spawn_warm_pool()
-    procs = getattr(pool, "_processes", None) or {}
-    for proc in list(procs.values()):
-        try:
-            if proc.is_alive() and proc.pid:
-                os.kill(proc.pid, signal.SIGKILL)
-        except Exception:
-            pass
-    try:
-        pool.shutdown(wait=False, cancel_futures=True)
-    except Exception:
-        pass
-
-
-class VerifyStepRequest(BaseModel):
-    student_latex: str = Field(..., description="Student submitted LaTeX expression or equation")
-    target_latex: str = Field(..., description="Expected reference LaTeX expression or equation")
-    previous_step_latex: str | None = Field(default=None)
+class VerifyStepRequest(BaseModel, extra="forbid", allow_inf_nan=False):
+    student_latex: str = Field(..., min_length=1, max_length=500, description="Student submitted LaTeX expression or equation")
+    target_latex: str = Field(..., min_length=1, max_length=500, description="Expected reference LaTeX expression or equation")
+    previous_step_latex: str | None = Field(default=None, max_length=500)
     domain: Literal["real", "complex"] = "real"
-    topic_tag: str | None = Field(default=None)
+    topic_tag: str | None = Field(default=None, max_length=64)
     require_constant_of_integration: bool = Field(default=False)
     check_mode: Literal["final", "intermediate"] = Field(
         default="final",
@@ -126,8 +81,8 @@ def _evaluate_step_sync(payload: VerifyStepRequest) -> VerifyStepResponse:
     try:
         student_obj = safe_parse_latex(student_raw)
         reference_obj = safe_parse_latex(reference_raw)
-    except MathParseError as exc:
-        return VerifyStepResponse(is_equivalent=False, feedback_type="syntax_error", message=str(exc))
+    except MathParseError:
+        return VerifyStepResponse(is_equivalent=False, feedback_type="syntax_error", message="Check the mathematical syntax.")
 
     # Optional diagnostic context can contain display-only LaTeX. A final
     # answer is graded against its target even if that context cannot parse.
@@ -229,17 +184,5 @@ def _evaluate_step_sync(payload: VerifyStepRequest) -> VerifyStepResponse:
 
 
 @router.post("", response_model=VerifyStepResponse)
-async def verify_step(payload: VerifyStepRequest) -> VerifyStepResponse:
-    loop = asyncio.get_running_loop()
-    pool = _get_executor()
-    try:
-        return await asyncio.wait_for(
-            loop.run_in_executor(pool, _evaluate_step_sync, payload),
-            timeout=settings.CAS_TIMEOUT_SECONDS,
-        )
-    except (asyncio.TimeoutError, FuturesTimeoutError) as exc:
-        _kill_and_reset_executor(pool)
-        raise HTTPException(
-            status_code=408,
-            detail="Symbolic verification timed out. Try simplifying your expression into smaller steps.",
-        ) from exc
+async def verify_step(payload: VerifyStepRequest, request: Request) -> VerifyStepResponse:
+    return await request.app.state.workers.run("verify", payload, request)

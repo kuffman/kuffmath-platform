@@ -6,6 +6,7 @@ from fractions import Fraction
 from typing import Literal
 
 import sympy as sp
+from fastapi import Request
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
@@ -28,7 +29,7 @@ ContourPresetId = Literal[
 ]
 
 
-class ComplexAnalyzeRequest(BaseModel):
+class ComplexAnalyzeRequest(BaseModel, extra="forbid", allow_inf_nan=False):
     map_id: ConformalMapId = "quadratic"
     x0: float = Field(default=0.8, ge=-3.0, le=3.0)
     y0: float = Field(default=0.6, ge=-3.0, le=3.0)
@@ -372,7 +373,11 @@ def _compute_contour(
 
 
 @router.post("/analyze", response_model=ComplexAnalyzeResponse)
-async def analyze_complex(req: ComplexAnalyzeRequest) -> ComplexAnalyzeResponse:
+async def analyze_complex(req: ComplexAnalyzeRequest, request: Request) -> ComplexAnalyzeResponse:
+    return await request.app.state.workers.run("complex", req, request)
+
+
+def _analyze_complex(req: ComplexAnalyzeRequest) -> ComplexAnalyzeResponse:
     conformal_res = _compute_conformal(req.map_id, req.x0, req.y0, req.grid_radius)
     contour_res = _compute_contour(req.contour_id, req.contour_x, req.contour_y, req.contour_r)
     return ComplexAnalyzeResponse(conformal=conformal_res, contour=contour_res)

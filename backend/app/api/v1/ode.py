@@ -1,5 +1,6 @@
 from __future__ import annotations
 from typing import Literal
+from fastapi import Request
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
 import sympy as sp
@@ -10,7 +11,7 @@ OdePresetId = Literal["exponential", "logistic", "circle", "isocline"]
 VectorFieldId = Literal["vortex", "source", "saddle_field", "spiral"]
 
 
-class OdeAnalyzeRequest(BaseModel):
+class OdeAnalyzeRequest(BaseModel, extra="forbid", allow_inf_nan=False):
     ode_id: OdePresetId = Field(default="logistic")
     x0: float = Field(default=0.0, ge=-3.5, le=3.5)
     y0: float = Field(default=0.5, ge=-3.0, le=3.0)
@@ -122,7 +123,11 @@ def _analyze_vector_field(
 
 
 @router.post("/analyze", response_model=OdeAnalyzeResponse)
-async def analyze_ode_and_field(payload: OdeAnalyzeRequest) -> OdeAnalyzeResponse:
+async def analyze_ode_and_field(payload: OdeAnalyzeRequest, request: Request) -> OdeAnalyzeResponse:
+    return await request.app.state.workers.run("ode", payload, request)
+
+
+def _analyze_ode_and_field(payload: OdeAnalyzeRequest) -> OdeAnalyzeResponse:
     """Solve first-order ODEs via SymPy dsolve and compute 2D vector field divergence/curl."""
     ode_ltx, slope, gen_ltx, part_ltx = _solve_ode_symbolic(
         payload.ode_id, payload.x0, payload.y0

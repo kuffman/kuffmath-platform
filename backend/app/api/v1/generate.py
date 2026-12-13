@@ -19,7 +19,7 @@ class _ContextScopedRandom:
 
 random = _ContextScopedRandom()
 from typing import Literal
-from fastapi import APIRouter
+from fastapi import Request, APIRouter
 from pydantic import BaseModel, Field
 import sympy as sp
 
@@ -41,7 +41,7 @@ ModuleId = Literal[
 ]
 
 
-class GenerateProblemRequest(BaseModel):
+class GenerateProblemRequest(BaseModel, extra="forbid"):
     module_id: ModuleId = Field(default="all")
     difficulty: Literal["foundation", "standard", "challenge"] = Field(default="standard")
     seed: int | None = Field(default=None, description="Optional deterministic RNG seed")
@@ -711,7 +711,11 @@ GENERATORS = {
 
 
 @router.post("", response_model=GeneratedProblemResponse)
-async def generate_problem(payload: GenerateProblemRequest) -> GeneratedProblemResponse:
+async def generate_problem(payload: GenerateProblemRequest, request: Request) -> GeneratedProblemResponse:
+    return await request.app.state.workers.run("generate", payload, request)
+
+
+def _generate_problem(payload: GenerateProblemRequest) -> GeneratedProblemResponse:
     """Generate a randomized pre-university or university problem."""
     token = _request_rng.set(_stdlib_random.Random(payload.seed) if payload.seed is not None else None)
     try:
@@ -725,9 +729,9 @@ async def generate_problem(payload: GenerateProblemRequest) -> GeneratedProblemR
         _request_rng.reset(token)
 
 
-class GenerateExamRequest(BaseModel):
+class GenerateExamRequest(BaseModel, extra="forbid"):
     seed: int | None = Field(default=None, description="Optional deterministic RNG seed")
-    modules: list[ModuleId] = Field(
+    modules: list[ModuleId] = Field(min_length=1,max_length=16,
         default=[
             "module_1_indices_surds",
             "module_2_functions_algebra",
@@ -740,7 +744,11 @@ class GenerateExamRequest(BaseModel):
 
 
 @router.post("/exam", response_model=list[GeneratedProblemResponse])
-async def generate_exam_paper(payload: GenerateExamRequest) -> list[GeneratedProblemResponse]:
+async def generate_exam_paper(payload: GenerateExamRequest, request: Request) -> list[GeneratedProblemResponse]:
+    return await request.app.state.workers.run("exam", payload, request)
+
+
+def _generate_exam_paper(payload: GenerateExamRequest) -> list[GeneratedProblemResponse]:
     """Generate a multi-question exam paper across specified syllabus modules."""
     token = _request_rng.set(_stdlib_random.Random(payload.seed) if payload.seed is not None else None)
     try:

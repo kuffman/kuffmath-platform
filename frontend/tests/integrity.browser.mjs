@@ -6,6 +6,8 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 
 const { chromium } = createRequire(import.meta.url)("playwright-core");
+import { randomBytes } from "node:crypto";
+const token = randomBytes(32).toString("hex");
 const origin = "https://kmt.invalid";
 const browser = await chromium.launch({ channel: "chrome", chromiumSandbox: true });
 try {
@@ -16,18 +18,21 @@ try {
   await page.route("**/*", async route => {
     const req = route.request();
     const url = new URL(req.url());
-    if (url.origin !== origin) return route.abort();
+    if (url.origin !== origin) { errors.push("external request"); return route.abort(); }
     if (url.pathname.startsWith("/api/") || url.pathname === "/health") {
       const result = spawnSync(process.env.KMT_PYTHON ?? ".venv/bin/python", ["-c", [
         "import json,sys,random",
         "from fastapi.testclient import TestClient",
-        "from app.main import app",
+        "from app.main import create_app",
+        "from app.core.config import Settings, Principal",
+        "import os, hashlib",
+        "app=create_app(Settings(principals=[Principal(role='learner',digest=hashlib.sha256(os.environ['TEST_ACCESS'].encode()).hexdigest())]))",
         "random.seed(101)",
         "with TestClient(app) as client:",
-        "    response=client.request(sys.argv[1],sys.argv[2],json=json.load(sys.stdin))",
+        "    response=client.request(sys.argv[1],sys.argv[2],**json.load(sys.stdin))",
         "    print(json.dumps([response.status_code,response.json()]))",
       ].join("\n"), req.method(), url.pathname], {
-        cwd: "../backend", input: req.postData() ?? "null", encoding: "utf8", timeout: 10000,
+        cwd: "../backend", env: {...process.env, TEST_ACCESS:token}, input: JSON.stringify({headers:{authorization:req.headers().authorization ?? ""},json:req.postData() ? req.postDataJSON() : null}), encoding: "utf8", timeout: 10000,
       });
       assert.equal(result.status, 0, result.stderr);
       const [status, json] = JSON.parse(result.stdout);
@@ -50,7 +55,9 @@ try {
     el.dispatchEvent(new Event("input", { bubbles: true }));
   }, value);
 
-  await click("Uni: Complex Analysis");
+  await page.locator("input[name=access]").fill(token);
+  await click("Connect");
+  await click("Complex Analysis");
   await click("Inversion 1/z");
   await slider(0, 0);
   await slider(1, 0);

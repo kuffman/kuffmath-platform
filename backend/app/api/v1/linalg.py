@@ -1,17 +1,26 @@
 from __future__ import annotations
+from fastapi import Request
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 import sympy as sp
 
 router = APIRouter(prefix="/linalg", tags=["University Linear Algebra"])
 
 
-class MatrixAnalyzeRequest(BaseModel):
+class MatrixAnalyzeRequest(BaseModel, extra="forbid", allow_inf_nan=False):
     rows: list[list[float]] = Field(
-        ...,
+        min_length=2, max_length=3,
         description="2x2 or 3x3 numeric matrix rows",
         examples=[[[2, 1, 0], [0, 1, -1], [0, 0, 3]]],
     )
+
+
+    @field_validator("rows")
+    @classmethod
+    def validate_rows(cls, rows):
+        if any(len(row) != len(rows) or any(abs(v) > 1e6 for v in row) for row in rows):
+            raise ValueError("Expected a bounded square matrix")
+        return rows
 
 
 class EigenItem(BaseModel):
@@ -19,8 +28,8 @@ class EigenItem(BaseModel):
     multiplicity: int
     is_real: bool
     value_float: float | None = None
-    eigenvector_float: list[float] | None = None
     geometric_multiplicity: int = 1
+    eigenvector_float: list[float] | None = None
 
 
 class MatrixAnalyzeResponse(BaseModel):
@@ -38,7 +47,11 @@ class MatrixAnalyzeResponse(BaseModel):
 
 
 @router.post("/analyze", response_model=MatrixAnalyzeResponse)
-async def analyze_matrix(payload: MatrixAnalyzeRequest) -> MatrixAnalyzeResponse:
+async def analyze_matrix(payload: MatrixAnalyzeRequest, request: Request) -> MatrixAnalyzeResponse:
+    return await request.app.state.workers.run("matrix", payload, request)
+
+
+def _analyze_matrix(payload: MatrixAnalyzeRequest) -> MatrixAnalyzeResponse:
     """Compute exact symbolic matrix invariants, RREF, inverse, and eigen-decomposition."""
     n = len(payload.rows)
     if n not in (2, 3) or any(len(r) != n for r in payload.rows):

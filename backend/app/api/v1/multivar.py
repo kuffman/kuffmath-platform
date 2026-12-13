@@ -1,5 +1,6 @@
 from __future__ import annotations
 from typing import Literal
+from fastapi import Request
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
 import sympy as sp
@@ -9,7 +10,7 @@ router = APIRouter(prefix="/multivar", tags=["University Multivariable Calculus"
 SurfaceId = Literal["paraboloid", "saddle", "gaussian", "wave"]
 
 
-class MultivarAnalyzeRequest(BaseModel):
+class MultivarAnalyzeRequest(BaseModel, extra="forbid", allow_inf_nan=False):
     surface_id: SurfaceId = Field(default="paraboloid")
     x0: float = Field(default=0.75, ge=-3.0, le=3.0)
     y0: float = Field(default=0.5, ge=-3.0, le=3.0)
@@ -44,7 +45,11 @@ def _get_symbolic_surface(surface_id: SurfaceId, x: sp.Symbol, y: sp.Symbol) -> 
 
 
 @router.post("/analyze", response_model=MultivarAnalyzeResponse)
-async def analyze_multivar_surface(payload: MultivarAnalyzeRequest) -> MultivarAnalyzeResponse:
+async def analyze_multivar_surface(payload: MultivarAnalyzeRequest, request: Request) -> MultivarAnalyzeResponse:
+    return await request.app.state.workers.run("surface", payload, request)
+
+
+def _analyze_multivar_surface(payload: MultivarAnalyzeRequest) -> MultivarAnalyzeResponse:
     """Compute exact symbolic partials, gradient, tangent plane, and Hessian at (x0, y0)."""
     x, y = sp.symbols("x y", real=True)
     f_expr = _get_symbolic_surface(payload.surface_id, x, y)
