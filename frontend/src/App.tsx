@@ -1,3 +1,4 @@
+import { KuffTechSuiteBadge, KuffTechLegalFooter } from "@/components/KuffTechLegalFooter";
 import { useEffect, useState } from "react";
 import { Compass, Calculator, FileCheck2, BarChart3 } from "lucide-react";
 import { StepScratchpad } from "@/components/StepScratchpad";
@@ -45,6 +46,7 @@ export default function App() {
     <div className="app-shell">
       <header className="top-bar">
         <div>
+          <KuffTechSuiteBadge />
           <h1 className="brand-title">KuffMath — Mathematics Workbench</h1>
           <p className="brand-subtitle">
             Pre-University &amp; University STEM Symbolic + 2D/3D Visual Engine
@@ -189,6 +191,7 @@ export default function App() {
           <MasteryDashboard onPracticeModule={handlePracticeFromMastery} />
         )}
       </main>
+      <KuffTechLegalFooter />
     </div>
   );
 }
