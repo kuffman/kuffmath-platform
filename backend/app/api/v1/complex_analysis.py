@@ -152,42 +152,41 @@ def _compute_conformal(
         fp_num = cmath.exp(complex(x0, y0))
     elif map_id == "mobius_cayley":
         title = "Cayley Möbius Transform (Upper Half-Plane → Disk)"
-        f_latex = r"f(z) = rac{z - i}{z + i}"
+        f_latex = r"f(z) = \frac{z - i}{z + i}"
         expr = sp.simplify((z_sym - sp.I) / (z_sym + sp.I))
         u_expr = sp.simplify(sp.re(expr))
         v_expr = sp.simplify(sp.im(expr))
-        deriv_latex = r"f'(z) = rac{2i}{(z + i)^2}"
+        deriv_latex = r"f'(z) = \frac{2i}{(z + i)^2}"
         is_holo = True
         z_c = complex(x0, y0)
         denom = (z_c + 1j) ** 2
         fp_num = (2j / denom) if abs(denom) > 1e-6 else complex(0.0, 0.0)
     elif map_id == "joukowsky":
         title = "Joukowsky Aerodynamic Transform"
-        f_latex = r"f(z) = z + rac{1}{z}"
+        f_latex = r"f(z) = z + \frac{1}{z}"
         expr = sp.simplify(z_sym + 1 / z_sym)
         u_expr = sp.simplify(sp.re(expr))
         v_expr = sp.simplify(sp.im(expr))
-        deriv_latex = r"f'(z) = 1 - rac{1}{z^2}"
+        deriv_latex = r"f'(z) = 1 - \frac{1}{z^2}"
         is_holo = True
         z_c = complex(x0, y0)
         fp_num = (1.0 - 1.0 / (z_c ** 2)) if abs(z_c) > 1e-6 else complex(0.0, 0.0)
     elif map_id == "inversion":
         title = "Complex Inversion (Circle-Line Duality)"
-        f_latex = r"f(z) = rac{1}{z}"
+        f_latex = r"f(z) = \frac{1}{z}"
         expr = sp.simplify(1 / z_sym)
         u_expr = sp.simplify(sp.re(expr))
         v_expr = sp.simplify(sp.im(expr))
-        deriv_latex = r"f'(z) = -rac{1}{z^2}"
+        deriv_latex = r"f'(z) = -\frac{1}{z^2}"
         is_holo = True
         z_c = complex(x0, y0)
         fp_num = (-1.0 / (z_c ** 2)) if abs(z_c) > 1e-6 else complex(0.0, 0.0)
     elif map_id == "non_holomorphic":
         title = "Non-Holomorphic Benchmark (Conjugate Distortion)"
-        f_latex = r"f(z) = ar{z} + rac{1}{2}z"
+        f_latex = r"f(z) = \bar{z} + \frac{1}{2}z"
         u_expr = sp.Rational(3, 2) * x
         v_expr = -sp.Rational(1, 2) * y
-        deriv_latex = r"rac{\partial f}{\partial ar{z}} = 1 
-eq 0 \;	ext{(Not complex-differentiable)}"
+        deriv_latex = r"\frac{\partial f}{\partial \bar{z}} = 1 \neq 0 \;\text{(Not complex-differentiable)}"
         is_holo = False
         fp_num = complex(0.0, 0.0)
     else:
@@ -211,7 +210,6 @@ eq 0 \;	ext{(Not complex-differentiable)}"
     mag = abs(fp_num) if is_holo else 0.0
     rot_deg = math.degrees(cmath.phase(fp_num)) if (is_holo and mag > 1e-8) else 0.0
 
-    # Build 5 horizontal and 5 vertical grid lines centered at (x0, y0)
     offsets = [-grid_radius, -0.5 * grid_radius, 0.0, 0.5 * grid_radius, grid_radius]
     samples = 49
     t_vals = [-grid_radius + (2.0 * grid_radius * i) / (samples - 1) for i in range(samples)]
@@ -287,7 +285,7 @@ def _compute_contour(
 
     if contour_id == "simple_poles_unit":
         title = "Pair of Conjugate Simple Poles"
-        integrand_latex = r"g(z) = rac{1}{z^2 + 1}"
+        integrand_latex = r"g(z) = \frac{1}{z^2 + 1}"
         expr = 1 / (z ** 2 + 1)
         pole_specs = [
             ("z_1 = i", sp.I, 1),
@@ -295,21 +293,21 @@ def _compute_contour(
         ]
     elif contour_id == "double_pole":
         title = "Second-Order Pole with Exponential Numerator"
-        integrand_latex = r"g(z) = rac{e^z}{(z - 1)^2}"
+        integrand_latex = r"g(z) = \frac{e^z}{(z - 1)^2}"
         expr = sp.exp(z) / ((z - 1) ** 2)
         pole_specs = [
             ("z_1 = 1", sp.Integer(1), 2),
         ]
     elif contour_id == "trig_singularity":
         title = "Removable Cancellation & Order-3 Origin Pole"
-        integrand_latex = r"g(z) = rac{\sin(z)}{z^4}"
+        integrand_latex = r"g(z) = \frac{\sin(z)}{z^4}"
         expr = sp.sin(z) / (z ** 4)
         pole_specs = [
             ("z_1 = 0", sp.Integer(0), 3),
         ]
     elif contour_id == "rational_pair":
         title = "Asymmetric Rational Poles on Real Axis"
-        integrand_latex = r"g(z) = rac{2z + 3}{z(z - 2)}"
+        integrand_latex = r"g(z) = \frac{2z + 3}{z(z - 2)}"
         expr = (2 * z + 3) / (z * (z - 2))
         pole_specs = [
             ("z_1 = 0", sp.Integer(0), 1),
