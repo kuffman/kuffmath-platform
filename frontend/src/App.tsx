@@ -9,6 +9,8 @@ import { SecantTangentLab } from "@/curriculum/pre-uni/labs/SecantTangentLab";
 import { LinearAlgebra3DLab } from "@/curriculum/university/labs/LinearAlgebra3DLab";
 import { Multivariable3DLab } from "@/curriculum/university/labs/Multivariable3DLab";
 import { DifferentialEquationsLab } from "@/curriculum/university/labs/DifferentialEquationsLab";
+import { FourierPdeLab } from "@/curriculum/university/labs/FourierPdeLab";
+import { ComplexAnalysisLab } from "@/curriculum/university/labs/ComplexAnalysisLab";
 import { checkBackendHealth } from "@/services/casApi";
 import type { PreUniModuleId } from "@/types/math";
 import "./App.css";
@@ -20,7 +22,9 @@ type ActiveLab =
   | "module7_calculus"
   | "uni_linalg_3d"
   | "uni_multivar_3d"
-  | "uni_ode_2d";
+  | "uni_ode_2d"
+  | "uni_fourier_pde"
+  | "uni_complex_2d";
 
 export default function App() {
   const [casOnline, setCasOnline] = useState<boolean>(false);
@@ -148,6 +152,24 @@ export default function App() {
               >
                 Uni: ODEs &amp; Vector Fields
               </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeLab === "uni_fourier_pde"}
+                className={`tab-btn ${activeLab === "uni_fourier_pde" ? "active" : ""}`}
+                onClick={() => setActiveLab("uni_fourier_pde")}
+              >
+                Uni: Fourier &amp; PDEs
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeLab === "uni_complex_2d"}
+                className={`tab-btn ${activeLab === "uni_complex_2d" ? "active" : ""}`}
+                onClick={() => setActiveLab("uni_complex_2d")}
+              >
+                Uni: Complex Analysis
+              </button>
             </div>
 
             {activeLab === "module2_functions" && <FunctionTransformationLab />}
@@ -156,6 +178,8 @@ export default function App() {
             {activeLab === "uni_linalg_3d" && <LinearAlgebra3DLab />}
             {activeLab === "uni_multivar_3d" && <Multivariable3DLab />}
             {activeLab === "uni_ode_2d" && <DifferentialEquationsLab />}
+            {activeLab === "uni_fourier_pde" && <FourierPdeLab />}
+            {activeLab === "uni_complex_2d" && <ComplexAnalysisLab />}
           </>
         )}
 
