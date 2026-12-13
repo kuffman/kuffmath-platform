@@ -409,7 +409,8 @@ def test_sec_01_timeout_termination_and_server_recovery(monkeypatch: pytest.Monk
         assert len(children) == 1 and children[0].returncode == -9
         assert client.app.state.workers.diagnostics()["active"] == 0
 
-    # Immediate health and CAS recovery check
+    # Restore steady-state timeout SLA and verify immediate health + CAS recovery
+    monkeypatch.undo()
     health = client.get("/health")
     assert health.status_code == 200
     recovery = client.post(VERIFY_URL, json={"student_latex": "x + x", "target_latex": "2x"})
