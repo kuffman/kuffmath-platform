@@ -9,7 +9,8 @@ export type PreUniModuleId =
   | "module_5_vectors_matrices"
   | "module_6_complex_binomial"
   | "module_7_differential_calculus"
-  | "module_8_integral_calculus";
+  | "module_8_integral_calculus"
+  | "uni_linalg_matrices";
 
 export interface VerifyStepRequest {
   student_latex: string;
@@ -48,4 +49,26 @@ export interface DerivationLine {
   stepNumber: number;
   latex: string;
   note: string;
+}
+
+export interface EigenItem {
+  value_latex: string;
+  multiplicity: number;
+  is_real: boolean;
+  value_float: number | null;
+  eigenvector_float: number[] | null;
+}
+
+export interface MatrixAnalyzeResponse {
+  size: number;
+  matrix_latex: string;
+  determinant_latex: string;
+  determinant_float: number;
+  trace_latex: string;
+  rank: number;
+  is_invertible: boolean;
+  inverse_latex: string | null;
+  rref_latex: string;
+  charpoly_latex: string;
+  eigenvalues: EigenItem[];
 }

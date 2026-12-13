@@ -6,17 +6,22 @@ import { MasteryDashboard } from "@/components/MasteryDashboard";
 import { FunctionTransformationLab } from "@/curriculum/pre-uni/labs/FunctionTransformationLab";
 import { UnitCircleLab } from "@/curriculum/pre-uni/labs/UnitCircleLab";
 import { SecantTangentLab } from "@/curriculum/pre-uni/labs/SecantTangentLab";
+import { LinearAlgebra3DLab } from "@/curriculum/university/labs/LinearAlgebra3DLab";
 import { checkBackendHealth } from "@/services/casApi";
 import type { PreUniModuleId } from "@/types/math";
 import "./App.css";
 
 type ActiveTab = "lab" | "scratchpad" | "exam" | "mastery";
-type ActiveLab = "module2_functions" | "module4_trig" | "module7_calculus";
+type ActiveLab =
+  | "module2_functions"
+  | "module4_trig"
+  | "module7_calculus"
+  | "uni_linalg_3d";
 
 export default function App() {
   const [casOnline, setCasOnline] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<ActiveTab>("lab");
-  const [activeLab, setActiveLab] = useState<ActiveLab>("module7_calculus");
+  const [activeLab, setActiveLab] = useState<ActiveLab>("uni_linalg_3d");
   const [scratchpadModule, setScratchpadModule] = useState<PreUniModuleId>("all");
 
   useEffect(() => {
@@ -32,9 +37,9 @@ export default function App() {
     <div className="app-shell">
       <header className="top-bar">
         <div>
-          <h1 className="brand-title">KuffMath — Pre-University Workbench</h1>
+          <h1 className="brand-title">KuffMath — Mathematics Workbench</h1>
           <p className="brand-subtitle">
-            Interactive Symbolic Verification &amp; Visual Mathematics
+            Pre-University &amp; University STEM Symbolic + 3D Visual Engine
           </p>
         </div>
 
@@ -46,7 +51,7 @@ export default function App() {
               onClick={() => setActiveTab("lab")}
             >
               <Compass size={16} />
-              2D Labs
+              Visual Labs
             </button>
             <button
               type="button"
@@ -84,7 +89,7 @@ export default function App() {
       <main>
         {activeTab === "lab" && (
           <>
-            <div className="lab-switcher-bar" role="tablist" aria-label="Interactive 2D Labs">
+            <div className="lab-switcher-bar" role="tablist" aria-label="Interactive Visual Labs">
               <button
                 type="button"
                 role="tab"
@@ -92,7 +97,7 @@ export default function App() {
                 className={`tab-btn ${activeLab === "module2_functions" ? "active" : ""}`}
                 onClick={() => setActiveLab("module2_functions")}
               >
-                Module 2: Function Transformations
+                M2: Functions (2D)
               </button>
               <button
                 type="button"
@@ -101,7 +106,7 @@ export default function App() {
                 className={`tab-btn ${activeLab === "module4_trig" ? "active" : ""}`}
                 onClick={() => setActiveLab("module4_trig")}
               >
-                Module 4: Unit Circle &amp; Trig Waves
+                M4: Unit Circle (2D)
               </button>
               <button
                 type="button"
@@ -110,13 +115,23 @@ export default function App() {
                 className={`tab-btn ${activeLab === "module7_calculus" ? "active" : ""}`}
                 onClick={() => setActiveLab("module7_calculus")}
               >
-                Module 7: Secant-to-Tangent Calculus
+                M7: Calculus (2D)
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeLab === "uni_linalg_3d"}
+                className={`tab-btn ${activeLab === "uni_linalg_3d" ? "active" : ""}`}
+                onClick={() => setActiveLab("uni_linalg_3d")}
+              >
+                Uni: Linear Algebra (3D WebGL)
               </button>
             </div>
 
             {activeLab === "module2_functions" && <FunctionTransformationLab />}
             {activeLab === "module4_trig" && <UnitCircleLab />}
             {activeLab === "module7_calculus" && <SecantTangentLab />}
+            {activeLab === "uni_linalg_3d" && <LinearAlgebra3DLab />}
           </>
         )}
 

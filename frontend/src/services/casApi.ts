@@ -1,4 +1,5 @@
 import type {
+  MatrixAnalyzeResponse,
   PracticeProblem,
   PreUniModuleId,
   VerifyStepRequest,
@@ -70,7 +71,7 @@ export async function generatePracticeProblem(
 }
 
 export async function generateExamPaper(
-  modules: Exclude<PreUniModuleId, "all">[]
+  modules: string[]
 ): Promise<PracticeProblem[]> {
   const response = await fetch(`${API_BASE}/generate/exam`, {
     method: "POST",
@@ -84,6 +85,21 @@ export async function generateExamPaper(
 
   const rawList = (await response.json()) as RawGeneratedProblem[];
   return rawList.map(mapRawProblem);
+}
+
+export async function analyzeMatrix3x3(rows: number[][]): Promise<MatrixAnalyzeResponse> {
+  const response = await fetch(`${API_BASE}/linalg/analyze`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ rows }),
+  });
+
+  if (!response.ok) {
+    const errorBody = await response.json().catch(() => ({ detail: "Matrix analysis failed." }));
+    throw new Error(errorBody.detail || `Matrix analysis failed (${response.status})`);
+  }
+
+  return response.json() as Promise<MatrixAnalyzeResponse>;
 }
 
 export async function checkBackendHealth(): Promise<boolean> {

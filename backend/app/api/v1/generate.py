@@ -16,6 +16,7 @@ ModuleId = Literal[
     "module_6_complex_binomial",
     "module_7_differential_calculus",
     "module_8_integral_calculus",
+    "uni_linalg_matrices",
 ]
 
 
@@ -458,6 +459,66 @@ def _gen_module_8() -> GeneratedProblemResponse:
     )
 
 
+def _gen_uni_linalg() -> GeneratedProblemResponse:
+    lam = sp.Symbol("lambda")
+    variant = random.choice(["det_3x3", "charpoly_2x2", "orthogonal_3d"])
+
+    if variant == "det_3x3":
+        d1, d2, d3 = random.choice([2, 3, -2]), random.choice([1, 4, -3]), random.choice([2, 5, -1])
+        u12, u13, u23 = random.choice([-2, 1, 3]), random.choice([0, 2, -1]), random.choice([1, -2, 4])
+        mat = sp.Matrix([[d1, u12, u13], [0, d2, u23], [0, 0, d3]])
+        det_val = d1 * d2 * d3
+        return GeneratedProblemResponse(
+            problem_id=f"uni-la-det-{random.randint(1000, 9999)}",
+            module_id="uni_linalg_matrices",
+            module_label="University Linear Algebra • Matrices",
+            title="Determinant of a 3×3 Upper-Triangular Matrix",
+            prompt_text="Evaluate det(A) for the 3×3 matrix:",
+            prompt_latex=rf"\det {sp.latex(mat)}",
+            initial_work_latex=rf"({d1})({d2})({d3})",
+            target_latex=str(det_val),
+            topic_tag="matrices",
+            hint_latex=r"\text{The determinant of a triangular matrix equals the product of its diagonal entries.}",
+        )
+
+    if variant == "charpoly_2x2":
+        a = random.choice([1, 2, 3, 4])
+        b = random.choice([1, 2, -1])
+        c = random.choice([2, 3, -2])
+        d = random.choice([1, 2, 3, 5])
+        mat = sp.Matrix([[a, b], [c, d]])
+        cp = sp.expand((a - lam) * (d - lam) - b * c)
+        return GeneratedProblemResponse(
+            problem_id=f"uni-la-cp-{random.randint(1000, 9999)}",
+            module_id="uni_linalg_matrices",
+            module_label="University Linear Algebra • Eigenvalues",
+            title="Characteristic Polynomial det(A - λI)",
+            prompt_text="Expand the characteristic polynomial p(λ) = det(A - λI) in terms of λ:",
+            prompt_latex=rf"A = {sp.latex(mat)}",
+            initial_work_latex=rf"({a} - \lambda)({d} - \lambda) - ({b})({c})",
+            target_latex=sp.latex(cp),
+            topic_tag="matrices",
+            hint_latex=r"\det(A - \lambda I) = \lambda^2 - \operatorname{tr}(A)\lambda + \det(A)",
+        )
+
+    u1, u2 = random.choice([1, 2, 3]), random.choice([-2, 2, 4])
+    v1, v2 = -u2, u1
+    k = random.choice([-3, -2, 2, 3, 5])
+    prompt_ltx = rf"\mathbf{{u}} = \begin{{pmatrix}} {u1} \\ {u2} \\ {k} \end{{pmatrix}}, \quad \mathbf{{v}} = \begin{{pmatrix}} {v1} \\ {v2} \\ 0 \end{{pmatrix}}"
+    return GeneratedProblemResponse(
+        problem_id=f"uni-la-orth-{random.randint(1000, 9999)}",
+        module_id="uni_linalg_matrices",
+        module_label="University Linear Algebra • Inner Products",
+        title="3D Euclidean Inner Product",
+        prompt_text="Compute the inner product ⟨u, v⟩ = uᵀv in ℝ³:",
+        prompt_latex=prompt_ltx,
+        initial_work_latex=rf"({u1})({v1}) + ({u2})({v2}) + ({k})(0)",
+        target_latex="0",
+        topic_tag="vectors",
+        hint_latex=r"\langle \mathbf{u}, \mathbf{v} \rangle = u_1 v_1 + u_2 v_2 + u_3 v_3",
+    )
+
+
 GENERATORS = {
     "module_1_indices_surds": _gen_module_1,
     "module_2_functions_algebra": _gen_module_2,
@@ -467,14 +528,16 @@ GENERATORS = {
     "module_6_complex_binomial": _gen_module_6,
     "module_7_differential_calculus": _gen_module_7,
     "module_8_integral_calculus": _gen_module_8,
+    "uni_linalg_matrices": _gen_uni_linalg,
 }
 
 
 @router.post("", response_model=GeneratedProblemResponse)
 async def generate_problem(payload: GenerateProblemRequest) -> GeneratedProblemResponse:
-    """Generate a randomized pre-university problem across Modules 1–8."""
+    """Generate a randomized pre-university or university problem."""
     if payload.module_id == "all":
-        chosen_key = random.choice(list(GENERATORS.keys()))
+        pre_uni_keys = [k for k in GENERATORS if k.startswith("module_")]
+        chosen_key = random.choice(pre_uni_keys)
     else:
         chosen_key = payload.module_id
     return GENERATORS[chosen_key]()
