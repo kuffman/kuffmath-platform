@@ -19,7 +19,7 @@ ModuleId = Literal[
     "module_8_integral_calculus",
     "uni_linalg_matrices",
     "uni_multivar_calc",
-    "uni_ode_systems",
+    "uni_ode_systems", "uni_fourier_pde", "uni_complex_analysis",
 ]
 
 
@@ -640,6 +640,40 @@ def _gen_uni_ode() -> GeneratedProblemResponse:
     )
 
 
+def _gen_uni_fourier() -> GeneratedProblemResponse:
+    x = sp.Symbol("x", real=True)
+    amp = random.choice([2, 3, 4, 5])
+    b1 = sp.simplify(sp.Rational(2, 1) / sp.pi * sp.integrate(amp * sp.sin(x), (x, 0, sp.pi)))
+    return GeneratedProblemResponse(
+        problem_id=f"uni-fourier-b1-{random.randint(1000, 9999)}",
+        module_id="uni_fourier_pde",
+        module_label="University Fourier Series • Harmonic Coefficients",
+        title="Fundamental Fourier Sine Coefficient b₁",
+        prompt_text=f"Compute the fundamental Fourier sine coefficient b₁ for f(x) = {amp} on (0, π):",
+        prompt_latex=rf"b_1 = \frac{{2}}{{\pi}} \int_0^{{\pi}} {amp}\sin(x)\,dx",
+        initial_work_latex=rf"\frac{{2}}{{\pi}} \left[ -{amp}\cos(x) \right]_0^{{\pi}}",
+        target_latex=sp.latex(b1),
+        topic_tag="integration",
+        hint_latex=r"b_n = \frac{2}{L}\int_0^L f(x)\sin(n\pi x/L)\,dx",
+    )
+
+def _gen_uni_complex() -> GeneratedProblemResponse:
+    res_val = random.choice([2, 3, 4, 5])
+    pole = random.choice([1, 2, 3])
+    ans = 2 * sp.pi * sp.I * res_val
+    return GeneratedProblemResponse(
+        problem_id=f"uni-complex-res-{random.randint(1000, 9999)}",
+        module_id="uni_complex_analysis",
+        module_label="University Complex Analysis • Residue Theorem",
+        title="Cauchy Residue Contour Integral",
+        prompt_text=f"Evaluate the positively oriented contour integral around |z| = {pole + 1}:",
+        prompt_latex=rf"\oint_{{|z|={pole + 1}}} \frac{{{res_val}}}{{z - {pole}}}\,dz",
+        initial_work_latex=rf"2\pi i \cdot \operatorname{{Res}}_{{z={pole}}}\!\left(\frac{{{res_val}}}{{z - {pole}}}\right)",
+        target_latex=sp.latex(ans),
+        topic_tag="integration",
+        hint_latex=r"\oint_C g(z)\,dz = 2\pi i \sum \operatorname{Res}(g, z_k)",
+    )
+
 GENERATORS = {
     "module_1_indices_surds": _gen_module_1,
     "module_2_functions_algebra": _gen_module_2,
@@ -652,6 +686,8 @@ GENERATORS = {
     "uni_linalg_matrices": _gen_uni_linalg,
     "uni_multivar_calc": _gen_uni_multivar,
     "uni_ode_systems": _gen_uni_ode,
+    "uni_fourier_pde": _gen_uni_fourier,
+    "uni_complex_analysis": _gen_uni_complex,
 }
 
 

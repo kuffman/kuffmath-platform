@@ -33,6 +33,8 @@ const MODULE_OPTIONS: Array<{ id: PreUniModuleId; label: string }> = [
   { id: "uni_linalg_matrices", label: "University: Linear Algebra & Eigenvalues" },
   { id: "uni_multivar_calc", label: "University: Multivariable & Partial Calculus" },
   { id: "uni_ode_systems", label: "University: Differential Equations & Vector Fields" },
+  { id: "uni_fourier_pde", label: "University: Fourier Series & 1D PDEs" },
+  { id: "uni_complex_analysis", label: "University: Complex Analysis & Residues" },
 ];
 
 const INITIAL_PROBLEM: PracticeProblem = {

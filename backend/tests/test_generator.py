@@ -74,3 +74,8 @@ def test_generate_exam_batch():
     assert len(items) == 4
     assert items[0]["module_id"] == "module_1_indices_surds"
     assert items[3]["module_id"] == "module_8_integral_calculus"
+
+def test_generate_fourier_and_complex():
+    for m in ("uni_fourier_pde", "uni_complex_analysis"):
+        r = client.post("/api/v1/generate", json={"module_id": m})
+        assert r.status_code == 200 and r.json()["module_id"] == m

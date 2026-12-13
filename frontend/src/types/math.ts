@@ -12,7 +12,9 @@ export type PreUniModuleId =
   | "module_8_integral_calculus"
   | "uni_linalg_matrices"
   | "uni_multivar_calc"
-  | "uni_ode_systems";
+  | "uni_ode_systems"
+  | "uni_fourier_pde"
+  | "uni_complex_analysis";
 
 export interface VerifyStepRequest {
   student_latex: string;
