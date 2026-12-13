@@ -17,7 +17,62 @@ import type {
 } from "@/types/math";
 
 const SERVER_ORIGIN = (import.meta.env.VITE_CAS_SERVER_URL ?? "").replace(/\/$/, "");
-const API_BASE = `${SERVER_ORIGIN}/api/v1`;
+const PRIMARY_CAS_URL = (
+  import.meta.env.VITE_CAS_PRIMARY_URL ||
+  import.meta.env.VITE_CAS_API_URL ||
+  "https://kufftech-m1-server.taila1966f.ts.net"
+).replace(/\/$/, "");
+
+const FALLBACK_CAS_URL = (
+  import.meta.env.VITE_CAS_FALLBACK_URL ||
+  "https://kuffmath-cas-fallback-963749705203.europe-west1.run.app"
+).replace(/\/$/, "");
+
+export type CasNodeSource = "local-m1" | "cloud-fallback" | "offline";
+export let currentCasNode: CasNodeSource = "offline";
+
+async function fetchWithTimeout(
+  url: string,
+  init: RequestInit | undefined,
+  timeoutMs: number
+): Promise<Response> {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
+async function casFetch(path: string, init?: RequestInit): Promise<Response> {
+  try {
+    const primaryRes = await fetchWithTimeout(
+      `${PRIMARY_CAS_URL}${path}`,
+      init,
+      3000
+    );
+    if (primaryRes.ok || primaryRes.status < 500) {
+      currentCasNode = "local-m1";
+      return primaryRes;
+    }
+  } catch {
+    // Primary M1 server offline, timed out, or Tailscale inactive
+  }
+
+  if (FALLBACK_CAS_URL) {
+    const fallbackRes = await fetchWithTimeout(
+      `${FALLBACK_CAS_URL}${path}`,
+      init,
+      15000
+    );
+    currentCasNode = fallbackRes.ok ? "cloud-fallback" : "offline";
+    return fallbackRes;
+  }
+
+  currentCasNode = "offline";
+  throw new Error("Both primary M1 CAS server and Cloud Run fallback are unreachable.");
+}
 
 interface RawGeneratedProblem {
   problem_id: string;
@@ -50,7 +105,7 @@ function mapRawProblem(raw: RawGeneratedProblem): PracticeProblem {
 }
 
 export async function verifyMathStep(payload: VerifyStepRequest): Promise<VerifyStepResponse> {
-  const response = await fetch(`${API_BASE}/verify`, {
+  const response = await casFetch(`/verify`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
@@ -67,7 +122,7 @@ export async function verifyMathStep(payload: VerifyStepRequest): Promise<Verify
 export async function generatePracticeProblem(
   moduleId: PreUniModuleId = "all"
 ): Promise<PracticeProblem> {
-  const response = await fetch(`${API_BASE}/generate`, {
+  const response = await casFetch(`/generate`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ module_id: moduleId, difficulty: "standard" }),
@@ -84,7 +139,7 @@ export async function generatePracticeProblem(
 export async function generateExamPaper(
   modules: string[]
 ): Promise<PracticeProblem[]> {
-  const response = await fetch(`${API_BASE}/generate/exam`, {
+  const response = await casFetch(`/generate/exam`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ modules }),
@@ -99,7 +154,7 @@ export async function generateExamPaper(
 }
 
 export async function analyzeMatrix3x3(rows: number[][]): Promise<MatrixAnalyzeResponse> {
-  const response = await fetch(`${API_BASE}/linalg/analyze`, {
+  const response = await casFetch(`/linalg/analyze`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ rows }),
@@ -118,7 +173,7 @@ export async function analyzeMultivarSurface(
   x0: number,
   y0: number
 ): Promise<MultivarAnalyzeResponse> {
-  const response = await fetch(`${API_BASE}/multivar/analyze`, {
+  const response = await casFetch(`/multivar/analyze`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ surface_id: surfaceId, x0, y0 }),
@@ -137,7 +192,7 @@ export async function analyzeOdeAndField(
   y0: number,
   fieldId: VectorFieldId
 ): Promise<OdeAnalyzeResponse> {
-  const response = await fetch(`${API_BASE}/ode/analyze`, {
+  const response = await casFetch(`/ode/analyze`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ ode_id: odeId, x0, y0, field_id: fieldId }),
@@ -167,7 +222,7 @@ export async function analyzeFourierAndPde(
   diffusivityOrSpeed: number,
   tVal: number
 ): Promise<FourierPdeResponse> {
-  const response = await fetch(`${API_BASE}/fourier/analyze`, {
+  const response = await casFetch(`/fourier/analyze`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -190,7 +245,7 @@ export async function analyzeFourierAndPde(
 export async function analyzeComplex(
   payload: ComplexAnalyzeRequest
 ): Promise<ComplexAnalyzeResponse> {
-  const response = await fetch(`${API_BASE}/complex/analyze`, {
+  const response = await casFetch(`/complex/analyze`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
