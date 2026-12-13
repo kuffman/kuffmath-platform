@@ -1272,3 +1272,13 @@ body {
   font-size: 0.85rem;
   font-weight: 600;
 }
+
+
+/* phase8-tab-wrap */
+.tab-bar,
+.sub-tabs,
+[role="tablist"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
