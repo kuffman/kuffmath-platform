@@ -23,6 +23,7 @@ import { MasteryDashboard } from "@/components/MasteryDashboard";
 import { FunctionTransformationLab } from "@/curriculum/pre-uni/labs/FunctionTransformationLab";
 import { UnitCircleLab } from "@/curriculum/pre-uni/labs/UnitCircleLab";
 import { SecantTangentLab } from "@/curriculum/pre-uni/labs/SecantTangentLab";
+import { MechanicsLab } from "@/curriculum/pre-uni/labs/MechanicsLab";
 import { LinearAlgebra3DLab } from "@/curriculum/university/labs/LinearAlgebra3DLab";
 import { Multivariable3DLab } from "@/curriculum/university/labs/Multivariable3DLab";
 import { DifferentialEquationsLab } from "@/curriculum/university/labs/DifferentialEquationsLab";
@@ -36,6 +37,7 @@ type ActiveLab =
   | "module2_functions"
   | "module4_trig"
   | "module7_calculus"
+  | "alevel_m1_mechanics"
   | "uni_linalg_3d"
   | "uni_multivar_3d"
   | "uni_ode_2d"
@@ -54,6 +56,7 @@ const LAB_ITEMS: LabNavItem[] = [
   { id: "module2_functions", track: "pre-uni", badge: "M2", label: "Functions (2D)" },
   { id: "module4_trig", track: "pre-uni", badge: "M4", label: "Unit Circle (2D)" },
   { id: "module7_calculus", track: "pre-uni", badge: "M7", label: "Calculus (2D)" },
+  { id: "alevel_m1_mechanics", track: "pre-uni", badge: "9709 M1", label: "Mechanics (2D)" },
   { id: "uni_linalg_3d", track: "university", badge: "Uni", label: "Linear Algebra (3D)" },
   { id: "uni_multivar_3d", track: "university", badge: "Uni", label: "Multivariable (3D)" },
   { id: "uni_ode_2d", track: "university", badge: "Uni", label: "ODEs & Vector Fields" },
@@ -340,6 +343,7 @@ export default function App() {
               {activeLab === "module2_functions" && <FunctionTransformationLab />}
               {activeLab === "module4_trig" && <UnitCircleLab />}
               {activeLab === "module7_calculus" && <SecantTangentLab />}
+              {activeLab === "alevel_m1_mechanics" && <MechanicsLab />}
               {activeLab === "uni_linalg_3d" && <LinearAlgebra3DLab />}
               {activeLab === "uni_multivar_3d" && <Multivariable3DLab />}
               {activeLab === "uni_ode_2d" && <DifferentialEquationsLab />}

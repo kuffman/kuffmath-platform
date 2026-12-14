@@ -318,3 +318,111 @@ export interface ComplexAnalyzeResponse {
   conformal: ConformalResult;
   contour: ContourResult;
 }
+
+export type MechanicsScenarioId = "inclined_plane" | "pulley_system" | "projectile_2d";
+export type PulleyModeId = "table_hanging" | "atwood_vertical";
+export type MotionStateId =
+  | "accelerating_up"
+  | "accelerating_down"
+  | "equilibrium"
+  | "liftoff"
+  | "descending_m2"
+  | "ascending_m2";
+
+export interface MechanicsAnalyzeRequest {
+  scenario_id: MechanicsScenarioId;
+  mass_kg?: number;
+  incline_deg?: number;
+  mu?: number;
+  pull_force_n?: number;
+  pull_angle_deg?: number;
+  pulley_mode?: PulleyModeId;
+  mass1_kg?: number;
+  mass2_kg?: number;
+  launch_speed?: number;
+  launch_angle_deg?: number;
+  initial_height?: number;
+  eval_time_s?: number;
+}
+
+export interface InclinedPlaneResult {
+  mass_kg: number;
+  incline_deg: number;
+  mu: number;
+  pull_force_n: number;
+  pull_angle_deg: number;
+  eval_time_s: number;
+  weight_n: number;
+  weight_parallel_n: number;
+  weight_perp_n: number;
+  pull_parallel_n: number;
+  pull_perp_n: number;
+  normal_reaction_n: number;
+  limiting_friction_n: number;
+  friction_force_n: number;
+  net_force_n: number;
+  acceleration_ms2: number;
+  velocity_at_t_ms: number;
+  displacement_at_t_m: number;
+  motion_state: MotionStateId;
+  motion_verdict: string;
+  perp_equation_latex: string;
+  parallel_equation_latex: string;
+  friction_equation_latex: string;
+  kinematics_latex: string;
+}
+
+export interface PulleySystemResult {
+  pulley_mode: PulleyModeId;
+  mass1_kg: number;
+  mass2_kg: number;
+  incline_deg: number;
+  mu: number;
+  eval_time_s: number;
+  normal_reaction_n: number;
+  limiting_friction_n: number;
+  friction_force_n: number;
+  acceleration_ms2: number;
+  tension_n: number;
+  pulley_force_n: number;
+  velocity_at_t_ms: number;
+  displacement_at_t_m: number;
+  motion_state: MotionStateId;
+  motion_verdict: string;
+  eq_m1_latex: string;
+  eq_m2_latex: string;
+  system_solution_latex: string;
+  pulley_force_latex: string;
+}
+
+export interface ProjectileResult {
+  launch_speed: number;
+  launch_angle_deg: number;
+  initial_height: number;
+  eval_time_s: number;
+  clamped_time_s: number;
+  ux_ms: number;
+  uy_ms: number;
+  time_of_flight_s: number;
+  range_m: number;
+  max_height_m: number;
+  time_to_peak_s: number;
+  x_at_t_m: number;
+  y_at_t_m: number;
+  vx_at_t_ms: number;
+  vy_at_t_ms: number;
+  speed_at_t_ms: number;
+  velocity_angle_deg: number;
+  trajectory_latex: string;
+  parametric_latex: string;
+  key_metrics_latex: string;
+  trajectory_points: number[][];
+}
+
+export interface MechanicsAnalyzeResponse {
+  scenario_id: MechanicsScenarioId;
+  g_ms2: number;
+  inclined_plane: InclinedPlaneResult | null;
+  pulley_system: PulleySystemResult | null;
+  projectile_2d: ProjectileResult | null;
+}
