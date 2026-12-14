@@ -362,3 +362,19 @@ export async function restoreSession(): Promise<"ok" | "invalid" | "offline"> {
     return hasStoredToken() ? "offline" : "invalid";
   }
 }
+
+export async function analyzeMechanics(
+  payload: import("@/types/math").MechanicsAnalyzeRequest
+): Promise<import("@/types/math").MechanicsAnalyzeResponse> {
+  const response = await casFetch(`/mechanics/analyze`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Mechanics analysis failed (${response.status})`);
+  }
+
+  return response.json() as Promise<import("@/types/math").MechanicsAnalyzeResponse>;
+}

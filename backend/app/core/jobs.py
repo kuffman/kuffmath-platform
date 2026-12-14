@@ -9,6 +9,7 @@ JOBS = {
     "ode": ("ode", "OdeAnalyzeRequest", "_analyze_ode_and_field"),
     "fourier": ("fourier", "FourierPdeRequest", "_analyze_fourier_and_pde"),
     "complex": ("complex_analysis", "ComplexAnalyzeRequest", "_analyze_complex"),
+    "mechanics": ("mechanics", "MechanicsAnalyzeRequest", "_analyze_mechanics"),
 }
 MAX_REQUEST = 8192
 MAX_RESULT = 256 * 1024
