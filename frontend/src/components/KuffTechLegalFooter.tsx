@@ -70,7 +70,14 @@ export const KuffTechLegalFooter: React.FC = () => {
             Privacy Policy
           </button>
         </div>
-      </footer>
+            <p className="mt-2 text-xs text-slate-500">
+        Proprietary Software &bull; Copyright &copy; 2026 Opoku Kuffour (KuffTech). All Rights Reserved.
+        Licensing &amp; inquiries:{" "}
+        <a href="mailto:opokuffour@gmail.com" className="underline hover:text-slate-700">
+          opokuffour@gmail.com
+        </a>
+      </p>
+</footer>
 
       {activeTab && (
         <div

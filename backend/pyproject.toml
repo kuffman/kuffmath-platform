@@ -3,6 +3,7 @@ requires = ["setuptools>=69.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
+license = { text = "Proprietary - All Rights Reserved" }
 name = "kuffmath-cas-backend"
 version = "0.1.0"
 description = "Symbolic Computer Algebra System (CAS) & step-verification API"
