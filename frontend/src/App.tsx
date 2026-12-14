@@ -1,4 +1,4 @@
-import { connect } from "@/services/casApi";
+import { connect, disconnect, hasStoredToken, restoreSession } from "@/services/casApi";
 import { useEffect, useState } from "react";
 import {
   Compass,
@@ -103,8 +103,23 @@ export default function App() {
       ? LAB_ITEMS
       : LAB_ITEMS.filter((item) => item.track === labTrack);
 
-  const [connected, setConnected] = useState(false);
+  const [connected, setConnected] = useState<boolean>(() => hasStoredToken());
   const [notice, setNotice] = useState("");
+
+  useEffect(() => {
+    if (!hasStoredToken()) return;
+    let active = true;
+    restoreSession().then((status) => {
+      if (!active) return;
+      if (status === "invalid") {
+        setConnected(false);
+        setNotice("Session expired. Please enter your access token.");
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
   if (!connected) return (
     <main className="max-w-md mx-auto p-6">
       <h1 className="text-xl font-bold">KuffMath · Private workbench</h1>
@@ -255,7 +270,7 @@ export default function App() {
         </header>
 
         <main>
-          <button onClick={() => location.reload()}>Disconnect</button>
+          <button onClick={() => { disconnect(); setConnected(false); }}>Disconnect</button>
           {activeTab === "lab" && (
             <>
               {/* Single-Row Curriculum Track Filter + Visual Lab Rail */}

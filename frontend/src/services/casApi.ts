@@ -17,7 +17,42 @@ import type {
   ComplexAnalyzeResponse,
 } from "@/types/math";
 
-let token = "";
+const TOKEN_STORAGE_KEY = "kmt_cas_access_token";
+
+function readStoredToken(): string {
+  try {
+    return typeof window !== "undefined"
+      ? window.localStorage.getItem(TOKEN_STORAGE_KEY) || ""
+      : "";
+  } catch {
+    return "";
+  }
+}
+
+function writeStoredToken(value: string): void {
+  try {
+    if (typeof window === "undefined") return;
+    if (value) {
+      window.localStorage.setItem(TOKEN_STORAGE_KEY, value);
+    } else {
+      window.localStorage.removeItem(TOKEN_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage restrictions
+  }
+}
+
+let token = readStoredToken();
+
+export function hasStoredToken(): boolean {
+  return Boolean(token);
+}
+
+export function disconnect(): void {
+  token = "";
+  writeStoredToken("");
+  updateCasNode("offline");
+}
 const pending = new Map<string, Promise<Response>>();
 
 export async function connect(value: string) {
@@ -29,6 +64,7 @@ export async function connect(value: string) {
   });
   if (!result.ok || (await result.json()).role !== "learner") return false;
   token = value;
+  writeStoredToken(value);
   return true;
 }
 
@@ -296,4 +332,16 @@ export async function analyzeComplex(
   }
 
   return response.json() as Promise<ComplexAnalyzeResponse>;
+}
+
+
+export async function restoreSession(): Promise<"ok" | "invalid" | "offline"> {
+  if (!token) return "invalid";
+  try {
+    const ok = await connect(token);
+    if (ok) return "ok";
+    return hasStoredToken() ? "offline" : "invalid";
+  } catch {
+    return hasStoredToken() ? "offline" : "invalid";
+  }
 }
