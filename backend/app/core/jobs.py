@@ -1,6 +1,7 @@
 """Operations are internal constants. Neither module nor callable comes from a request."""
 JOBS = {
     "verify": ("verify", "VerifyStepRequest", "_evaluate_step_sync"),
+    "verify_steps": ("verify", "VerifyStepsRequest", "_evaluate_steps_sync"),
     "generate": ("generate", "GenerateProblemRequest", "_generate_problem"),
     "exam": ("generate", "GenerateExamRequest", "_generate_exam_paper"),
     "matrix": ("linalg", "MatrixAnalyzeRequest", "_analyze_matrix"),

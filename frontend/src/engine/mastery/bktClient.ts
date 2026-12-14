@@ -1,4 +1,4 @@
-import type { PreUniModuleId, VerifyStepResponse } from "@/types/math";
+import type { PreUniModuleId, VerifyStepResponse, VerifyStepsResponse } from "@/types/math";
 
 export type ConcreteModuleId = Exclude<PreUniModuleId, "all">;
 
@@ -186,24 +186,38 @@ export function recordVerification(moduleId: PreUniModuleId, result: VerifyStepR
   }
 }
 
-export function recordAttemptBkt(moduleId: PreUniModuleId, isCorrect: boolean): BKTState {
+export function recordPartialVerification(
+  moduleId: PreUniModuleId,
+  result: VerifyStepsResponse
+): void {
+  const hasPartialOrGraded =
+    result.earned_marks > 0 || isGraded(result.final_verification);
+  if (hasPartialOrGraded && MODULE_METADATA.some((m) => m.id === moduleId)) {
+    recordPartialAttemptBkt(moduleId, result.score_ratio);
+  }
+}
+
+export function recordPartialAttemptBkt(
+  moduleId: PreUniModuleId,
+  rawRatio: number
+): BKTState {
   const state = loadBktState();
   if (moduleId === "all") return state;
 
+  const ratio = Math.min(1, Math.max(0, Number.isFinite(rawRatio) ? rawRatio : 0));
   const current = state[moduleId];
   const prior = current.pKnown;
 
-  // Posterior P(L_n | observation)
-  let posterior: number;
-  if (isCorrect) {
-    const num = prior * (1 - P_SLIP);
-    const den = num + (1 - prior) * P_GUESS;
-    posterior = den > 0 ? num / den : prior;
-  } else {
-    const num = prior * P_SLIP;
-    const den = num + (1 - prior) * (1 - P_GUESS);
-    posterior = den > 0 ? num / den : prior;
-  }
+  // Compute continuous Bayesian posterior interpolated between incorrect and correct observations
+  const numCorrect = prior * (1 - P_SLIP);
+  const denCorrect = numCorrect + (1 - prior) * P_GUESS;
+  const postCorrect = denCorrect > 0 ? numCorrect / denCorrect : prior;
+
+  const numIncorrect = prior * P_SLIP;
+  const denIncorrect = numIncorrect + (1 - prior) * (1 - P_GUESS);
+  const postIncorrect = denIncorrect > 0 ? numIncorrect / denIncorrect : prior;
+
+  const posterior = postIncorrect + ratio * (postCorrect - postIncorrect);
 
   // Learning transition P(L_{n+1})
   const updatedPKnown = Math.min(0.99, Math.max(0.05, posterior + (1 - posterior) * P_TRANSIT));
@@ -211,12 +225,16 @@ export function recordAttemptBkt(moduleId: PreUniModuleId, isCorrect: boolean): 
   state[moduleId] = {
     pKnown: updatedPKnown,
     attempts: current.attempts + 1,
-    correctCount: current.correctCount + (isCorrect ? 1 : 0),
+    correctCount: Number((current.correctCount + ratio).toFixed(2)),
     lastPracticedIso: new Date().toISOString(),
   };
 
   saveBktState(state);
   return state;
+}
+
+export function recordAttemptBkt(moduleId: PreUniModuleId, isCorrect: boolean): BKTState {
+  return recordPartialAttemptBkt(moduleId, isCorrect ? 1 : 0);
 }
 
 export function resetBktState(): BKTState {

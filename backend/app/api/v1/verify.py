@@ -186,3 +186,196 @@ def _evaluate_step_sync(payload: VerifyStepRequest) -> VerifyStepResponse:
 @router.post("", response_model=VerifyStepResponse)
 async def verify_step(payload: VerifyStepRequest, request: Request) -> VerifyStepResponse:
     return await request.app.state.workers.run("verify", payload, request)
+
+
+class MarkSchemeCriterion(BaseModel, extra="forbid", allow_inf_nan=False):
+    step_index: int = Field(..., ge=1, le=20)
+    mark_code: str = Field(..., min_length=1, max_length=16)
+    marks: int = Field(..., ge=0, le=20)
+    criterion: str = Field(..., min_length=1, max_length=400)
+    working_latex: str = Field(default="", max_length=500)
+
+
+class VerifyStepsRequest(BaseModel, extra="forbid", allow_inf_nan=False):
+    working_steps: list[str] = Field(default_factory=list, max_length=12)
+    final_latex: str = Field(default="", max_length=500)
+    target_latex: str = Field(..., min_length=1, max_length=500)
+    mark_scheme: list[MarkSchemeCriterion] = Field(default_factory=list, max_length=12)
+    domain: Literal["real", "complex"] = "real"
+    topic_tag: str | None = Field(default=None, max_length=64)
+    require_constant_of_integration: bool = Field(default=False)
+
+
+class StepAwardResult(BaseModel):
+    step_index: int
+    mark_code: str
+    marks_possible: int
+    marks_awarded: int
+    awarded: bool
+    matched_latex: str | None = None
+    reason: str
+
+
+class VerifyStepsResponse(BaseModel):
+    earned_marks: int
+    total_marks: int
+    score_ratio: float
+    final_verification: VerifyStepResponse
+    step_results: list[StepAwardResult]
+    summary_message: str
+
+
+def _evaluate_steps_sync(payload: VerifyStepsRequest) -> VerifyStepsResponse:
+    final_clean = payload.final_latex.strip()
+    if not final_clean:
+        final_verification = VerifyStepResponse(
+            is_equivalent=False,
+            feedback_type="incorrect",
+            message="No final answer submitted.",
+        )
+    else:
+        final_verification = _evaluate_step_sync(
+            VerifyStepRequest(
+                student_latex=final_clean,
+                target_latex=payload.target_latex,
+                domain=payload.domain,
+                topic_tag=payload.topic_tag,
+                require_constant_of_integration=payload.require_constant_of_integration,
+                check_mode="final",
+            )
+        )
+
+    candidates: list[str] = []
+    for raw_step in payload.working_steps:
+        cleaned = raw_step.strip()[:500]
+        if cleaned and cleaned not in candidates:
+            candidates.append(cleaned)
+    if final_clean and final_clean not in candidates:
+        candidates.append(final_clean)
+
+    if not payload.mark_scheme:
+        total_marks = 1
+        earned_marks = 1 if final_verification.is_equivalent else 0
+        ratio = 1.0 if final_verification.is_equivalent else 0.0
+        summary = (
+            "Full marks (1/1): final answer verified."
+            if final_verification.is_equivalent
+            else f"0/1 marks: {final_verification.message}"
+        )
+        return VerifyStepsResponse(
+            earned_marks=earned_marks,
+            total_marks=total_marks,
+            score_ratio=ratio,
+            final_verification=final_verification,
+            step_results=[],
+            summary_message=summary,
+        )
+
+    step_results: list[StepAwardResult] = []
+    num_steps = len(payload.mark_scheme)
+
+    for idx, step in enumerate(payload.mark_scheme):
+        is_last_step = idx == num_steps - 1
+        ref_latex = step.working_latex.strip()
+
+        if final_verification.is_equivalent:
+            step_results.append(
+                StepAwardResult(
+                    step_index=step.step_index,
+                    mark_code=step.mark_code,
+                    marks_possible=step.marks,
+                    marks_awarded=step.marks,
+                    awarded=True,
+                    matched_latex=final_clean or ref_latex or None,
+                    reason="Awarded via verified final answer.",
+                )
+            )
+            continue
+
+        if not ref_latex:
+            step_results.append(
+                StepAwardResult(
+                    step_index=step.step_index,
+                    mark_code=step.mark_code,
+                    marks_possible=step.marks,
+                    marks_awarded=0,
+                    awarded=False,
+                    matched_latex=None,
+                    reason="Requires full solution equivalence.",
+                )
+            )
+            continue
+
+        matched_candidate: str | None = None
+        for cand in candidates:
+            step_check = _evaluate_step_sync(
+                VerifyStepRequest(
+                    student_latex=cand,
+                    target_latex=ref_latex,
+                    domain=payload.domain,
+                    topic_tag=payload.topic_tag,
+                    require_constant_of_integration=(
+                        payload.require_constant_of_integration if is_last_step else False
+                    ),
+                    check_mode="final",
+                )
+            )
+            if step_check.is_equivalent:
+                matched_candidate = cand
+                break
+
+        if matched_candidate is not None:
+            step_results.append(
+                StepAwardResult(
+                    step_index=step.step_index,
+                    mark_code=step.mark_code,
+                    marks_possible=step.marks,
+                    marks_awarded=step.marks,
+                    awarded=True,
+                    matched_latex=matched_candidate,
+                    reason=f"Matched {step.mark_code} criterion in working.",
+                )
+            )
+        else:
+            step_results.append(
+                StepAwardResult(
+                    step_index=step.step_index,
+                    mark_code=step.mark_code,
+                    marks_possible=step.marks,
+                    marks_awarded=0,
+                    awarded=False,
+                    matched_latex=None,
+                    reason=f"Criterion for {step.mark_code} not matched.",
+                )
+            )
+
+    total_marks = sum(s.marks for s in payload.mark_scheme)
+    earned_marks = sum(r.marks_awarded for r in step_results)
+    score_ratio = round(earned_marks / total_marks, 4) if total_marks > 0 else 0.0
+
+    if total_marks > 0 and earned_marks == total_marks:
+        summary_message = (
+            f"Full marks ({earned_marks}/{total_marks}): all method and accuracy steps verified."
+        )
+    elif earned_marks > 0:
+        awarded_codes = ", ".join(r.mark_code for r in step_results if r.awarded)
+        summary_message = (
+            f"Partial credit ({earned_marks}/{total_marks} marks): earned {awarded_codes}; "
+            f"check final answer."
+        )
+    else:
+        summary_message = f"0/{total_marks} marks: {final_verification.message}"
+
+    return VerifyStepsResponse(
+        earned_marks=earned_marks,
+        total_marks=total_marks,
+        score_ratio=score_ratio,
+        final_verification=final_verification,
+        step_results=step_results,
+        summary_message=summary_message,
+    )
+
+
+@router.post("/steps", response_model=VerifyStepsResponse)
+async def verify_steps(payload: VerifyStepsRequest, request: Request) -> VerifyStepsResponse:
+    return await request.app.state.workers.run("verify_steps", payload, request)
