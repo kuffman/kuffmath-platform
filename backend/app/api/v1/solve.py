@@ -202,19 +202,173 @@ def _power_primitive(expr, x, segment):
     return primitive, "Power rule", "Increase the exponent by one and divide by the new exponent (which is nonzero)."
 
 
+def _real_log_derivative(expr, x):
+    """Only call after checking the original domain of ln|g|."""
+    proof = expr.replace(lambda z: z.func == sp.log and len(z.args)==1 and z.args[0].func==sp.Abs,
+                         lambda z: sp.log(z.args[0].args[0]))
+    return sp.diff(proof,x)
+
+
+def _advanced_integration(expr, x, allowed, expected=None):
+    """Optional real elementary teaching trace; never changes solver verdict.
+
+    Every transformation and primitive is checked against the actual expression
+    and the certified original domain. Unsupported rules return no trace.
+    """
+    if not _small_expr(expr) or expr.free_symbols-{x} or x.is_real is not True:
+        return None
+    v=_latex(x)
+    def covers(f):
+        return allowed.is_subset(_domain(f,x,sp.S.Reals,{})) is True
+    def cert(f, integrand):
+        return covers(f) and _same_expression(_real_log_derivative(f,x),integrand)
+    def finish(f, steps):
+        if not cert(f,expr): return None
+        if expected is not None and not _same_expression(f,expected):
+            offset=sp.simplify(f-expected)
+            if offset.has(x) or offset.is_real is not True or offset.is_finite is not True: return None
+            steps=steps+[("Equivalent antiderivative forms", "The two primitives differ by a fixed constant, absorbed into the arbitrary integration constant.", rf"{_latex(f)}=\left({_latex(expected)}\right)+\left({_latex(offset)}\right)")]
+        return f,steps
+    def integ(f, var=v): return rf"\int { _latex(f)}\,d{var}"
+    def lin_primitive(f):
+        # A linear-argument exponential or sine/cosine only.
+        coeff, core=f.as_independent(x,as_Add=False)
+        if core.func not in (sp.exp,sp.sin,sp.cos): return None
+        g=core.args[0]; a=sp.diff(g,x)
+        if a.has(x) or a.is_zero is not False or a.is_real is not True: return None
+        base={sp.exp:sp.exp(g),sp.sin:-sp.cos(g),sp.cos:sp.sin(g)}[core.func]
+        return coeff*base/a
+    try:
+        # 1. Polynomial times a linear exponential or trigonometric function.
+        # A single parts step is sufficient for a degree-one polynomial.
+        if expr.is_Mul and x.name not in ("u","v"):
+            for core in expr.args:
+                if core.func not in (sp.exp,sp.sin,sp.cos): continue
+                p=sp.cancel(expr/core)
+                if not p.is_polynomial(x) or sp.Poly(p,x).degree()!=1: continue
+                q=lin_primitive(core)
+                if q is None or not cert(q,core): continue
+                dp=sp.diff(p,x); rem=dp*q; r=lin_primitive(rem)
+                if r is None or not cert(r,rem) or not covers(p) or not covers(rem): continue
+                f=p*q-r
+                got=finish(f,[
+                    ("Integration by parts", "Choose the linear polynomial as u: its derivative is constant. Integrate the remaining factor as dv.", rf"u={_latex(p)},\quad dv={_latex(core)}\,d{v}"),
+                    ("Differentiate u and integrate dv", "Use the standard antiderivative and include the reciprocal inner slope.", rf"du={_latex(dp)}\,d{v},\quad v={_latex(q)}"),
+                    ("Integration by parts formula", "Subtract the remaining integral, not add it.", r"\int u\,dv=uv-\int v\,du"),
+                    ("Substitute into parts formula", "The remaining integral has a constant multiplier.", rf"{integ(expr)}=\left({_latex(p)}\right)\left({_latex(q)}\right)-{integ(rem)}"),
+                    ("Evaluate remaining integral", "Integrate the remaining exponential or trigonometric term.", rf"{integ(rem)}={_latex(r)}+C"),
+                    ("Combine terms", "Combine the boundary product and the remaining antiderivative, with one arbitrary constant.", rf"{integ(expr)}={_latex(f)}+C"),
+                ])
+                if got:return got
+        # 2. Direct reverse chain rule. Never divide by g' in the displayed
+        # identity (it may vanish). Only standard, exactly matched outer rules.
+        t=sp.Dummy('sub',real=True)
+        letter=next(c for c in ('u','t','w') if c!=x.name)
+        candidates=[]
+        for node in sp.preorder_traversal(expr):
+            if node.func in (sp.exp,sp.sin,sp.cos):
+                g=node.args[0]; outer=node.func(t)
+                h={sp.exp:sp.exp(t),sp.sin:-sp.cos(t),sp.cos:sp.sin(t)}[node.func]
+            elif node.is_Pow and node.exp.is_Integer and abs(node.exp)<=12:
+                g=node.base;n=node.exp;outer=t**n
+                h=sp.log(sp.Abs(t)) if n==-1 else t**(n+1)/(n+1)
+            else:continue
+            if g==x or not g.has(x) or g.free_symbols-{x} or not _small_expr(g):continue
+            candidates.append((g,outer,h))
+        for g,outer,h in candidates[:12]:
+            dg=sp.diff(g,x); base=dg*outer.subs(t,g)
+            if dg.is_zero is True or base.is_zero is True:continue
+            k=sp.cancel(expr/base)
+            if k.free_symbols or k.is_real is not True or k.is_finite is not True:continue
+            if not covers(g) or not covers(base) or not _same_expression(expr,k*base):continue
+            f=k*h.subs(t,g)
+            display_t=sp.Symbol(letter,real=True)
+            got=finish(f,[
+                ("Integration by substitution", "Recognize an inner function and its derivative in the integrand (reverse chain rule).", rf"{letter}={_latex(g)},\quad d{letter}={_latex(dg)}\,d{v}"),
+                ("Rewrite in the new variable", "Match the integrand exactly, including any constant multiplier. No division by a potentially zero inner derivative is needed.", rf"{integ(expr)}={_latex(k)}\int {_latex(outer.subs(t,display_t))}\,d{letter}"),
+                ("Integrate the substituted expression", "Apply the standard antiderivative in the new variable.", rf"{_latex(k)}\int {_latex(outer.subs(t,display_t))}\,d{letter}={_latex(k*h.subs(t,display_t))}+C"),
+                ("Back-substitution", "Return to the original variable; retain its original domain.", rf"{integ(expr)}={_latex(f)}+C"),
+            ])
+            if got:return got
+        # 3. Partial fractions with rational coefficients and real linear
+        # denominators (including repeated factors and polynomial quotients).
+        if expr.is_rational_function(x):
+            num,den=sp.fraction(sp.cancel(expr))
+            if den.has(x) and sp.Poly(den,x).degree()<=6 and sp.Poly(num,x).degree()<=8:
+                decomp=sp.apart(expr,x)
+                terms=sp.Add.make_args(decomp)
+                if len(terms)>1 and len(terms)<=8 and covers(decomp) and _same_expression(decomp,expr):
+                    trace=[("Partial fractions", "Decompose the rational expression into simpler fractions; excluded denominator zeros remain excluded.",rf"{_latex(expr)}={_latex(decomp)}")]
+                    # For two distinct rational linear factors, show the
+                    # cover-up / coefficient method as a reproducible calculation.
+                    roots=sp.roots(den,x)
+                    if x.name not in ("A","B") and len(roots)==2 and all(m==1 and r.is_Rational for r,m in roots.items()) and sp.Poly(den,x).degree()==2 and sp.Poly(num,x).degree()<2:
+                        r1,r2=sorted(roots,key=sp.default_sort_key)
+                        lead=sp.Poly(den,x).LC()
+                        A=sp.simplify(num.subs(x,r1)/(lead*(r1-r2)))
+                        B=sp.simplify(num.subs(x,r2)/(lead*(r2-r1)))
+                        if _same_expression(A/(x-r1)+B/(x-r2),expr) and _same_expression(lead*(A*(x-r2)+B*(x-r1)),num):
+                            trace=[("Set up partial fractions", "Use one unknown numerator for each distinct linear factor; multiply by the original denominator.",rf"{_latex(expr)}=\frac{{A}}{{{_latex(x-r1)}}}+\frac{{B}}{{{_latex(x-r2)}}},\quad {_latex(num/lead)}=A\left({_latex(x-r2)}\right)+B\left({_latex(x-r1)}\right)"),
+                                   ("Find the coefficients", "Substitute each denominator zero into the polynomial identity (not into the original fraction).",rf"A=\frac{{{_latex(num.subs(x,r1)/lead)}}}{{{_latex(r1-r2)}}}={_latex(A)},\quad B=\frac{{{_latex(num.subs(x,r2)/lead)}}}{{{_latex(r2-r1)}}}={_latex(B)}")]+trace
+                    trace.append(("Check the decomposition", "Recombine the fractions to verify the original rational expression on its allowed domain.",rf"{_latex(decomp)}={_latex(expr)}"))
+                    primitives=[]
+                    for term in terms:
+                        if term.is_polynomial(x):
+                            p=sp.Poly(term,x)
+                            f=sp.Add(*(c*x**(n[0]+1)/(n[0]+1) for n,c in p.terms()))
+                        else:
+                            c,core=term.as_independent(x,as_Add=False)
+                            if not core.is_Pow or not core.exp.is_Integer or not -6<=core.exp<=-1:break
+                            g,n=core.base,core.exp
+                            if not g.is_polynomial(x) or sp.Poly(g,x).degree()!=1:break
+                            slope=sp.diff(g,x)
+                            f=c*sp.log(sp.Abs(g))/slope if n==-1 else c*g**(n+1)/(slope*(n+1))
+                        if not cert(f,term):break
+                        primitives.append(f)
+                        trace.append(("Integrate a partial-fraction term", "Use the power rule or the natural-log reciprocal rule, including the inner slope.",rf"{integ(term)}={_latex(f)}+C"))
+                    if len(primitives)==len(terms):
+                        f=sp.Add(*primitives)
+                        got=finish(f,trace+[("Combine antiderivatives", "Add the terms and use one arbitrary constant on each connected interval.",rf"{integ(expr)}={_latex(f)}+C")])
+                        if got:return got
+        # 4. Sine/cosine squared with a linear argument: double-angle identity.
+        c,core=expr.as_independent(x,as_Add=False)
+        if core.is_Pow and core.exp==2 and core.base.func in (sp.sin,sp.cos):
+            g=core.base.args[0]; a=sp.diff(g,x)
+            if not a.has(x) and a.is_real is True and a.is_zero is False:
+                sign=-1 if core.base.func==sp.sin else 1
+                rewritten=c*(1+sign*sp.cos(2*g))/2
+                f=c*(x/2+sign*sp.sin(2*g)/(4*a))
+                if covers(rewritten) and _same_expression(sp.trigsimp(expr-rewritten),sp.S.Zero):
+                    got=finish(f,[("Double-angle identity", "Reduce the squared trigonometric function using cos(2u)=1−2sin²u=2cos²u−1 (radians).",rf"{_latex(expr)}={_latex(rewritten)}"),("Integrate term by term", "Integrate the constant and cosine term, dividing by the inner slope.",rf"{integ(rewritten)}={_latex(f)}+C")])
+                    if got:return got
+        return None
+    except (Unsupported, Undefined, ValueError, TypeError, ArithmeticError, NotImplementedError, sp.PolynomialError):
+        return None
+
+
 def _segment_derivation(expr, x, segment, value):
     """Generate a trace only after exact derivative and endpoint agreement.
 
-    Restrict to finite segment endpoints and elementary bounded-size powers;
+    Restrict to finite segment endpoints and bounded elementary teaching rules;
     the existing integration engine remains authoritative for other cases.
     """
     lo, hi = segment.start, segment.end
     if not (lo.is_finite is True and hi.is_finite is True): return None
     try:
         item = _power_primitive(expr, x, segment)
-        if item is None: return None
-        primitive, label, explanation = item
-        if sp.simplify(sp.diff(primitive,x)-expr).is_zero is not True: return None
+        advanced = _advanced_integration(expr,x,segment)
+        if advanced is not None:
+            item = None
+        if item is None:
+            if advanced is None: return None
+            primitive, method_steps = advanced
+            # These steps describe an indefinite primitive; endpoint evaluation
+            # follows with the original bounds.
+            if not _same_expression(_real_log_derivative(primitive,x),expr): return None
+        else:
+            primitive, label, explanation = item
+            if sp.simplify(sp.diff(primitive,x)-expr).is_zero is not True: return None
+            method_steps = [(label, explanation, rf"F({_latex(x)})={_latex(primitive)}")]
         if segment.is_subset(_domain(primitive,x,sp.S.Reals,{})) is not True: return None
         low = sp.limit(primitive,x,lo,dir='+')
         high = sp.limit(primitive,x,hi,dir='-')
@@ -231,7 +385,8 @@ def _segment_derivation(expr, x, segment, value):
         a,b = _latex(lo),_latex(hi); v=_latex(x); f=_latex(primitive)
         return [
             ("Integration interval", "Work on the open interval, using one-sided limits at its endpoints (valid also at regular endpoints).", rf"{a} < {v} < {b}"),
-            (label, explanation, rf"F({v})={f}"),
+            *method_steps,
+            *(([("Choose an antiderivative", "Take the arbitrary constant to be zero for endpoint evaluation.", rf"F({v})={f}")]) if item is None else []),
             ("Verify the antiderivative", "Differentiate F to recover the original integrand on this interval.", rf"F'({v})={_latex(expr)}"),
             ("Endpoint limits", "Take the lower limit from the right and the upper limit from the left.", rf"\lim_{{{v}\to {a}^+}}F({v})={_latex(low)},\quad \lim_{{{v}\to {b}^-}}F({v})={_latex(high)}"),
             ("Subtract endpoint values", "The endpoint limits establish the integral on this interval; an infinite value means divergence.", rf"\int_{{{a}}}^{{{b}}}{_latex(expr)}\,d{v}=\left({_latex(high)}\right)-\left({_latex(low)}\right)={_latex(delta)}"),
@@ -588,8 +743,12 @@ def _solve_custom_expression(payload: CustomSolveRequest) -> CustomSolveResponse
                 step("Original domain", "The arbitrary constant is chosen separately on each connected interval.", rf"{payload.variable}\in {_latex(allowed)}")
             if universe == sp.S.Reals and expr == 1/var_sym:
                 step("Reciprocal rule", "The real reciprocal has a natural-log antiderivative of the absolute value on each interval avoiding zero.", rf"\int \frac{{1}}{{{payload.variable}}}\,d{payload.variable}={result}")
-            elif expr.is_polynomial(var_sym):
-                step("Power rule and linearity", "Integrate each polynomial term, increasing its exponent by one and dividing by the new exponent.", result)
+            else:
+                advanced = _advanced_integration(expr,var_sym,allowed,antideriv) if universe == sp.S.Reals else None
+                if advanced:
+                    for label, explanation, latex in advanced[1]: step(label,explanation,latex)
+                elif expr.is_polynomial(var_sym):
+                    step("Power rule and linearity", "Integrate each polynomial term, increasing its exponent by one and dividing by the new exponent.", result)
             step("Verified antiderivative", "Differentiation recovers the integrand; C is arbitrary on each connected interval.", rf"\frac{{d}}{{d{payload.variable}}}\left({_latex(antideriv)}+C\right)={_latex(expr)}")
             return response("solved", "Computed symbolic antiderivative; C is independent on each connected interval."+restriction(allowed),result)
         if payload.operation == "limit":
