@@ -56,6 +56,35 @@ export interface MarkSchemeStep {
   working_latex: string;
 }
 
+export interface VerifyStepsRequest {
+  working_steps: string[];
+  final_latex: string;
+  target_latex: string;
+  mark_scheme: MarkSchemeStep[];
+  domain?: "real" | "complex";
+  topic_tag?: string;
+  require_constant_of_integration?: boolean;
+}
+
+export interface StepAwardResult {
+  step_index: number;
+  mark_code: MarkSchemeCode | string;
+  marks_possible: number;
+  marks_awarded: number;
+  awarded: boolean;
+  matched_latex?: string | null;
+  reason: string;
+}
+
+export interface VerifyStepsResponse {
+  earned_marks: number;
+  total_marks: number;
+  score_ratio: number;
+  final_verification: VerifyStepResponse;
+  step_results: StepAwardResult[];
+  summary_message: string;
+}
+
 export interface PracticeProblem {
   id: string;
   moduleId: PreUniModuleId;

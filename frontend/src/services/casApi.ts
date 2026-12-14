@@ -10,6 +10,8 @@ import type {
   VectorFieldId,
   VerifyStepRequest,
   VerifyStepResponse,
+  VerifyStepsRequest,
+  VerifyStepsResponse,
   FourierPdeResponse,
   FourierWaveformId,
   PdePresetId,
@@ -187,6 +189,21 @@ export async function verifyMathStep(payload: VerifyStepRequest): Promise<Verify
   }
 
   return response.json() as Promise<VerifyStepResponse>;
+}
+
+export async function verifyMathSteps(payload: VerifyStepsRequest): Promise<VerifyStepsResponse> {
+  const response = await casFetch(`/verify/steps`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+
+  if (!response.ok) {
+    const errorBody = await response.json().catch(() => ({ detail: "Multi-step verification failed." }));
+    throw new Error(errorBody.detail || `Server error (${response.status})`);
+  }
+
+  return response.json() as Promise<VerifyStepsResponse>;
 }
 
 export async function generatePracticeProblem(

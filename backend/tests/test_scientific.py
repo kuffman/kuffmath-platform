@@ -247,7 +247,15 @@ def test_answer_key(module):
     import json
     from pathlib import Path
 
-    prompts = json.loads(Path(__file__).with_name("seed42.json").read_text())
+    raw_prompts = json.loads(Path(__file__).with_name("seed42.json").read_text())
+    prompts = (
+        {
+            item["module_id"]: [item["prompt_text"], item["prompt_latex"]]
+            for item in raw_prompts
+        }
+        if isinstance(raw_prompts, list)
+        else raw_prompts
+    )
     assert set(KEYS) == set(prompts) == set(generate.GENERATORS)
     request = generate.GenerateProblemRequest(module_id=module, seed=42)
     q = generate._generate_problem(request)
