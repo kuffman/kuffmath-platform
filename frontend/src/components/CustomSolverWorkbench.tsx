@@ -76,6 +76,8 @@ export function CustomSolverWorkbench() {
   const [derivativeOrder, setDerivativeOrder] = useState<number>(1);
   const [lowerBound, setLowerBound] = useState<string>("");
   const [upperBound, setUpperBound] = useState<string>("");
+  const [solveLower, setSolveLower] = useState<string>("");
+  const [solveUpper, setSolveUpper] = useState<string>("");
   const [limitPoint, setLimitPoint] = useState<string>("0");
   const [limitDirection, setLimitDirection] = useState<"+-" | "+" | "-">("+-");
 
@@ -94,8 +96,8 @@ export function CustomSolverWorkbench() {
         variable: variable.trim() || "x",
         domain,
         derivative_order: derivativeOrder,
-        lower_bound_latex: operation === "integrate" && lowerBound.trim() ? lowerBound.trim() : null,
-        upper_bound_latex: operation === "integrate" && upperBound.trim() ? upperBound.trim() : null,
+        lower_bound_latex: (operation === "solve" && domain === "real" ? solveLower.trim() : operation === "integrate" ? lowerBound.trim() : "") || null,
+        upper_bound_latex: (operation === "solve" && domain === "real" ? solveUpper.trim() : operation === "integrate" ? upperBound.trim() : "") || null,
         limit_point_latex: operation === "limit" ? limitPoint.trim() || "0" : null,
         limit_direction: limitDirection,
       });
@@ -113,6 +115,8 @@ export function CustomSolverWorkbench() {
     setVariable(preset.variable);
     setLowerBound(preset.lower ?? "");
     setUpperBound(preset.upper ?? "");
+    setSolveLower("");
+    setSolveUpper("");
     setLimitPoint(preset.limitPt ?? "0");
     setResponse(null);
     setErrorMsg(null);
@@ -233,6 +237,20 @@ export function CustomSolverWorkbench() {
               </div>
             )}
 
+            {operation === "solve" && domain === "real" && (
+              <>
+                <div>
+                  <label className="mb-1 block font-semibold text-slate-600">Trig interval lower (optional)</label>
+                  <input type="text" value={solveLower} onChange={(e) => setSolveLower(e.target.value)} placeholder="0" className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono" />
+                </div>
+                <div>
+                  <label className="mb-1 block font-semibold text-slate-600">Trig interval upper (optional)</label>
+                  <input type="text" value={solveUpper} onChange={(e) => setSolveUpper(e.target.value)} placeholder="2\pi" className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono" />
+                </div>
+                <p className="col-span-full text-xs text-slate-600">Real trigonometry uses radians. Enter both bounds for a closed interval, including endpoints, or leave both blank for general solutions. Convert degrees using π/180. Interval solving supports affine sine, cosine, tangent and auxiliary-angle patterns; other equations need blank bounds.</p>
+              </>
+            )}
+
             {operation === "differentiate" && (
               <div>
                 <label className="mb-1 block font-semibold text-slate-600">Order (n)</label>
@@ -321,6 +339,8 @@ export function CustomSolverWorkbench() {
               type="button"
               onClick={() => {
                 setExpressionLatex("");
+                setSolveLower("");
+                setSolveUpper("");
                 setResponse(null);
                 setErrorMsg(null);
               }}

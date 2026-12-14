@@ -118,6 +118,200 @@ def _derivative_teaching(expr, x, expected, allowed):
         return []
 
 
+def _tangent_domain(angle,x):
+    m,b=sp.Poly(angle,x).all_coeffs()
+    k=sp.Symbol("k" if x.name!="k" else "n",integer=True)
+    return sp.Complement(sp.S.Reals,sp.ImageSet(sp.Lambda(k,sp.simplify((sp.pi/2+k*sp.pi-b)/m)),sp.S.Integers))
+
+
+def _simple_tangent_original(original,x,substitutions):
+    """Certify a narrow raw tangent tree when generic domain emptiness is undecidable.
+    Only affine tangent arguments and arithmetic with no variable denominators.
+    No cancellation or other singularity may be hidden in the original tree.
+    """
+    atoms=original.atoms(sp.tan)
+    if len(atoms)!=1: return None
+    t=next(iter(atoms)).args[0].xreplace(substitutions)
+    if t.free_symbols-{x}: return None
+    try:
+        poly=sp.Poly(t,x)
+        if poly.degree()!=1 or not poly.LC().is_Rational or not poly.TC().is_real: return None
+    except (sp.PolynomialError,TypeError,ValueError): return None
+    for node in sp.preorder_traversal(original):
+        if isinstance(node,(sp.Equality,sp.Add,sp.Mul,sp.Rational)) or node==sp.pi: continue
+        if isinstance(node,sp.Symbol) and node.xreplace(substitutions) in (x,sp.pi): continue
+        if node.func==sp.tan: continue
+        if node.is_Pow and node.exp.is_Integer and (node.exp>0 or (node.exp<0 and node.base.is_Rational and node.base!=0)): continue
+        return None
+    return _tangent_domain(t,x)
+
+
+def _sine_over_tangent_certificate(original, x, substitutions):
+    """Exact real sin(t)/tan(t) on its ORIGINAL domain, for affine t only.
+
+    Inspect the unreduced tree: do not match after cancellation, or accept an
+    angle with hidden singularities. The excluded angles are k*pi/2, and the
+    complement is nonempty because a nonconstant affine map is onto R.
+    """
+    if not original.is_Mul or len(original.args) != 2 or not _small_expr(original):
+        return None
+    numerator = next((a for a in original.args if a.func == sp.sin), None)
+    reciprocal = next((a for a in original.args if a.is_Pow and a.exp == -1 and a.base.func == sp.tan), None)
+    if numerator is None or reciprocal is None or numerator.args[0] != reciprocal.base.args[0]:
+        return None
+    raw_angle = numerator.args[0]
+    try:
+        if _domain(raw_angle, x, sp.S.Reals, substitutions) != sp.S.Reals:
+            return None
+        angle = raw_angle.xreplace(substitutions)
+        if angle.free_symbols != {x}:
+            return None
+        poly = sp.Poly(angle, x)
+        if poly.degree() != 1:
+            return None
+        m, b = poly.all_coeffs()
+        if not m.is_Rational or not m or not b.is_real or not b.is_finite or b.free_symbols:
+            return None
+        k = sp.Symbol('k' if x.name != 'k' else 'n', integer=True)
+        excluded = sp.ImageSet(sp.Lambda(k, sp.simplify((k*sp.pi/2-b)/m)), sp.S.Integers)
+        allowed = sp.Complement(sp.S.Reals, excluded)
+        result = sp.cos(angle)
+        if _domain(result, x, sp.S.Reals, {}) != sp.S.Reals:
+            return None
+        if sp.trigsimp(sp.sin(angle)/sp.tan(angle)-result) != 0:
+            return None
+        return angle, allowed, result
+    except (Unsupported, Undefined, ValueError, TypeError, ArithmeticError, NotImplementedError, sp.PolynomialError):
+        return None
+
+
+def _trig_equation_teaching(residual, x, allowed, bounds=None):
+    """Exact real affine-angle families, not a numerical root search.
+
+    Return None for unsupported structures; a bounded caller must refuse rather
+    than silently solve on the whole line. The only non-full domain permitted
+    is precisely the pole exclusion of the tangent being solved.
+    """
+    if x.name=="k" or not _small_expr(residual) or residual.free_symbols - {x}:
+        return None
+    atoms = residual.atoms(sp.sin, sp.cos, sp.tan)
+    if not atoms or len(atoms)>2 or len({a.args[0] for a in atoms})!=1:
+        return None
+    t=next(iter(atoms)).args[0]
+    try:
+        p=sp.Poly(t,x)
+        if p.degree()!=1: return None
+        m,b=p.all_coeffs()
+        if not m.is_Rational or not b.is_real or not b.is_finite or b.free_symbols: return None
+        if abs(m)>100 or abs(m)<sp.Rational(1,100): return None
+        # Replace trig atoms by independent dummy variables; require a linear identity.
+        u,v,w=sp.symbols('_s _c _t')
+        a,c,d,q=(sp.S.Zero,)*4
+        polynomial=sp.Poly(residual.xreplace({sp.sin(t):u,sp.cos(t):v,sp.tan(t):w}),u,v,w)
+        if polynomial.total_degree()>1: return None
+        a,c,d,q=[polynomial.coeff_monomial(term) for term in (u,v,w,1)]
+        if not all(z.is_Rational for z in (a,c,d,q)): return None
+        if not any((a,c,d)) or (d and (a or c)): return None
+        if d:
+            if allowed != _tangent_domain(t,x): return None
+        elif allowed!=sp.S.Reals: return None
+        # This structural check is exact, including the constant term.
+        if sp.expand(residual-(a*sp.sin(t)+c*sp.cos(t)+d*sp.tan(t)+q))!=0: return None
+        records=[]
+        def emit(label,note,formula): records.append((label,note,formula))
+        L=_latex; k=sp.Symbol('k' if x.name!='k' else 'n',integer=True)
+        emit('Angle convention','Trigonometric input and interval bounds use radians. To convert a degree angle to radians, multiply by π/180.',r'180^\circ=\pi\ \mathrm{rad}')
+        emit('Identify the angle','Solve first for the complete angle, then undo its scale and shift.',rf'\theta={L(t)}')
+        target=-q; shift=sp.S.Zero
+        if d:
+            h=target/d; period=sp.pi; bases=[sp.atan(h)]
+            emit('Isolate tangent','Tangent is one-to-one on its principal interval; its period is π. Exclude its poles.',rf'\tan\theta={L(h)},\quad \theta\ne\frac{{\pi}}{{2}}+k\pi')
+            emit('Principal angle','Use inverse tangent to find the principal angle.',rf'\theta_0=\tan^{{-1}}\left({L(h)}\right)={L(bases[0])}')
+        else:
+            period=2*sp.pi
+            if a and c:
+                radius=sp.sqrt(a*a+c*c); shift=sp.atan2(c,a)
+                emit('Auxiliary-angle amplitude','Match coefficients after expanding sin(θ+α); choose the positive amplitude.',rf'R=\sqrt{{({L(a)})^2+({L(c)})^2}}={L(radius)}')
+                emit('Auxiliary-angle phase','Use both sine and cosine of the phase to select its correct quadrant (not arctangent alone).',rf'\cos\alpha={L(a/radius)},\quad\sin\alpha={L(c/radius)},\quad\alpha={L(shift)}')
+                emit('Compound-angle identity','Expand the shifted sine to recover the original two terms.',rf'{L(a)}\sin\theta+({L(c)})\cos\theta={L(radius)}\sin(\theta+\alpha)')
+                if sp.simplify(radius*sp.cos(shift)-a)!=0 or sp.simplify(radius*sp.sin(shift)-c)!=0: return None
+                h=target/radius; kind='sin'
+            elif a: h=target/a; kind='sin'
+            else: h=target/c; kind='cos'
+            angle=r'\theta+\alpha' if a and c else r'\theta'
+            emit('Isolate trigonometric function','Divide by the nonzero amplitude or coefficient. Sine and cosine have range [−1, 1].',rf'\{kind}({angle})={L(h)}')
+            if (abs(h)>1)==sp.S.true:
+                emit('Range check','The required value lies outside the real range; no real angle exists.',rf'\left|{L(h)}\right|>1\ \Longrightarrow\ \varnothing')
+                return sp.S.EmptySet,records
+            if (abs(h)<=1)!=sp.S.true: return None
+            if kind=='sin':
+                principal=sp.asin(h); bases=[principal,sp.pi-principal]
+                note='Sine repeats at the supplementary angle; include both families unless they coincide.'
+                formula=rf'\beta=\sin^{{-1}}\left({L(h)}\right)={L(principal)},\quad \beta,\ \pi-\beta'
+            else:
+                principal=sp.acos(h); bases=[principal,-principal]
+                note='Cosine is even; use both positive and negative principal angles unless the families coincide.'
+                formula=rf'\beta=\cos^{{-1}}\left({L(h)}\right)={L(principal)},\quad \beta,\ -\beta'
+            emit('Principal and related angles',note,formula)
+        # The period and inverse-function branches exhaust all real solutions.
+        # A positive x-period works even when the affine slope is negative.
+        stride=sp.simplify(period/abs(m)); offsets=[]
+        for base in bases:
+            offset=sp.simplify((base-shift-b)/m)
+            if not any(sp.simplify((offset-prior)/stride).is_integer is True for prior in offsets): offsets.append(offset)
+        general=[offset+k*stride for offset in offsets]
+        formula=r',\quad '.join(rf'{L(x)}={L(z)}' for z in general)+r',\quad k\in\mathbb{Z}'
+        emit('General solutions and periodicity','Include every inverse-function branch and all integer periods, then undo the angle scale and shift.',formula)
+        if bounds is None:
+            roots=sp.Union(*(sp.ImageSet(sp.Lambda(k,z),sp.S.Integers) for z in general))
+            return roots,records
+        lo,hi=bounds; found=[]; ranges=[]
+        for offset in offsets:
+            first=sp.ceiling((lo-offset)/stride); last=sp.floor((hi-offset)/stride)
+            if not (first.is_Integer and last.is_Integer): raise Unsupported
+            if last-first>200: raise Unsupported
+            ranges.append(rf'{L(first)}\le k\le {L(last)}' if first<=last else r'\text{no integers}')
+            for n in range(int(first),int(last)+1):
+                root=sp.simplify(offset+n*stride)
+                if (lo<=root)!=sp.S.true or (root<=hi)!=sp.S.true: raise Unsupported
+                if d:
+                    if sp.simplify(sp.cos(t.subs(x,root))).is_zero is not False: raise Unsupported
+                elif allowed.contains(root)!=sp.S.true: raise Unsupported
+                # Verify candidate via the exact angle equations, with trig simplification.
+                if sp.trigsimp(sp.simplify(residual.subs(x,root))).is_zero is not True: raise Unsupported
+                if root not in found:found.append(root)
+        emit('Restrict to the closed interval','For each family, solve the interval inequalities for integer k; include endpoints exactly and deduplicate.',rf'{L(lo)}\le {L(x)}\le {L(hi)},\quad '+r';\quad '.join(ranges))
+        return sp.FiniteSet(*found),records
+    except (sp.PolynomialError,TypeError,ValueError,ArithmeticError):
+        return None
+
+
+def _trig_identity_teaching(expr,x,allowed):
+    """Optional checked identity rewrites; never change the original domain."""
+    if not _small_expr(expr) or expr.free_symbols-{x} or not expr.has(sp.sin,sp.cos): return []
+    L=_latex; records=[]
+    # Bound trig expansion before asking SymPy to expand integer multiples.
+    if any(abs(n)>12 for a in expr.atoms(sp.sin,sp.cos) for n in a.args[0].atoms(sp.Integer)):
+        return []
+    # Expand only when the actual expression includes a compound/double angle.
+    for atom in sorted(expr.atoms(sp.sin,sp.cos),key=sp.default_sort_key):
+        arg=atom.args[0]
+        if arg.is_Add:
+            a=arg.args[0]; b=sp.Add(*arg.args[1:]); expanded=sp.expand_trig(atom)
+            label='Compound-angle identity'
+            formula=(r'\sin(A+B)=\sin A\cos B+\cos A\sin B' if atom.func==sp.sin else r'\cos(A+B)=\cos A\cos B-\sin A\sin B')
+        elif arg.is_Mul and arg.as_coeff_Mul()[0]==2:
+            expanded=sp.expand_trig(atom); label='Double-angle identity'
+            formula=(r'\sin(2A)=2\sin A\cos A' if atom.func==sp.sin else r'\cos(2A)=2\cos^2 A-1')
+        else: continue
+        if expanded==atom or not _small_expr(expanded): continue
+        if sp.trigsimp(expanded-atom)!=0: continue
+        if allowed.is_subset(_domain(expanded,x,sp.S.Reals,{})) is not True: continue
+        records.append((label,'Use this exact identity in radians; original restrictions still apply.',formula+rf',\quad {L(atom)}={L(expanded)}'))
+        if len(records)>=4:break
+    return records
+
+
 def _quadratic_teaching(expr,x,universe):
     """Explain exact rational-coefficient quadratics; avoid guessed factors."""
     if not _small_expr(expr) or not expr.is_polynomial(x) or x.name in ("a","b","c","m","n"): return []
@@ -575,8 +769,26 @@ def _solve_custom_expression(payload: CustomSolveRequest) -> CustomSolveResponse
             original = original.rhs
         substitutions = constants | {s: sp.Symbol(s.name, **{payload.domain: True})
             for s in original.free_symbols if s not in constants}
+        # A narrow identity certificate avoids undecidable emptiness of the
+        # union of periodic zero/pole sets. Never relax the general verifier.
+        if payload.operation == "simplify" and universe == sp.S.Reals and not isinstance(original, sp.Equality):
+            certified = _sine_over_tangent_certificate(original, var_sym, substitutions)
+            if certified is not None:
+                angle, allowed, result = certified
+                t = _latex(angle)
+                step("Original domain", "Tangent must be defined and nonzero, so both sine and cosine of the angle must be nonzero.", rf"\sin({t})\ne0,\quad\cos({t})\ne0,\quad {_latex(var_sym)}\in {_latex(allowed)}")
+                step("Tangent quotient identity", "Replace tangent by sine divided by cosine only on the original allowed domain.", rf"\tan({t})=\frac{{\sin({t})}}{{\cos({t})}}")
+                step("Cancel the nonzero factor", "Sine is nonzero on this domain, so cancellation is valid; excluded values remain excluded.", rf"\frac{{\sin({t})}}{{\tan({t})}}=\frac{{\sin({t})\cos({t})}}{{\sin({t})}}={_latex(result)}")
+                step("Verified identity on the original domain", "The transformed expression is defined throughout the allowed domain; the identity does not extend the original domain.", rf"{_latex(result)},\quad {_latex(var_sym)}\in {_latex(allowed)}")
+                return response("solved", "Completed transformation."+restriction(allowed), _latex(result))
         # Compute the domain from the unreduced parse tree, before substitution or cancellation.
-        allowed = _domain(original, var_sym, universe, substitutions)
+        tangent_certified=False
+        try:
+            allowed = _domain(original, var_sym, universe, substitutions)
+        except Unsupported:
+            allowed = _simple_tangent_original(original,var_sym,substitutions) if payload.operation=="solve" and universe==sp.S.Reals else None
+            if allowed is None: raise
+            tangent_certified=True
         # Substituting real assumptions can collapse an equation to True/False.
         # Preserve both original sides for the residual and teaching derivation.
         if isinstance(original, sp.Equality):
@@ -590,12 +802,27 @@ def _solve_custom_expression(payload: CustomSolveRequest) -> CustomSolveResponse
             if parameters:
                 return fail("Parameterized equations require explicit parameter assumptions; no exact solution claimed.")
             residual = sp.simplify(parsed.lhs - parsed.rhs) if isinstance(parsed, sp.Equality) else parsed
-            roots = sp.solveset(residual, var_sym, domain=universe) & allowed
+            bounds = None
+            if payload.lower_bound_latex is not None or payload.upper_bound_latex is not None:
+                if universe != sp.S.Reals or not payload.lower_bound_latex or not payload.upper_bound_latex:
+                    return fail("Provide both finite real closed interval bounds, in radians for trigonometric equations.")
+                lo, hi = parse_bound(payload.lower_bound_latex), parse_bound(payload.upper_bound_latex)
+                if not all(isinstance(v,sp.Expr) and v.is_real is True and v.is_finite is True and not v.free_symbols for v in (lo,hi)) or (lo<=hi)!=sp.S.true:
+                    return fail("Use finite real bounds in increasing order.")
+                bounds=(lo,hi)
+            trig = _trig_equation_teaching(residual,var_sym,allowed,bounds) if universe==sp.S.Reals else None
+            if tangent_certified and trig is None:
+                return fail("Exact tangent domain was established, but this equation is outside the supported affine tangent scope.")
+            if bounds is not None and trig is None:
+                return fail("Interval teaching supports real affine sine, cosine, tangent and auxiliary-angle equations only; no unrestricted result substituted.")
+            roots = trig[0] if trig is not None else sp.solveset(residual, var_sym, domain=universe) & allowed
             if roots.has(sp.ConditionSet, sp.Float):
                 return fail("Unresolved symbolic solution set; no exact root claim.")
             step("Allowed domain", "Retain the original expression restrictions before solving.",
                  rf"{payload.variable}\in {_latex(allowed)}")
             step("Standard form", "Subtract the right side (if present) and simplify only on the allowed domain.", rf"R({payload.variable})={_latex(residual)}=0")
+            if trig is not None:
+                for label, explanation, latex in trig[1]: step(label,explanation,latex)
             for label, explanation, latex in _quadratic_teaching(residual,var_sym,universe):
                 step(label,explanation,latex)
             if _small_expr(residual) and residual.is_polynomial(var_sym):
@@ -603,13 +830,16 @@ def _solve_custom_expression(payload: CustomSolveRequest) -> CustomSolveResponse
                 if factored != residual and sp.expand(factored-residual) == 0:
                     step("Factorization", "An equivalent factorization of the residual; set the product equal to zero.", rf"{_latex(factored)}=0")
             if roots == sp.S.EmptySet:
-                step("Apply the original domain", "No candidate satisfies both the equation and its original domain.", r"\emptyset")
-                return response("solved", "No solution in the original allowed domain.", r"\emptyset")
+                step("Apply the original domain", "No candidate satisfies the equation and its original domain" + (" within the requested closed interval." if bounds is not None else "."), r"\emptyset")
+                return response("solved", ("No solution in the requested closed interval." if bounds is not None else "No solution in the original allowed domain."), r"\emptyset")
             if isinstance(roots, sp.FiniteSet):
                 ordered = sorted(roots, key=sp.default_sort_key)
                 # Verify each candidate against the original domain and residual.
                 for root in ordered:
-                    if allowed.contains(root) != sp.S.true or sp.simplify(residual.subs(var_sym,root)).is_zero is not True:
+                    in_domain=allowed.contains(root)==sp.S.true
+                    if tangent_certified and trig is not None:
+                        in_domain=all(sp.simplify(sp.cos(a.args[0].subs(var_sym,root))).is_zero is False for a in residual.atoms(sp.tan))
+                    if not in_domain or sp.simplify(residual.subs(var_sym,root)).is_zero is not True:
                         return fail("A candidate root could not be verified against the original equation.")
                 exact = [rf"{payload.variable} = {_latex(root)}" for root in ordered]
                 approx = []
@@ -625,7 +855,7 @@ def _solve_custom_expression(payload: CustomSolveRequest) -> CustomSolveResponse
                     for root in ordered:
                         step("Check a candidate", "The candidate belongs to the original domain and makes the residual zero.", rf"{payload.variable}={_latex(root)},\quad R({_latex(root)})=0")
                 step("Verified roots", "Roots satisfy the equation on its original domain.", result)
-                return response("solved", f"Found {len(ordered)} exact solution(s)." + restriction(allowed), result, exact, approx)
+                return response("solved", f"Found {len(ordered)} exact solution(s)." + (" Within the requested closed interval." if bounds is not None else "") + restriction(allowed), result, exact, approx)
             result = rf"{payload.variable}\in {_latex(roots)}"
             step("Symbolic solution set", "Intersect the solution set with the original domain.", result)
             return response("solved", "Symbolic solution set." + restriction(allowed), result, [result])
@@ -787,8 +1017,17 @@ def _solve_custom_expression(payload: CustomSolveRequest) -> CustomSolveResponse
             return response("solved", "Evaluated extended-real limit." if value in (sp.oo,-sp.oo) else "Evaluated real limit.",_latex(value))
         operation = {"factor":sp.factor,"expand":sp.expand,"simplify":sp.simplify}[payload.operation]
         result = operation(expr)
+        identities = _trig_identity_teaching(expr,var_sym,allowed) if payload.operation in ("simplify","expand") and universe==sp.S.Reals else []
+        if payload.operation=="expand" and identities and not result.has(sp.tan,sp.cot,sp.sec,sp.csc):
+            expanded=sp.expand_trig(result)
+            if _small_expr(expanded) and sp.trigsimp(expanded-expr)==0:
+                result=expanded
         if not complete(result) or allowed.is_subset(_domain(result,var_sym,universe,{})) is not True:
             return fail("Transformation could not preserve the original domain.")
+        for label, explanation, latex in identities: step(label,explanation,latex)
+        if payload.operation=="simplify" and universe==sp.S.Reals and expr.has(sp.sin,sp.cos) and result==1 and _small_expr(expr):
+            if sp.trigsimp(expr-1)==0:
+                step("Trigonometric identity check", "The symbolic difference is exactly zero on the original allowed domain; numerical samples alone do not prove an identity.",rf"{_latex(expr)}-1=0")
         if payload.operation=="simplify" and _small_expr(expr) and expr.is_rational_function(var_sym):
             numerator, denominator = sp.fraction(expr)
             if denominator != 1:
