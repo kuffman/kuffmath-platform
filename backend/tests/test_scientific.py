@@ -254,3 +254,17 @@ def test_answer_key(module):
     assert q == generate._generate_problem(request)
     assert [q.prompt_text, q.prompt_latex] == prompts[module]
     assert q.target_latex == KEYS[module]
+
+
+def test_cambridge_mark_schemes_and_total_marks() -> None:
+    from app.api.v1.generate import GENERATORS, GenerateProblemRequest, _generate_problem
+
+    for module_id in GENERATORS:
+        prob = _generate_problem(GenerateProblemRequest(module_id=module_id, seed=42))
+        assert len(prob.mark_scheme) >= 3
+        assert prob.total_marks == sum(step.marks for step in prob.mark_scheme)
+        assert [step.step_index for step in prob.mark_scheme] == list(range(1, len(prob.mark_scheme) + 1))
+        if module_id.startswith(("igcse_", "alevel_")):
+            assert prob.total_marks >= 3
+            assert any(step.mark_code.startswith("M") for step in prob.mark_scheme)
+            assert any(step.mark_code.startswith("A") for step in prob.mark_scheme)

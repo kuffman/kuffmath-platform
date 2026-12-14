@@ -4,6 +4,7 @@ import type {
   MultivarSurfaceId,
   OdeAnalyzeResponse,
   OdePresetId,
+  MarkSchemeStep,
   PracticeProblem,
   PreUniModuleId,
   VectorFieldId,
@@ -115,6 +116,8 @@ interface RawGeneratedProblem {
   topic_tag: string;
   require_constant_of_integration: boolean;
   hint_latex: string;
+  total_marks?: number;
+  mark_scheme?: MarkSchemeStep[];
 }
 
 function mapRawProblem(raw: RawGeneratedProblem): PracticeProblem {
@@ -130,6 +133,8 @@ function mapRawProblem(raw: RawGeneratedProblem): PracticeProblem {
     topicTag: raw.topic_tag,
     requireConstantOfIntegration: raw.require_constant_of_integration,
     hintLatex: raw.hint_latex,
+    totalMarks: raw.total_marks ?? (raw.mark_scheme ? raw.mark_scheme.reduce((acc, s) => acc + s.marks, 0) : 3),
+    markScheme: raw.mark_scheme ?? [],
   };
 }
 

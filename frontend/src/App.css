@@ -1286,3 +1286,156 @@ body {
   flex-wrap: wrap;
   gap: 0.45rem;
 }
+
+
+/* === Milestone M4: Cambridge Mark Scheme & Vector-Crisp PDF Print === */
+.kmt-mark-scheme {
+  margin-top: 1rem;
+  border: 1px solid var(--border-subtle, #cbd5e1);
+  border-radius: 12px;
+  background: var(--surface-muted, #f8fafc);
+  padding: 0.75rem 0.9rem;
+}
+
+.kmt-ms-toggle {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  color: var(--text-primary, #0f172a);
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.kmt-ms-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.kmt-ms-total {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #065f46;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  border-radius: 6px;
+  padding: 0.15rem 0.5rem;
+}
+
+.kmt-ms-list {
+  list-style: none;
+  margin: 0.75rem 0 0;
+  padding: 0.75rem 0 0;
+  border-top: 1px solid var(--border-subtle, #e2e8f0);
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.kmt-ms-step {
+  background: #ffffff;
+  border: 1px solid var(--border-subtle, #e2e8f0);
+  border-radius: 8px;
+  padding: 0.6rem 0.75rem;
+}
+
+.kmt-ms-step-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.3rem;
+}
+
+.kmt-ms-step-num {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #475569;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.kmt-ms-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #ffffff;
+  background: #0f172a;
+  border-radius: 5px;
+  padding: 0.1rem 0.45rem;
+}
+
+.kmt-ms-criterion {
+  margin: 0;
+  font-size: 0.84rem;
+  color: #334155;
+  line-height: 1.45;
+}
+
+.kmt-ms-working {
+  margin-top: 0.4rem;
+  padding: 0.35rem 0.55rem;
+  border-radius: 6px;
+  background: #f8fafc;
+  overflow-x: auto;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 14mm;
+  }
+
+  body,
+  .app-shell,
+  .main-content,
+  .scratchpad-container {
+    background: #ffffff !important;
+    color: #000000 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: 100% !important;
+  }
+
+  .kmt-no-print,
+  .tab-nav,
+  .lab-subnav,
+  .exam-sticky-bar,
+  .hint-toggle-btn,
+  .verify-btn,
+  .scratchpad-controls,
+  .disconnect-btn,
+  footer {
+    display: none !important;
+  }
+
+  .workspace-card,
+  .readiness-card,
+  .kmt-mark-scheme,
+  .kmt-ms-step {
+    background: #ffffff !important;
+    border: 1px solid #cbd5e1 !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .kmt-ms-code {
+    background: #ffffff !important;
+    color: #000000 !important;
+    border: 1px solid #0f172a !important;
+  }
+
+  .katex,
+  .katex * {
+    color: #000000 !important;
+  }
+}

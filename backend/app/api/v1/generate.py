@@ -20,7 +20,7 @@ class _ContextScopedRandom:
 random = _ContextScopedRandom()
 from typing import Literal
 from fastapi import Request, APIRouter
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 import sympy as sp
 
 router = APIRouter(prefix="/generate", tags=["Problem Generator"])
@@ -51,6 +51,132 @@ class GenerateProblemRequest(BaseModel, extra="forbid"):
     seed: int | None = Field(default=None, description="Optional deterministic RNG seed")
 
 
+class MarkSchemeStep(BaseModel):
+    step_index: int = Field(ge=1)
+    mark_code: Literal["M1", "M2", "A1", "A2", "B1", "B2"]
+    marks: int = Field(ge=1, le=4)
+    criterion: str
+    working_latex: str
+
+
+_CAMBRIDGE_CRITERIA: dict[str, tuple[str, str, str, int, int, int]] = {
+    "ig1-": (
+        "Identify base prime/ratio/bound factor and set up exact numerical relation",
+        "Execute exact rational/surd/standard-form arithmetic without premature rounding",
+        "State simplified exact value in required IGCSE 0580 form",
+        1, 2, 1,
+    ),
+    "ig2-": (
+        "Form valid algebraic equation, inverse relation, or sequence nth-term expression",
+        "Isolate target variable or simplify algebraic fraction cleanly",
+        "State final exact algebraic solution / expression",
+        2, 1, 1,
+    ),
+    "ig3-": (
+        "Apply circle theorem, mensuration formula, or similarity scale factor",
+        "Substitute exact geometric dimensions and simplify",
+        "State exact geometric measure with correct units/form",
+        1, 2, 1,
+    ),
+    "ig4-": (
+        "Select appropriate sine/cosine rule, bearing angle, or vector component relation",
+        "Evaluate trigonometric ratio or resultant vector components",
+        "State final exact trigonometric / vector result",
+        2, 1, 1,
+    ),
+    "ig5-": (
+        "Construct valid probability space or frequency/mean relation",
+        "Combine conditional/combined probabilities or statistical totals accurately",
+        "State simplified exact probability or statistical measure",
+        1, 1, 1,
+    ),
+    "alp1-": (
+        "Apply Pure Mathematics 1 technique (completed square, derivative, or antiderivative)",
+        "Substitute boundary limits or equate coefficients accurately",
+        "Obtain exact simplified Pure 1 answer",
+        2, 2, 1,
+    ),
+    "alp3-": (
+        "Set up Pure Mathematics 3 cover-up decomposition, integration by parts, or Argand modulus",
+        "Evaluate algebraic constants, boundary terms, or real/imaginary components",
+        "State exact simplified Pure 3 result",
+        2, 2, 1,
+    ),
+    "alm1-": (
+        "Resolve forces, apply SUVAT kinematics, or conserve linear momentum",
+        "Solve resulting dynamical equation with consistent SI sign convention",
+        "State exact magnitude/velocity in SI units",
+        2, 2, 1,
+    ),
+    "als1-": (
+        "Identify discrete/binomial/normal distribution parameters and probability model",
+        "Apply exact combinatorial, expectation, or variance identity",
+        "State exact simplified Statistics 1 result",
+        2, 1, 1,
+    ),
+    "als2-": (
+        "Formulate linear combination variance identity, PDF normalization integral, or Poisson PMF",
+        "Evaluate exact integral limits or factorial/exponential terms",
+        "State exact simplified Statistics 2 answer",
+        2, 2, 1,
+    ),
+}
+
+
+def _synthesize_mark_scheme(problem: "GeneratedProblemResponse") -> list[MarkSchemeStep]:
+    prefix = next((p for p in _CAMBRIDGE_CRITERIA if problem.problem_id.startswith(p)), None)
+    if prefix:
+        m_crit, a_crit, b_crit, m_pts, a_pts, b_pts = _CAMBRIDGE_CRITERIA[prefix]
+        m_code: Literal["M1", "M2"] = "M2" if m_pts == 2 else "M1"
+        a_code: Literal["A1", "A2"] = "A2" if a_pts == 2 else "A1"
+        return [
+            MarkSchemeStep(
+                step_index=1,
+                mark_code=m_code,
+                marks=m_pts,
+                criterion=m_crit,
+                working_latex=problem.initial_work_latex,
+            ),
+            MarkSchemeStep(
+                step_index=2,
+                mark_code=a_code,
+                marks=a_pts,
+                criterion=a_crit,
+                working_latex=problem.hint_latex,
+            ),
+            MarkSchemeStep(
+                step_index=3,
+                mark_code="B1",
+                marks=b_pts,
+                criterion=b_crit,
+                working_latex=problem.target_latex,
+            ),
+        ]
+    return [
+        MarkSchemeStep(
+            step_index=1,
+            mark_code="M1",
+            marks=1,
+            criterion="Set up valid symbolic transformation from problem statement",
+            working_latex=problem.initial_work_latex,
+        ),
+        MarkSchemeStep(
+            step_index=2,
+            mark_code="A1",
+            marks=1,
+            criterion="Simplify intermediate symbolic expression accurately",
+            working_latex=problem.hint_latex,
+        ),
+        MarkSchemeStep(
+            step_index=3,
+            mark_code="B1",
+            marks=1,
+            criterion="State final exact canonical answer",
+            working_latex=problem.target_latex,
+        ),
+    ]
+
+
 class GeneratedProblemResponse(BaseModel):
     problem_id: str
     module_id: str
@@ -63,6 +189,15 @@ class GeneratedProblemResponse(BaseModel):
     topic_tag: str
     require_constant_of_integration: bool = False
     hint_latex: str
+    total_marks: int = 3
+    mark_scheme: list[MarkSchemeStep] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _populate_mark_scheme(self) -> "GeneratedProblemResponse":
+        if not self.mark_scheme:
+            self.mark_scheme = _synthesize_mark_scheme(self)
+        self.total_marks = sum(step.marks for step in self.mark_scheme)
+        return self
 
 
 def _gen_module_1() -> GeneratedProblemResponse:

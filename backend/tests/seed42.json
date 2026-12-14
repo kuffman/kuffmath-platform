@@ -1,94 +1,853 @@
-{
-  "module_1_indices_surds": [
-    "Solve for x by equating exponents:",
-    "2^{2 x - 3} = 2^{x - 5}"
-  ],
-  "module_2_functions_algebra": [
-    "Isolate x and write your final answer in the form x = k:",
-    "3 x - 5 = 2 x - 8"
-  ],
-  "module_3_coordinate_geometry": [
-    "Find the equation of the line passing through A(0, 4) and B(2, -2) in slope-intercept form:",
-    "A(0,\\, 4), \\quad B(2,\\, -2)"
-  ],
-  "module_4_trigonometry": [
-    "Evaluate the exact value in simplest radical form:",
-    "\\sin\\left(\\frac{\\pi}{3}\\right) + \\cos\\left(\\frac{\\pi}{6}\\right)"
-  ],
-  "module_5_vectors_matrices": [
-    "Compute the dot product u \u00b7 v:",
-    "\\mathbf{u} = \\begin{pmatrix} -4 \\\\ 6 \\end{pmatrix}, \\quad \\mathbf{v} = \\begin{pmatrix} 1 \\\\ -3 \\end{pmatrix}"
-  ],
-  "module_6_complex_binomial": [
-    "Expand and simplify into standard Cartesian form a + bi (using i\u00b2 = -1):",
-    "\\left(2 i + 1\\right)\\left(1 - 2 i\\right)"
-  ],
-  "module_7_differential_calculus": [
-    "Differentiate using the Chain Rule:",
-    "\\frac{d}{dx}\\big[\\left(2 x - 3\\right)^{5}\\big]"
-  ],
-  "module_8_integral_calculus": [
-    "Evaluate the indefinite integral (include + C):",
-    "\\int \\left(3 x^{2} + 6 x + 1\\right) dx"
-  ],
-  "uni_linalg_matrices": [
-    "Compute the inner product \u27e8u, v\u27e9 = u\u1d40v in \u211d\u00b3:",
-    "\\mathbf{u} = \\begin{pmatrix} 1 \\\\ -2 \\\\ 2 \\end{pmatrix}, \\quad \\mathbf{v} = \\begin{pmatrix} 2 \\\\ 1 \\\\ 0 \\end{pmatrix}"
-  ],
-  "uni_multivar_calc": [
-    "Evaluate the iterated double integral:",
-    "\\int_0^{1} \\int_0^{2} 2 x y \\, dy \\, dx"
-  ],
-  "uni_ode_systems": [
-    "Compute the scalar divergence div F = \u2202P/\u2202x + \u2202Q/\u2202y:",
-    "\\mathbf{F}(x, y) = \\left\\langle 2 x^{2} + 3 y,\\; - 3 x y + 4 x \\right\\rangle"
-  ],
-  "uni_fourier_pde": [
-    "Compute the fundamental Fourier sine coefficient b\u2081 for f(x) = 2 on (0, \u03c0):",
-    "b_1 = \\frac{2}{\\pi} \\int_0^{\\pi} 2\\sin(x)\\,dx"
-  ],
-  "uni_complex_analysis": [
-    "Evaluate the positively oriented contour integral around |z| = 2:",
-    "\\oint_{|z|=2} \\frac{2}{z - 1}\\,dz"
-  ],
-  "igcse_1_number": [
-    "Share 96 in the ratio 3:5 and state the larger share:",
-    "\\text{Larger share of } 96 \\text{ in ratio } 3:5"
-  ],
-  "igcse_2_algebra": [
-    "Find an expression in terms of n for the nth term of the sequence 1, 4, 7, 10, ...:",
-    "u_1=1,\\; u_2=4,\\; u_3=7,\\; u_4=10"
-  ],
-  "igcse_3_geometry": [
-    "Calculate the exact volume (in terms of \u03c0) of a sphere of radius 3 cm:",
-    "V = \\frac{4}{3} \\pi (3)^3"
-  ],
-  "igcse_4_trig_vectors": [
-    "In triangle ABC, b = 5, c = 8, and angle A = 60\u00b0. Find the exact length of side a:",
-    "a = \\sqrt{5^2 + 8^2 - 2(5)(8)\\cos(60^\\circ)}"
-  ],
-  "igcse_5_prob_stats": [
-    "A bag has 3 red and 6 blue counters. Two are picked at random without replacement. Find P(both red):",
-    "P(\\text{RR}) = \\frac{3}{9} \\times \\frac{2}{8}"
-  ],
-  "alevel_p1_pure": [
-    "Evaluate the definite integral from x = 1 to x = 2:",
-    "\\int_{1}^{2} (3 x^{2} + 2 x)\\,dx"
-  ],
-  "alevel_p3_pure": [
-    "Find the modulus |z| of z = 3 + 4i:",
-    "|3 + 4i|"
-  ],
-  "alevel_m1_mechanics": [
-    "A 3 kg particle moving at 6 m/s coalesces with a stationary 1 kg particle. Find their common speed:",
-    "v = \\frac{3 \\times 6}{3 + 1}"
-  ],
-  "alevel_s1_stats": [
-    "For X ~ Geo(1/4), state the expected value E(X):",
-    "E(X) = \\frac{1}{1/4}"
-  ],
-  "alevel_s2_stats": [
-    "For X ~ Po(2), find the exact probability P(X = 1):",
-    "P(X = 1) = \\frac{2^{1} e^{-2}}{1!}"
-  ]
-}
+[
+  {
+    "problem_id": "m1-exp-5012",
+    "module_id": "module_1_indices_surds",
+    "module_label": "Module 1 \u2022 Indices & Surds",
+    "title": "Solve the Exponential Equation",
+    "prompt_text": "Solve for x by equating exponents:",
+    "prompt_latex": "2^{2 x - 3} = 2^{x - 5}",
+    "initial_work_latex": "2^{2 x - 3} = 2^{x - 5}",
+    "target_latex": "x = -2",
+    "topic_tag": "algebra",
+    "require_constant_of_integration": false,
+    "hint_latex": "\\text{Since } a^u = a^v \\text{ (for } a > 0, a \\neq 1\\text{)}, \\text{ set } u = v.",
+    "total_marks": 3,
+    "mark_scheme": [
+      {
+        "step_index": 1,
+        "mark_code": "M1",
+        "marks": 1,
+        "criterion": "Set up valid symbolic transformation from problem statement",
+        "working_latex": "2^{2 x - 3} = 2^{x - 5}"
+      },
+      {
+        "step_index": 2,
+        "mark_code": "A1",
+        "marks": 1,
+        "criterion": "Simplify intermediate symbolic expression accurately",
+        "working_latex": "\\text{Since } a^u = a^v \\text{ (for } a > 0, a \\neq 1\\text{)}, \\text{ set } u = v."
+      },
+      {
+        "step_index": 3,
+        "mark_code": "B1",
+        "marks": 1,
+        "criterion": "State final exact canonical answer",
+        "working_latex": "x = -2"
+      }
+    ]
+  },
+  {
+    "problem_id": "m2-lin-4657",
+    "module_id": "module_2_functions_algebra",
+    "module_label": "Module 2 \u2022 Algebraic Functions",
+    "title": "Solve the Linear Equation",
+    "prompt_text": "Isolate x and write your final answer in the form x = k:",
+    "prompt_latex": "3 x - 5 = 2 x - 8",
+    "initial_work_latex": "3 x - 5 = 2 x - 8",
+    "target_latex": "x = -3",
+    "topic_tag": "algebra",
+    "require_constant_of_integration": false,
+    "hint_latex": "\\text{Group all } x\\text{-terms on one side and constants on the other.}",
+    "total_marks": 3,
+    "mark_scheme": [
+      {
+        "step_index": 1,
+        "mark_code": "M1",
+        "marks": 1,
+        "criterion": "Set up valid symbolic transformation from problem statement",
+        "working_latex": "3 x - 5 = 2 x - 8"
+      },
+      {
+        "step_index": 2,
+        "mark_code": "A1",
+        "marks": 1,
+        "criterion": "Simplify intermediate symbolic expression accurately",
+        "working_latex": "\\text{Group all } x\\text{-terms on one side and constants on the other.}"
+      },
+      {
+        "step_index": 3,
+        "mark_code": "B1",
+        "marks": 1,
+        "criterion": "State final exact canonical answer",
+        "working_latex": "x = -3"
+      }
+    ]
+  },
+  {
+    "problem_id": "m3-line-4657",
+    "module_id": "module_3_coordinate_geometry",
+    "module_label": "Module 3 \u2022 Coordinate Geometry",
+    "title": "Equation of a Straight Line",
+    "prompt_text": "Find the equation of the line passing through A(0, 4) and B(2, -2) in slope-intercept form:",
+    "prompt_latex": "A(0,\\, 4), \\quad B(2,\\, -2)",
+    "initial_work_latex": "m = \\frac{-2 - (4)}{2 - (0)}",
+    "target_latex": "y = 4 - 3 x",
+    "topic_tag": "geometry",
+    "require_constant_of_integration": false,
+    "hint_latex": "m = \\frac{y_2 - y_1}{x_2 - x_1}, \\quad y - y_1 = m(x - x_1)",
+    "total_marks": 3,
+    "mark_scheme": [
+      {
+        "step_index": 1,
+        "mark_code": "M1",
+        "marks": 1,
+        "criterion": "Set up valid symbolic transformation from problem statement",
+        "working_latex": "m = \\frac{-2 - (4)}{2 - (0)}"
+      },
+      {
+        "step_index": 2,
+        "mark_code": "A1",
+        "marks": 1,
+        "criterion": "Simplify intermediate symbolic expression accurately",
+        "working_latex": "m = \\frac{y_2 - y_1}{x_2 - x_1}, \\quad y - y_1 = m(x - x_1)"
+      },
+      {
+        "step_index": 3,
+        "mark_code": "B1",
+        "marks": 1,
+        "criterion": "State final exact canonical answer",
+        "working_latex": "y = 4 - 3 x"
+      }
+    ]
+  },
+  {
+    "problem_id": "m4-rad-1409",
+    "module_id": "module_4_trigonometry",
+    "module_label": "Module 4 \u2022 Trigonometry",
+    "title": "Exact Special-Angle Evaluation",
+    "prompt_text": "Evaluate the exact value in simplest radical form:",
+    "prompt_latex": "\\sin\\left(\\frac{\\pi}{3}\\right) + \\cos\\left(\\frac{\\pi}{6}\\right)",
+    "initial_work_latex": "\\sin\\left(\\frac{\\pi}{3}\\right) + \\cos\\left(\\frac{\\pi}{6}\\right)",
+    "target_latex": "\\sqrt{3}",
+    "topic_tag": "trig",
+    "require_constant_of_integration": false,
+    "hint_latex": "\\sin(\\tfrac{\\pi}{6})=\\tfrac{1}{2},\\; \\sin(\\tfrac{\\pi}{4})=\\tfrac{\\sqrt{2}}{2},\\; \\sin(\\tfrac{\\pi}{3})=\\tfrac{\\sqrt{3}}{2}",
+    "total_marks": 3,
+    "mark_scheme": [
+      {
+        "step_index": 1,
+        "mark_code": "M1",
+        "marks": 1,
+        "criterion": "Set up valid symbolic transformation from problem statement",
+        "working_latex": "\\sin\\left(\\frac{\\pi}{3}\\right) + \\cos\\left(\\frac{\\pi}{6}\\right)"
+      },
+      {
+        "step_index": 2,
+        "mark_code": "A1",
+        "marks": 1,
+        "criterion": "Simplify intermediate symbolic expression accurately",
+        "working_latex": "\\sin(\\tfrac{\\pi}{6})=\\tfrac{1}{2},\\; \\sin(\\tfrac{\\pi}{4})=\\tfrac{\\sqrt{2}}{2},\\; \\sin(\\tfrac{\\pi}{3})=\\tfrac{\\sqrt{3}}{2}"
+      },
+      {
+        "step_index": 3,
+        "mark_code": "B1",
+        "marks": 1,
+        "criterion": "State final exact canonical answer",
+        "working_latex": "\\sqrt{3}"
+      }
+    ]
+  },
+  {
+    "problem_id": "m5-dot-4657",
+    "module_id": "module_5_vectors_matrices",
+    "module_label": "Module 5 \u2022 Vectors & Matrices",
+    "title": "Scalar (Dot) Product of 2D Vectors",
+    "prompt_text": "Compute the dot product u \u00b7 v:",
+    "prompt_latex": "\\mathbf{u} = \\begin{pmatrix} -4 \\\\ 6 \\end{pmatrix}, \\quad \\mathbf{v} = \\begin{pmatrix} 1 \\\\ -3 \\end{pmatrix}",
+    "initial_work_latex": "(-4)(1) + (6)(-3)",
+    "target_latex": "-22",
+    "topic_tag": "vectors",
+    "require_constant_of_integration": false,
+    "hint_latex": "\\mathbf{u}\\cdot\\mathbf{v} = u_1 v_1 + u_2 v_2",
+    "total_marks": 3,
+    "mark_scheme": [
+      {
+        "step_index": 1,
+        "mark_code": "M1",
+        "marks": 1,
+        "criterion": "Set up valid symbolic transformation from problem statement",
+        "working_latex": "(-4)(1) + (6)(-3)"
+      },
+      {
+        "step_index": 2,
+        "mark_code": "A1",
+        "marks": 1,
+        "criterion": "Simplify intermediate symbolic expression accurately",
+        "working_latex": "\\mathbf{u}\\cdot\\mathbf{v} = u_1 v_1 + u_2 v_2"
+      },
+      {
+        "step_index": 3,
+        "mark_code": "B1",
+        "marks": 1,
+        "criterion": "State final exact canonical answer",
+        "working_latex": "-22"
+      }
+    ]
+  },
+  {
+    "problem_id": "m6-cmul-3286",
+    "module_id": "module_6_complex_binomial",
+    "module_label": "Module 6 \u2022 Complex Numbers & Binomial",
+    "title": "Complex Number Multiplication",
+    "prompt_text": "Expand and simplify into standard Cartesian form a + bi (using i\u00b2 = -1):",
+    "prompt_latex": "\\left(2 i + 1\\right)\\left(1 - 2 i\\right)",
+    "initial_work_latex": "\\left(2 i + 1\\right)\\left(1 - 2 i\\right)",
+    "target_latex": "5",
+    "topic_tag": "complex",
+    "require_constant_of_integration": false,
+    "hint_latex": "(a + bi)(c + di) = (ac - bd) + (ad + bc)i",
+    "total_marks": 3,
+    "mark_scheme": [
+      {
+        "step_index": 1,
+        "mark_code": "M1",
+        "marks": 1,
+        "criterion": "Set up valid symbolic transformation from problem statement",
+        "working_latex": "\\left(2 i + 1\\right)\\left(1 - 2 i\\right)"
+      },
+      {
+        "step_index": 2,
+        "mark_code": "A1",
+        "marks": 1,
+        "criterion": "Simplify intermediate symbolic expression accurately",
+        "working_latex": "(a + bi)(c + di) = (ac - bd) + (ad + bc)i"
+      },
+      {
+        "step_index": 3,
+        "mark_code": "B1",
+        "marks": 1,
+        "criterion": "State final exact canonical answer",
+        "working_latex": "5"
+      }
+    ]
+  },
+  {
+    "problem_id": "m7-pow-5506",
+    "module_id": "module_7_differential_calculus",
+    "module_label": "Module 7 \u2022 Differential Calculus",
+    "title": "General Power & Chain Rule",
+    "prompt_text": "Differentiate using the Chain Rule:",
+    "prompt_latex": "\\frac{d}{dx}\\big[\\left(2 x - 3\\right)^{5}\\big]",
+    "initial_work_latex": "\\frac{d}{dx}\\big[\\left(2 x - 3\\right)^{5}\\big]",
+    "target_latex": "10 \\left(2 x - 3\\right)^{4}",
+    "topic_tag": "differentiation",
+    "require_constant_of_integration": false,
+    "hint_latex": "\\frac{d}{dx}[(ax + b)^n] = n(ax + b)^{n-1}\\cdot a",
+    "total_marks": 3,
+    "mark_scheme": [
+      {
+        "step_index": 1,
+        "mark_code": "M1",
+        "marks": 1,
+        "criterion": "Set up valid symbolic transformation from problem statement",
+        "working_latex": "\\frac{d}{dx}\\big[\\left(2 x - 3\\right)^{5}\\big]"
+      },
+      {
+        "step_index": 2,
+        "mark_code": "A1",
+        "marks": 1,
+        "criterion": "Simplify intermediate symbolic expression accurately",
+        "working_latex": "\\frac{d}{dx}[(ax + b)^n] = n(ax + b)^{n-1}\\cdot a"
+      },
+      {
+        "step_index": 3,
+        "mark_code": "B1",
+        "marks": 1,
+        "criterion": "State final exact canonical answer",
+        "working_latex": "10 \\left(2 x - 3\\right)^{4}"
+      }
+    ]
+  },
+  {
+    "problem_id": "m8-indef-5012",
+    "module_id": "module_8_integral_calculus",
+    "module_label": "Module 8 \u2022 Integral Calculus",
+    "title": "Indefinite Polynomial Integral",
+    "prompt_text": "Evaluate the indefinite integral (include + C):",
+    "prompt_latex": "\\int \\left(3 x^{2} + 6 x + 1\\right) dx",
+    "initial_work_latex": "\\int \\left(3 x^{2} + 6 x + 1\\right) dx",
+    "target_latex": "x^{3} + 3 x^{2} + x + C",
+    "topic_tag": "integration",
+    "require_constant_of_integration": true,
+    "hint_latex": "\\int x^n \\, dx = \\frac{x^{n+1}}{n+1} + C \\quad (n \\neq -1)",
+    "total_marks": 3,
+    "mark_scheme": [
+      {
+        "step_index": 1,
+        "mark_code": "M1",
+        "marks": 1,
+        "criterion": "Set up valid symbolic transformation from problem statement",
+        "working_latex": "\\int \\left(3 x^{2} + 6 x + 1\\right) dx"
+      },
+      {
+        "step_index": 2,
+        "mark_code": "A1",
+        "marks": 1,
+        "criterion": "Simplify intermediate symbolic expression accurately",
+        "working_latex": "\\int x^n \\, dx = \\frac{x^{n+1}}{n+1} + C \\quad (n \\neq -1)"
+      },
+      {
+        "step_index": 3,
+        "mark_code": "B1",
+        "marks": 1,
+        "criterion": "State final exact canonical answer",
+        "working_latex": "x^{3} + 3 x^{2} + x + C"
+      }
+    ]
+  },
+  {
+    "problem_id": "uni-la-orth-5012",
+    "module_id": "uni_linalg_matrices",
+    "module_label": "University Linear Algebra \u2022 Inner Products",
+    "title": "3D Euclidean Inner Product",
+    "prompt_text": "Compute the inner product \u27e8u, v\u27e9 = u\u1d40v in \u211d\u00b3:",
+    "prompt_latex": "\\mathbf{u} = \\begin{pmatrix} 1 \\\\ -2 \\\\ 2 \\end{pmatrix}, \\quad \\mathbf{v} = \\begin{pmatrix} 2 \\\\ 1 \\\\ 0 \\end{pmatrix}",
+    "initial_work_latex": "(1)(2) + (-2)(1) + (2)(0)",
+    "target_latex": "0",
+    "topic_tag": "vectors",
+    "require_constant_of_integration": false,
+    "hint_latex": "\\langle \\mathbf{u}, \\mathbf{v} \\rangle = u_1 v_1 + u_2 v_2 + u_3 v_3",
+    "total_marks": 3,
+    "mark_scheme": [
+      {
+        "step_index": 1,
+        "mark_code": "M1",
+        "marks": 1,
+        "criterion": "Set up valid symbolic transformation from problem statement",
+        "working_latex": "(1)(2) + (-2)(1) + (2)(0)"
+      },
+      {
+        "step_index": 2,
+        "mark_code": "A1",
+        "marks": 1,
+        "criterion": "Simplify intermediate symbolic expression accurately",
+        "working_latex": "\\langle \\mathbf{u}, \\mathbf{v} \\rangle = u_1 v_1 + u_2 v_2 + u_3 v_3"
+      },
+      {
+        "step_index": 3,
+        "mark_code": "B1",
+        "marks": 1,
+        "criterion": "State final exact canonical answer",
+        "working_latex": "0"
+      }
+    ]
+  },
+  {
+    "problem_id": "uni-mv-dbl-5012",
+    "module_id": "uni_multivar_calc",
+    "module_label": "University Multivariable Calculus \u2022 Multiple Integrals",
+    "title": "Iterated Double Integral over a Rectangle",
+    "prompt_text": "Evaluate the iterated double integral:",
+    "prompt_latex": "\\int_0^{1} \\int_0^{2} 2 x y \\, dy \\, dx",
+    "initial_work_latex": "\\int_0^{1} \\left[ x y^{2} \\right]_0^{2} dx",
+    "target_latex": "2",
+    "topic_tag": "integration",
+    "require_constant_of_integration": false,
+    "hint_latex": "\\text{Integrate with respect to } y \\text{ first, then integrate the result with respect to } x.",
+    "total_marks": 3,
+    "mark_scheme": [
+      {
+        "step_index": 1,
+        "mark_code": "M1",
+        "marks": 1,
+        "criterion": "Set up valid symbolic transformation from problem statement",
+        "working_latex": "\\int_0^{1} \\left[ x y^{2} \\right]_0^{2} dx"
+      },
+      {
+        "step_index": 2,
+        "mark_code": "A1",
+        "marks": 1,
+        "criterion": "Simplify intermediate symbolic expression accurately",
+        "working_latex": "\\text{Integrate with respect to } y \\text{ first, then integrate the result with respect to } x."
+      },
+      {
+        "step_index": 3,
+        "mark_code": "B1",
+        "marks": 1,
+        "criterion": "State final exact canonical answer",
+        "working_latex": "2"
+      }
+    ]
+  },
+  {
+    "problem_id": "uni-ode-div-5506",
+    "module_id": "uni_ode_systems",
+    "module_label": "University Vector Calculus \u2022 Divergence",
+    "title": "Divergence of a 2D Vector Field",
+    "prompt_text": "Compute the scalar divergence div F = \u2202P/\u2202x + \u2202Q/\u2202y:",
+    "prompt_latex": "\\mathbf{F}(x, y) = \\left\\langle 2 x^{2} + 3 y,\\; - 3 x y + 4 x \\right\\rangle",
+    "initial_work_latex": "\\frac{\\partial}{\\partial x}\\left(2 x^{2} + 3 y\\right) + \\frac{\\partial}{\\partial y}\\left(- 3 x y + 4 x\\right)",
+    "target_latex": "x",
+    "topic_tag": "differentiation",
+    "require_constant_of_integration": false,
+    "hint_latex": "\\nabla \\cdot \\langle P, Q \\rangle = \\frac{\\partial P}{\\partial x} + \\frac{\\partial Q}{\\partial y}",
+    "total_marks": 3,
+    "mark_scheme": [
+      {
+        "step_index": 1,
+        "mark_code": "M1",
+        "marks": 1,
+        "criterion": "Set up valid symbolic transformation from problem statement",
+        "working_latex": "\\frac{\\partial}{\\partial x}\\left(2 x^{2} + 3 y\\right) + \\frac{\\partial}{\\partial y}\\left(- 3 x y + 4 x\\right)"
+      },
+      {
+        "step_index": 2,
+        "mark_code": "A1",
+        "marks": 1,
+        "criterion": "Simplify intermediate symbolic expression accurately",
+        "working_latex": "\\nabla \\cdot \\langle P, Q \\rangle = \\frac{\\partial P}{\\partial x} + \\frac{\\partial Q}{\\partial y}"
+      },
+      {
+        "step_index": 3,
+        "mark_code": "B1",
+        "marks": 1,
+        "criterion": "State final exact canonical answer",
+        "working_latex": "x"
+      }
+    ]
+  },
+  {
+    "problem_id": "uni-fourier-b1-1409",
+    "module_id": "uni_fourier_pde",
+    "module_label": "University Fourier Series \u2022 Harmonic Coefficients",
+    "title": "Fundamental Fourier Sine Coefficient b\u2081",
+    "prompt_text": "Compute the fundamental Fourier sine coefficient b\u2081 for f(x) = 2 on (0, \u03c0):",
+    "prompt_latex": "b_1 = \\frac{2}{\\pi} \\int_0^{\\pi} 2\\sin(x)\\,dx",
+    "initial_work_latex": "\\frac{2}{\\pi} \\left[ -2\\cos(x) \\right]_0^{\\pi}",
+    "target_latex": "\\frac{8}{\\pi}",
+    "topic_tag": "integration",
+    "require_constant_of_integration": false,
+    "hint_latex": "b_n = \\frac{2}{L}\\int_0^L f(x)\\sin(n\\pi x/L)\\,dx",
+    "total_marks": 3,
+    "mark_scheme": [
+      {
+        "step_index": 1,
+        "mark_code": "M1",
+        "marks": 1,
+        "criterion": "Set up valid symbolic transformation from problem statement",
+        "working_latex": "\\frac{2}{\\pi} \\left[ -2\\cos(x) \\right]_0^{\\pi}"
+      },
+      {
+        "step_index": 2,
+        "mark_code": "A1",
+        "marks": 1,
+        "criterion": "Simplify intermediate symbolic expression accurately",
+        "working_latex": "b_n = \\frac{2}{L}\\int_0^L f(x)\\sin(n\\pi x/L)\\,dx"
+      },
+      {
+        "step_index": 3,
+        "mark_code": "B1",
+        "marks": 1,
+        "criterion": "State final exact canonical answer",
+        "working_latex": "\\frac{8}{\\pi}"
+      }
+    ]
+  },
+  {
+    "problem_id": "uni-complex-res-5506",
+    "module_id": "uni_complex_analysis",
+    "module_label": "University Complex Analysis \u2022 Residue Theorem",
+    "title": "Cauchy Residue Contour Integral",
+    "prompt_text": "Evaluate the positively oriented contour integral around |z| = 2:",
+    "prompt_latex": "\\oint_{|z|=2} \\frac{2}{z - 1}\\,dz",
+    "initial_work_latex": "2\\pi i \\cdot \\operatorname{Res}_{z=1}\\!\\left(\\frac{2}{z - 1}\\right)",
+    "target_latex": "4 i \\pi",
+    "topic_tag": "integration",
+    "require_constant_of_integration": false,
+    "hint_latex": "\\oint_C g(z)\\,dz = 2\\pi i \\sum \\operatorname{Res}(g, z_k)",
+    "total_marks": 3,
+    "mark_scheme": [
+      {
+        "step_index": 1,
+        "mark_code": "M1",
+        "marks": 1,
+        "criterion": "Set up valid symbolic transformation from problem statement",
+        "working_latex": "2\\pi i \\cdot \\operatorname{Res}_{z=1}\\!\\left(\\frac{2}{z - 1}\\right)"
+      },
+      {
+        "step_index": 2,
+        "mark_code": "A1",
+        "marks": 1,
+        "criterion": "Simplify intermediate symbolic expression accurately",
+        "working_latex": "\\oint_C g(z)\\,dz = 2\\pi i \\sum \\operatorname{Res}(g, z_k)"
+      },
+      {
+        "step_index": 3,
+        "mark_code": "B1",
+        "marks": 1,
+        "criterion": "State final exact canonical answer",
+        "working_latex": "4 i \\pi"
+      }
+    ]
+  },
+  {
+    "problem_id": "igcse1-rat-5506",
+    "module_id": "igcse_1_number",
+    "module_label": "IGCSE (0580) \u2022 Number & Proportion",
+    "title": "Proportional Division",
+    "prompt_text": "Share 96 in the ratio 3:5 and state the larger share:",
+    "prompt_latex": "\\text{Larger share of } 96 \\text{ in ratio } 3:5",
+    "initial_work_latex": "\\frac{5}{3+5} \\times 96",
+    "target_latex": "60",
+    "topic_tag": "algebra",
+    "require_constant_of_integration": false,
+    "hint_latex": "\\text{Divide } 96 \\text{ by } 8 \\text{ parts, then multiply by } 5.",
+    "total_marks": 3,
+    "mark_scheme": [
+      {
+        "step_index": 1,
+        "mark_code": "M1",
+        "marks": 1,
+        "criterion": "Set up valid symbolic transformation from problem statement",
+        "working_latex": "\\frac{5}{3+5} \\times 96"
+      },
+      {
+        "step_index": 2,
+        "mark_code": "A1",
+        "marks": 1,
+        "criterion": "Simplify intermediate symbolic expression accurately",
+        "working_latex": "\\text{Divide } 96 \\text{ by } 8 \\text{ parts, then multiply by } 5."
+      },
+      {
+        "step_index": 3,
+        "mark_code": "B1",
+        "marks": 1,
+        "criterion": "State final exact canonical answer",
+        "working_latex": "60"
+      }
+    ]
+  },
+  {
+    "problem_id": "igcse2-seq-5506",
+    "module_id": "igcse_2_algebra",
+    "module_label": "IGCSE (0580) \u2022 Algebra & Graphs",
+    "title": "Linear Sequence nth Term",
+    "prompt_text": "Find an expression in terms of n for the nth term of the sequence 1, 4, 7, 10, ...:",
+    "prompt_latex": "u_1=1,\\; u_2=4,\\; u_3=7,\\; u_4=10",
+    "initial_work_latex": "u_n = u_1 + (n-1)d",
+    "target_latex": "3 n - 2",
+    "topic_tag": "algebra",
+    "require_constant_of_integration": false,
+    "hint_latex": "\\text{Common difference } d = 3; \\text{ evaluate } 3n + (1 - 3).",
+    "total_marks": 3,
+    "mark_scheme": [
+      {
+        "step_index": 1,
+        "mark_code": "M1",
+        "marks": 1,
+        "criterion": "Set up valid symbolic transformation from problem statement",
+        "working_latex": "u_n = u_1 + (n-1)d"
+      },
+      {
+        "step_index": 2,
+        "mark_code": "A1",
+        "marks": 1,
+        "criterion": "Simplify intermediate symbolic expression accurately",
+        "working_latex": "\\text{Common difference } d = 3; \\text{ evaluate } 3n + (1 - 3)."
+      },
+      {
+        "step_index": 3,
+        "mark_code": "B1",
+        "marks": 1,
+        "criterion": "State final exact canonical answer",
+        "working_latex": "3 n - 2"
+      }
+    ]
+  },
+  {
+    "problem_id": "igcse3-sph-1409",
+    "module_id": "igcse_3_geometry",
+    "module_label": "IGCSE (0580) \u2022 Coordinate Geometry & Mensuration",
+    "title": "Exact Volume of a Sphere",
+    "prompt_text": "Calculate the exact volume (in terms of \u03c0) of a sphere of radius 3 cm:",
+    "prompt_latex": "V = \\frac{4}{3} \\pi (3)^3",
+    "initial_work_latex": "\\frac{4}{3} \\pi \\cdot 27",
+    "target_latex": "36 \\pi",
+    "topic_tag": "geometry",
+    "require_constant_of_integration": false,
+    "hint_latex": "\\text{Compute } \\frac{4}{3} \\times 27\\pi.",
+    "total_marks": 3,
+    "mark_scheme": [
+      {
+        "step_index": 1,
+        "mark_code": "M1",
+        "marks": 1,
+        "criterion": "Set up valid symbolic transformation from problem statement",
+        "working_latex": "\\frac{4}{3} \\pi \\cdot 27"
+      },
+      {
+        "step_index": 2,
+        "mark_code": "A1",
+        "marks": 1,
+        "criterion": "Simplify intermediate symbolic expression accurately",
+        "working_latex": "\\text{Compute } \\frac{4}{3} \\times 27\\pi."
+      },
+      {
+        "step_index": 3,
+        "mark_code": "B1",
+        "marks": 1,
+        "criterion": "State final exact canonical answer",
+        "working_latex": "36 \\pi"
+      }
+    ]
+  },
+  {
+    "problem_id": "igcse4-cos-5506",
+    "module_id": "igcse_4_trig_vectors",
+    "module_label": "IGCSE (0580) \u2022 Trigonometry & 2D Vectors",
+    "title": "Exact Side Length via Cosine Rule",
+    "prompt_text": "In triangle ABC, b = 5, c = 8, and angle A = 60\u00b0. Find the exact length of side a:",
+    "prompt_latex": "a = \\sqrt{5^2 + 8^2 - 2(5)(8)\\cos(60^\\circ)}",
+    "initial_work_latex": "\\sqrt{25 + 64 - 40}",
+    "target_latex": "7",
+    "topic_tag": "trigonometry",
+    "require_constant_of_integration": false,
+    "hint_latex": "\\text{Use } \\cos(60^\\circ) = \\frac{1}{2}.",
+    "total_marks": 3,
+    "mark_scheme": [
+      {
+        "step_index": 1,
+        "mark_code": "M1",
+        "marks": 1,
+        "criterion": "Set up valid symbolic transformation from problem statement",
+        "working_latex": "\\sqrt{25 + 64 - 40}"
+      },
+      {
+        "step_index": 2,
+        "mark_code": "A1",
+        "marks": 1,
+        "criterion": "Simplify intermediate symbolic expression accurately",
+        "working_latex": "\\text{Use } \\cos(60^\\circ) = \\frac{1}{2}."
+      },
+      {
+        "step_index": 3,
+        "mark_code": "B1",
+        "marks": 1,
+        "criterion": "State final exact canonical answer",
+        "working_latex": "7"
+      }
+    ]
+  },
+  {
+    "problem_id": "igcse5-prb-5506",
+    "module_id": "igcse_5_prob_stats",
+    "module_label": "IGCSE (0580) \u2022 Probability & Statistics",
+    "title": "Selection Without Replacement",
+    "prompt_text": "A bag has 3 red and 6 blue counters. Two are picked at random without replacement. Find P(both red):",
+    "prompt_latex": "P(\\text{RR}) = \\frac{3}{9} \\times \\frac{2}{8}",
+    "initial_work_latex": "\\frac{3}{9} \\times \\frac{2}{8}",
+    "target_latex": "\\frac{1}{12}",
+    "topic_tag": "statistics",
+    "require_constant_of_integration": false,
+    "hint_latex": "\\text{After picking one red counter, both red count and total decrease by 1.}",
+    "total_marks": 3,
+    "mark_scheme": [
+      {
+        "step_index": 1,
+        "mark_code": "M1",
+        "marks": 1,
+        "criterion": "Set up valid symbolic transformation from problem statement",
+        "working_latex": "\\frac{3}{9} \\times \\frac{2}{8}"
+      },
+      {
+        "step_index": 2,
+        "mark_code": "A1",
+        "marks": 1,
+        "criterion": "Simplify intermediate symbolic expression accurately",
+        "working_latex": "\\text{After picking one red counter, both red count and total decrease by 1.}"
+      },
+      {
+        "step_index": 3,
+        "mark_code": "B1",
+        "marks": 1,
+        "criterion": "State final exact canonical answer",
+        "working_latex": "\\frac{1}{12}"
+      }
+    ]
+  },
+  {
+    "problem_id": "alp1-int-5506",
+    "module_id": "alevel_p1_pure",
+    "module_label": "A Level (9709) \u2022 Pure Mathematics 1",
+    "title": "Definite Integral Evaluation (9709/P1)",
+    "prompt_text": "Evaluate the definite integral from x = 1 to x = 2:",
+    "prompt_latex": "\\int_{1}^{2} (3 x^{2} + 2 x)\\,dx",
+    "initial_work_latex": "\\left[x^3 + x^2\\right]_{1}^{2}",
+    "target_latex": "10",
+    "topic_tag": "calculus",
+    "require_constant_of_integration": false,
+    "hint_latex": "\\text{Evaluate } F(2) - F(1) \\text{ where } F(x) = x^3 + x^2.",
+    "total_marks": 5,
+    "mark_scheme": [
+      {
+        "step_index": 1,
+        "mark_code": "M2",
+        "marks": 2,
+        "criterion": "Apply Pure Mathematics 1 technique (completed square, derivative, or antiderivative)",
+        "working_latex": "\\left[x^3 + x^2\\right]_{1}^{2}"
+      },
+      {
+        "step_index": 2,
+        "mark_code": "A2",
+        "marks": 2,
+        "criterion": "Substitute boundary limits or equate coefficients accurately",
+        "working_latex": "\\text{Evaluate } F(2) - F(1) \\text{ where } F(x) = x^3 + x^2."
+      },
+      {
+        "step_index": 3,
+        "mark_code": "B1",
+        "marks": 1,
+        "criterion": "Obtain exact simplified Pure 1 answer",
+        "working_latex": "10"
+      }
+    ]
+  },
+  {
+    "problem_id": "alp3-cpx-1409",
+    "module_id": "alevel_p3_pure",
+    "module_label": "A Level (9709) \u2022 Pure Mathematics 3",
+    "title": "Modulus of a Complex Number (9709/P3)",
+    "prompt_text": "Find the modulus |z| of z = 3 + 4i:",
+    "prompt_latex": "|3 + 4i|",
+    "initial_work_latex": "\\sqrt{(3)^2 + (4)^2}",
+    "target_latex": "5",
+    "topic_tag": "complex",
+    "require_constant_of_integration": false,
+    "hint_latex": "\\text{Compute } \\sqrt{9 + 16}.",
+    "total_marks": 5,
+    "mark_scheme": [
+      {
+        "step_index": 1,
+        "mark_code": "M2",
+        "marks": 2,
+        "criterion": "Set up Pure Mathematics 3 cover-up decomposition, integration by parts, or Argand modulus",
+        "working_latex": "\\sqrt{(3)^2 + (4)^2}"
+      },
+      {
+        "step_index": 2,
+        "mark_code": "A2",
+        "marks": 2,
+        "criterion": "Evaluate algebraic constants, boundary terms, or real/imaginary components",
+        "working_latex": "\\text{Compute } \\sqrt{9 + 16}."
+      },
+      {
+        "step_index": 3,
+        "mark_code": "B1",
+        "marks": 1,
+        "criterion": "State exact simplified Pure 3 result",
+        "working_latex": "5"
+      }
+    ]
+  },
+  {
+    "problem_id": "alm1-mom-5506",
+    "module_id": "alevel_m1_mechanics",
+    "module_label": "A Level (9709) \u2022 Mechanics (Paper 4)",
+    "title": "Coalescing Conservation of Momentum (9709/M1)",
+    "prompt_text": "A 3 kg particle moving at 6 m/s coalesces with a stationary 1 kg particle. Find their common speed:",
+    "prompt_latex": "v = \\frac{3 \\times 6}{3 + 1}",
+    "initial_work_latex": "\\frac{18}{4}",
+    "target_latex": "\\frac{9}{2}",
+    "topic_tag": "algebra",
+    "require_constant_of_integration": false,
+    "hint_latex": "\\text{Equate initial momentum } m_1 u_1 \\text{ to combined momentum } (m_1 + m_2)v.",
+    "total_marks": 5,
+    "mark_scheme": [
+      {
+        "step_index": 1,
+        "mark_code": "M2",
+        "marks": 2,
+        "criterion": "Resolve forces, apply SUVAT kinematics, or conserve linear momentum",
+        "working_latex": "\\frac{18}{4}"
+      },
+      {
+        "step_index": 2,
+        "mark_code": "A2",
+        "marks": 2,
+        "criterion": "Solve resulting dynamical equation with consistent SI sign convention",
+        "working_latex": "\\text{Equate initial momentum } m_1 u_1 \\text{ to combined momentum } (m_1 + m_2)v."
+      },
+      {
+        "step_index": 3,
+        "mark_code": "B1",
+        "marks": 1,
+        "criterion": "State exact magnitude/velocity in SI units",
+        "working_latex": "\\frac{9}{2}"
+      }
+    ]
+  },
+  {
+    "problem_id": "als1-geo-1409",
+    "module_id": "alevel_s1_stats",
+    "module_label": "A Level (9709) \u2022 Statistics 1 (Paper 5)",
+    "title": "Expected Trials of Geometric Distribution (9709/S1)",
+    "prompt_text": "For X ~ Geo(1/4), state the expected value E(X):",
+    "prompt_latex": "E(X) = \\frac{1}{1/4}",
+    "initial_work_latex": "\\frac{1}{1/4}",
+    "target_latex": "4",
+    "topic_tag": "statistics",
+    "require_constant_of_integration": false,
+    "hint_latex": "\\text{For } X \\sim \\text{Geo}(p), \\text{ } E(X) = \\frac{1}{p}.",
+    "total_marks": 4,
+    "mark_scheme": [
+      {
+        "step_index": 1,
+        "mark_code": "M2",
+        "marks": 2,
+        "criterion": "Identify discrete/binomial/normal distribution parameters and probability model",
+        "working_latex": "\\frac{1}{1/4}"
+      },
+      {
+        "step_index": 2,
+        "mark_code": "A1",
+        "marks": 1,
+        "criterion": "Apply exact combinatorial, expectation, or variance identity",
+        "working_latex": "\\text{For } X \\sim \\text{Geo}(p), \\text{ } E(X) = \\frac{1}{p}."
+      },
+      {
+        "step_index": 3,
+        "mark_code": "B1",
+        "marks": 1,
+        "criterion": "State exact simplified Statistics 1 result",
+        "working_latex": "4"
+      }
+    ]
+  },
+  {
+    "problem_id": "als2-poi-5506",
+    "module_id": "alevel_s2_stats",
+    "module_label": "A Level (9709) \u2022 Statistics 2 (Paper 6)",
+    "title": "Exact Poisson Probability (9709/S2)",
+    "prompt_text": "For X ~ Po(2), find the exact probability P(X = 1):",
+    "prompt_latex": "P(X = 1) = \\frac{2^{1} e^{-2}}{1!}",
+    "initial_work_latex": "\\frac{2 e^{-2}}{1}",
+    "target_latex": "\\frac{2}{e^{2}}",
+    "topic_tag": "statistics",
+    "require_constant_of_integration": false,
+    "hint_latex": "\\text{Apply } P(X=k) = \\frac{\\lambda^k e^{-\\lambda}}{k!}.",
+    "total_marks": 5,
+    "mark_scheme": [
+      {
+        "step_index": 1,
+        "mark_code": "M2",
+        "marks": 2,
+        "criterion": "Formulate linear combination variance identity, PDF normalization integral, or Poisson PMF",
+        "working_latex": "\\frac{2 e^{-2}}{1}"
+      },
+      {
+        "step_index": 2,
+        "mark_code": "A2",
+        "marks": 2,
+        "criterion": "Evaluate exact integral limits or factorial/exponential terms",
+        "working_latex": "\\text{Apply } P(X=k) = \\frac{\\lambda^k e^{-\\lambda}}{k!}."
+      },
+      {
+        "step_index": 3,
+        "mark_code": "B1",
+        "marks": 1,
+        "criterion": "State exact simplified Statistics 2 answer",
+        "working_latex": "\\frac{2}{e^{2}}"
+      }
+    ]
+  }
+]

@@ -1,3 +1,4 @@
+import { MarkSchemeDrawer } from "./MarkSchemeDrawer";
 import { useEffect, useState } from "react";
 import {
   CheckCircle2,
@@ -311,6 +312,7 @@ export function StepScratchpad({ initialModule }: StepScratchpadProps) {
             </div>
           </div>
         )}
+        <MarkSchemeDrawer steps={activeProblem.markScheme} totalMarks={activeProblem.totalMarks} />
       </div>
     </section>
   );

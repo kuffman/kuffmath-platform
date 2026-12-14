@@ -46,6 +46,16 @@ export interface VerifyStepResponse {
   counterexample_latex?: string | null;
 }
 
+export type MarkSchemeCode = "M1" | "M2" | "A1" | "A2" | "B1" | "B2";
+
+export interface MarkSchemeStep {
+  step_index: number;
+  mark_code: MarkSchemeCode;
+  marks: number;
+  criterion: string;
+  working_latex: string;
+}
+
 export interface PracticeProblem {
   id: string;
   moduleId: PreUniModuleId;
@@ -58,6 +68,8 @@ export interface PracticeProblem {
   topicTag: string;
   requireConstantOfIntegration?: boolean;
   hintLatex: string;
+  totalMarks?: number;
+  markScheme?: MarkSchemeStep[];
 }
 
 export interface DerivationLine {

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { GraduationCap, ArrowUpRight, RotateCcw, CheckCircle2 } from "lucide-react";
+import { GraduationCap, ArrowUpRight, RotateCcw, CheckCircle2, Printer } from "lucide-react";
 import {
   computeUniversityReadiness,
   loadBktState,
@@ -26,10 +26,16 @@ export function MasteryDashboard({ onPracticeModule }: MasteryDashboardProps) {
       <div className="workspace-card">
         <div className="card-header">
           <span className="module-badge">Bayesian Knowledge Tracing • Mastery Telemetry</span>
-          <button type="button" className="hint-toggle-btn" onClick={handleReset}>
-            <RotateCcw size={14} />
-            Reset Mastery Data
-          </button>
+          <div className="kmt-no-print" style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+            <button type="button" className="hint-toggle-btn" onClick={() => window.print()}>
+              <Printer size={14} />
+              Export Readiness PDF
+            </button>
+            <button type="button" className="hint-toggle-btn" onClick={handleReset}>
+              <RotateCcw size={14} />
+              Reset Mastery Data
+            </button>
+          </div>
         </div>
 
         <h2 className="problem-title">University STEM Readiness &amp; Module Mastery</h2>

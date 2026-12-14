@@ -1,3 +1,4 @@
+import { MarkSchemeDrawer } from "./MarkSchemeDrawer";
 import { useCallback, useEffect, useState } from "react";
 import {
   Clock,
@@ -7,6 +8,7 @@ import {
   AlertTriangle,
   FileCheck2,
   RotateCcw,
+  Printer,
 } from "lucide-react";
 import { MathDisplay } from "@/engine/math/MathDisplay";
 import { MathInput } from "@/engine/math/MathInput";
@@ -298,6 +300,14 @@ export function ExamSimulator() {
 
             <button
               type="button"
+              className="hint-toggle-btn kmt-no-print"
+              onClick={() => window.print()}
+            >
+              <Printer size={15} />
+              Print Paper (PDF)
+            </button>
+            <button
+              type="button"
               className="verify-btn"
               disabled={phase === "grading"}
               onClick={handleSubmitExam}
@@ -408,6 +418,7 @@ export function ExamSimulator() {
                 {!passed && (
                   <p className="marking-feedback">{item.verification.message}</p>
                 )}
+                <MarkSchemeDrawer steps={item.problem.markScheme} totalMarks={item.problem.totalMarks} defaultOpen={true} />
               </div>
             );
           })}
