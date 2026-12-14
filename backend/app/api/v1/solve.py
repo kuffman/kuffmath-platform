@@ -312,6 +312,93 @@ def _trig_identity_teaching(expr,x,allowed):
     return records
 
 
+def _complex_number_teaching(original, substitutions, result):
+    """Exact finite rational Cartesian results only, after original-domain checks.
+
+    No parser extensions, new operations, or relaxed domain acceptance. The
+    diagram is approximate; all derivation identities use exact arithmetic.
+    """
+    # In explicit Complex mode, real constants are valid complex points too.
+    # Exact rational Cartesian coordinates and equivalence checks still apply.
+    if not _small_expr(original) or original.free_symbols - {sp.Symbol('i'),sp.Symbol('pi'),sp.Symbol('e')}:
+        return [],None
+    if result.free_symbols or result.has(sp.Float,sp.nan,sp.zoo,sp.oo,-sp.oo):
+        return [],None
+    try:
+        def parts(value):
+            if value.free_symbols: return None
+            a,b=map(sp.simplify,value.as_real_imag())
+            if not all(t.is_Rational and abs(t.p)<=10**8 and t.q<=10**8 for t in (a,b)):
+                return None
+            return a,b
+        def show(value):return _latex(sp.expand(value))
+        def par(value):return r"\left("+show(value)+r"\right)"
+        coords=parts(result)
+        if coords is None:return [],None
+        a,b=coords;z=a+sp.I*b
+        if not _same_expression(result,z) or not _same_expression(original.xreplace(substitutions),z):return [],None
+        records=[]
+        def add(label,note,tex): records.append((label,note,tex))
+        # Use the unreduced tree: a simplified result must not erase how division worked.
+        reciprocal=[t for t in sp.Mul.make_args(original) if t.is_Pow and t.exp==-1]
+        if len(reciprocal)==1:
+            rec=reciprocal[0]
+            numerator=sp.Mul(*(t for t in sp.Mul.make_args(original) if t is not rec)).xreplace(substitutions)
+            denominator=rec.base.xreplace(substitutions)
+            n,d=parts(numerator),parts(denominator)
+            if n is not None and d is not None:
+                c,e=d;den=c*c+e*e;conj=c-sp.I*e
+                if den!=0 and _same_expression(denominator*conj,den) and _same_expression(numerator*conj/den,z):
+                    add('Conjugate of the denominator','Change the sign of the imaginary part; the product with its conjugate is real and positive.',rf"\overline{{{par(denominator)}}}={show(conj)},\quad {par(denominator)}{par(conj)}={show(den)}")
+                    add('Rationalize the denominator','Multiply numerator and denominator by the same nonzero conjugate.',rf"\frac{{{show(numerator)}}}{{{show(denominator)}}}=\frac{{{par(numerator)}{par(conj)}}}{{{par(denominator)}{par(conj)}}}=\frac{{{show(sp.expand(numerator*conj))}}}{{{show(den)}}}={show(z)}")
+        if not records and original.is_Add:
+            values=[t.xreplace(substitutions) for t in original.args]
+            pp=[parts(v) for v in values]
+            if all(p is not None for p in pp):
+                re_sum='+'.join(par(p[0]) for p in pp); im_sum='+'.join(par(p[1]) for p in pp)
+                if sum(p[0] for p in pp)==a and sum(p[1] for p in pp)==b:
+                    add('Collect real and imaginary parts','Add or subtract real parts separately from imaginary parts.',rf"{re_sum}+\left({im_sum}\right)i={show(z)}")
+        if not records and original.is_Mul and len(original.args)==2:
+            p,q=[parts(t.xreplace(substitutions)) for t in original.args]
+            if p is not None and q is not None:
+                c,d=p;e,f=q
+                if c*e-d*f==a and c*f+d*e==b:
+                    add('Multiply complex numbers','Expand the brackets and use i² = −1.',rf"(ac-bd)+(ad+bc)i\quad\text{{for }}(a+bi)(c+di),\quad {par(c*e)}-{par(d*f)}+\left({par(c*f)}+{par(d*e)}\right)i={show(z)}")
+        add('Cartesian form','Use i² = −1 and collect the real and imaginary components.',rf"z={show(z)},\quad \operatorname{{Re}}z={show(a)},\quad \operatorname{{Im}}z={show(b)}")
+        conj=a-sp.I*b;r=sp.sqrt(a*a+b*b)
+        add('Complex conjugate','Reflect the point across the real axis; the imaginary component changes sign.',rf"\overline z={show(conj)},\quad z\overline z={show(a*a+b*b)}")
+        add('Modulus','The modulus is the nonnegative distance from the origin in the Argand plane.',rf"|z|=\sqrt{{({show(a)})^2+({show(b)})^2}}={show(r)}")
+        if r==0:
+            add('Argument of zero','Zero is at the origin; its argument is undefined. No unique polar angle exists.',r"\arg(0)\text{ is undefined}")
+        else:
+            theta=sp.atan2(b,a)
+            if theta.is_real is not True or not _same_expression(r*sp.cos(theta),a) or not _same_expression(r*sp.sin(theta),b):return [],None
+            location=('quadrant I' if a>0 and b>0 else 'quadrant II' if a<0 and b>0 else 'quadrant III' if a<0 and b<0 else 'quadrant IV' if a>0 and b<0 else 'positive real axis' if a>0 else 'negative real axis' if a<0 else 'positive imaginary axis' if b>0 else 'negative imaginary axis')
+            formula=sp.latex(theta,inv_trig_style='power',ln_notation=True)
+            add('Principal argument',f'Location: {location}. Use both signs to choose the quadrant; principal arguments are in (−π, π], in radians.',rf"\theta=\arg z=\operatorname{{atan2}}({show(b)},{show(a)})={formula}\approx {float(theta):.6g}\ \mathrm{{rad}}")
+            add('Polar and exponential forms','The same point is represented by modulus and principal argument. Other arguments differ by integer multiples of 2π.',rf"z=r(\cos\theta+i\sin\theta)=re^{{i\theta}},\quad r={show(r)},\quad\theta={formula}")
+            add('Verify the polar components','Recover the Cartesian coordinates from the polar form exactly.',rf"r\cos\theta={show(a)},\quad r\sin\theta={show(b)}")
+        return records,(float(a),float(b))
+    except (Unsupported,Undefined,NotImplementedError,ValueError,TypeError,ArithmeticError):return [],None
+
+
+def _complex_quadratic_teaching(residual,x,roots):
+    """Conjugacy only for a real rational quadratic and two verified nonreal roots."""
+    if not _small_expr(residual) or not isinstance(roots,sp.FiniteSet) or len(roots)!=2 or not residual.is_polynomial(x):return []
+    try:
+        p=sp.Poly(residual,x)
+        if p.degree()!=2 or not all(c.is_Rational for c in p.all_coeffs()):return []
+        a,b,c=p.all_coeffs();delta=b*b-4*a*c
+        if delta>=0:return []
+        z1,z2=sorted(roots,key=sp.default_sort_key)
+        if not _same_expression(sp.conjugate(z1),z2) or not all(_same_expression(residual.subs(x,z),sp.S.Zero) for z in roots):return []
+        if not _same_expression(z1+z2,-b/a) or not _same_expression(z1*z2,c/a):return []
+        return [('Complex square root','For a negative real discriminant, introduce i with i² = −1.',rf"\sqrt{{{_latex(delta)}}}=i\sqrt{{{_latex(-delta)}}}"),
+                ('Conjugate roots','A real-coefficient quadratic with two nonreal roots has a conjugate pair.',rf"{_latex(x)}={_latex(z1)}\quad\text{{or}}\quad {_latex(x)}={_latex(z2)},\quad\overline{{{_latex(z1)}}}={_latex(z2)}"),
+                ('Check sum and product','Vieta’s relations provide an additional exact check.',rf"z_1+z_2={_latex(-b/a)},\quad z_1z_2={_latex(c/a)}")]
+    except (Unsupported,Undefined,NotImplementedError,ValueError,TypeError,ArithmeticError,sp.PolynomialError):return []
+
+
 def _quadratic_teaching(expr,x,universe):
     """Explain exact rational-coefficient quadratics; avoid guessed factors."""
     if not _small_expr(expr) or not expr.is_polynomial(x) or x.name in ("a","b","c","m","n"): return []
@@ -632,6 +719,7 @@ class CustomSolveResponse(BaseModel):
     numeric_approximations: list[str] = Field(default_factory=list)
     steps: list[DerivationStepItem] = Field(default_factory=list)
     message: str
+    complex_point: tuple[float, float] | None = None
 
 
 def _collect_integral_steps(rule, steps: list[DerivationStepItem], sym: sp.Symbol) -> None:
@@ -731,11 +819,11 @@ def _solve_custom_expression(payload: CustomSolveRequest) -> CustomSolveResponse
     var_sym = sp.Symbol(payload.variable, **{payload.domain: True})
     steps: list[DerivationStepItem] = []
     parsed_ltx = None
-    def response(status, message, result=None, exact=None, approx=None):
+    def response(status, message, result=None, exact=None, approx=None, complex_point=None):
         return CustomSolveResponse(status=status, operation=payload.operation,
             input_latex=payload.expression_latex, parsed_latex=parsed_ltx,
             result_latex=result, exact_solutions_latex=exact or [],
-            numeric_approximations=approx or [], steps=steps, message=message)
+            numeric_approximations=approx or [], steps=steps, message=message, complex_point=complex_point)
     def step(label, explanation, latex):
         steps.append(DerivationStepItem(step_number=len(steps)+1, rule_label=label,
             explanation=explanation, expression_latex=latex))
@@ -841,6 +929,8 @@ def _solve_custom_expression(payload: CustomSolveRequest) -> CustomSolveResponse
                         in_domain=all(sp.simplify(sp.cos(a.args[0].subs(var_sym,root))).is_zero is False for a in residual.atoms(sp.tan))
                     if not in_domain or sp.simplify(residual.subs(var_sym,root)).is_zero is not True:
                         return fail("A candidate root could not be verified against the original equation.")
+                if universe==sp.S.Complexes:
+                    for record in _complex_quadratic_teaching(residual,var_sym,roots):step(*record)
                 exact = [rf"{payload.variable} = {_latex(root)}" for root in ordered]
                 approx = []
                 for root in ordered:
@@ -1039,10 +1129,14 @@ def _solve_custom_expression(payload: CustomSolveRequest) -> CustomSolveResponse
         if payload.operation=="factor":
             identity=_difference_of_squares(expr,var_sym)
             if identity: step(*identity)
+        complex_point=None
+        if universe==sp.S.Complexes and payload.operation in ("simplify","expand"):
+            records,complex_point=_complex_number_teaching(original,substitutions,result)
+            for record in records:step(*record)
         step("Algebraic transformation", "Equivalent only on the original allowed domain.",rf"{_latex(expr)}={_latex(result)}")
         if allowed != universe:
             step("Original domain", "Excluded values remain excluded even after cancellation.",rf"{payload.variable}\in {_latex(allowed)}")
-        return response("solved", "Completed transformation."+restriction(allowed),_latex(result))
+        return response("solved", "Completed transformation."+restriction(allowed),_latex(result),complex_point=complex_point)
     except MathParseError:
         return response("syntax_error","Check mathematical syntax and any bounds or approach point.")
     except Undefined:

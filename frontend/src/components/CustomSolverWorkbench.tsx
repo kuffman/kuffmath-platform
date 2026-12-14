@@ -68,6 +68,63 @@ const PRESET_EXAMPLES: Array<{
   },
 ];
 
+function ComplexArgand({ point }: { point: readonly [number, number] }) {
+  const [showConjugate, setShowConjugate] = useState(true);
+  const [a, b] = point;
+  // One common scale on both axes. The coordinates are approximate; the
+  // exact symbolic components, modulus and argument remain in the derivation.
+  const max = Math.max(1, Math.abs(a), Math.abs(b));
+  const extent = max * 1.25;
+  const center = 140;
+  const scale = 105 / extent;
+  const px = center + a * scale;
+  const py = center - b * scale;
+  const cy = center + b * scale;
+  const fmt = (n: number) => Number(n.toPrecision(6)).toString();
+  return (
+    <section className="rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-700 space-y-2" aria-label="Argand diagram">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-bold text-slate-800">Argand diagram</h3>
+        <label className="inline-flex items-center gap-2">
+          <input type="checkbox" checked={showConjugate} onChange={(event) => setShowConjugate(event.target.checked)} />
+          Show conjugate
+        </label>
+      </div>
+      <svg viewBox="0 0 280 280" className="w-full max-w-[340px] mx-auto" role="img" aria-label={`Complex point real ${fmt(a)}, imaginary ${fmt(b)}; equal axis scales`}>
+        {[-1, -0.5, 0.5, 1].map((v) => (
+          <g key={v} stroke="#e2e8f0" strokeWidth="1">
+            <line x1={center + v * 105} y1="25" x2={center + v * 105} y2="255" />
+            <line x1="25" y1={center - v * 105} x2="255" y2={center - v * 105} />
+          </g>
+        ))}
+        <line x1="15" y1={center} x2="265" y2={center} stroke="#64748b" strokeWidth="1.5" />
+        <line x1={center} y1="15" x2={center} y2="265" stroke="#64748b" strokeWidth="1.5" />
+        <g fill="#475569" fontSize="10">
+          <text x="265" y="133" textAnchor="end">Re</text>
+          <text x="147" y="17">Im</text>
+          <text x="132" y="153" textAnchor="end">0</text>
+          <text x="245" y="153" textAnchor="middle">{fmt(extent)}</text>
+          <text x="35" y="153" textAnchor="middle">{fmt(-extent)}</text>
+          <text x="134" y="38" textAnchor="end">{fmt(extent)}</text>
+          <text x="134" y="248" textAnchor="end">{fmt(-extent)}</text>
+        </g>
+        {showConjugate && b !== 0 && (
+          <g stroke="#2563eb" strokeWidth="1.8" strokeDasharray="4 3">
+            <line x1={center} y1={center} x2={px} y2={cy} />
+            <line x1={px} y1={py} x2={px} y2={cy} opacity="0.45" />
+            <circle cx={px} cy={cy} r="4" strokeDasharray="none" fill="#2563eb" />
+          </g>
+        )}
+        <line x1={center} y1={center} x2={px} y2={py} stroke="#047857" strokeWidth="2.2" />
+        <circle cx={px} cy={py} r="4.5" fill="#047857" />
+      </svg>
+      <p className="font-medium text-emerald-800">● z ≈ ({fmt(a)}, {fmt(b)})</p>
+      {showConjugate && <p className="font-medium text-blue-700">● conjugate ≈ ({fmt(a)}, {fmt(-b)}){b === 0 ? " — coincides with z" : " — reflection across the real axis"}</p>}
+      <p className="text-slate-500">Equal axis scales; plotted coordinates are approximate. See the symbolic working for exact values.</p>
+    </section>
+  );
+}
+
 export function CustomSolverWorkbench() {
   const [operation, setOperation] = useState<SolveOperationId>("solve");
   const [expressionLatex, setExpressionLatex] = useState<string>("2x^2 - 7x + 3 = 0");
@@ -84,6 +141,11 @@ export function CustomSolverWorkbench() {
   const [loading, setLoading] = useState<boolean>(false);
   const [response, setResponse] = useState<CustomSolveResponse | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const rawPoint = (response as (CustomSolveResponse & { complex_point?: unknown }) | null)?.complex_point;
+  const complexPoint: [number, number] | null =
+    response?.status === "solved" && Array.isArray(rawPoint) && rawPoint.length === 2 &&
+    rawPoint.every((v: unknown) => typeof v === "number" && Number.isFinite(v))
+      ? [rawPoint[0] as number, rawPoint[1] as number] : null;
 
   const handleSolve = async () => {
     if (!expressionLatex.trim()) return;
@@ -223,7 +285,7 @@ export function CustomSolverWorkbench() {
               />
             </div>
 
-            {operation === "solve" && (
+            {(operation === "solve" || operation === "simplify" || operation === "expand") && (
               <div>
                 <label className="mb-1 block font-semibold text-slate-600">Domain</label>
                 <select
@@ -432,6 +494,8 @@ export function CustomSolverWorkbench() {
             </div>
           )}
               {/* Derivation Steps */}
+              {complexPoint && <ComplexArgand point={complexPoint} />}
+
               {response && (response.status === "solved" || response.status === "unsolvable") && response.steps.length > 0 && (
                 <div className="space-y-2">
                   <div className="text-[11px] font-bold tracking-wide text-slate-500 uppercase">
