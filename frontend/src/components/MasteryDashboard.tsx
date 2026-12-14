@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { isLocalAutoAccess } from "@/services/casApi";
+import { CambridgeProgressPanel } from "./CambridgeProgressPanel";
 import { GraduationCap, ArrowUpRight, RotateCcw, CheckCircle2, Printer } from "lucide-react";
 import {
   computeUniversityReadiness,
@@ -23,6 +25,7 @@ export function MasteryDashboard({ onPracticeModule }: MasteryDashboardProps) {
 
   return (
     <section className="scratchpad-container">
+      {isLocalAutoAccess() && <><CambridgeProgressPanel /><p className="text-sm text-slate-600">For one-click topic practice, open Step Verifier and expand Mistake tracker &amp; targeted revision.</p></>}
       <div className="workspace-card">
         <div className="card-header">
           <span className="module-badge">Bayesian Knowledge Tracing • Mastery Telemetry</span>

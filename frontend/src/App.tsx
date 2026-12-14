@@ -1,7 +1,9 @@
-import { connect, disconnect, hasStoredToken, restoreSession } from "@/services/casApi";
+import { connect, disconnect, hasStoredToken, restoreSession, isLocalAutoAccess } from "@/services/casApi";
 import { useEffect, useState } from "react";
 import {
   Compass,
+  BookOpen,
+  Home,
   Calculator,
   FileCheck2,
   BarChart3,
@@ -31,9 +33,19 @@ import { DifferentialEquationsLab } from "@/curriculum/university/labs/Different
 import { FourierPdeLab } from "@/curriculum/university/labs/FourierPdeLab";
 import { ComplexAnalysisLab } from "@/curriculum/university/labs/ComplexAnalysisLab";
 import type { PreUniModuleId } from "@/types/math";
+import { LearningCentre } from "@/curriculum/cambridge-9709/LearningCentre";
+import type { PaperId } from "@/curriculum/cambridge-9709/curriculum";
+import { StudentAcademyDashboard } from "@/components/StudentAcademyDashboard";
 import "./App.css";
 
-type ActiveTab = "lab" | "solver" | "scratchpad" | "exam" | "mastery";
+type ActiveTab =
+  | "dashboard"
+  | "learn"
+  | "lab"
+  | "solver"
+  | "scratchpad"
+  | "exam"
+  | "mastery";
 type ActiveLab =
   | "module2_functions"
   | "module4_trig"
@@ -64,15 +76,15 @@ const LAB_ITEMS: LabNavItem[] = [
   { id: "uni_fourier_pde", track: "university", badge: "Uni", label: "Fourier & PDEs" },
   { id: "uni_complex_2d", track: "university", badge: "Uni", label: "Complex Analysis" },
 ];
-
 export default function App() {
   const [casOnline, setCasOnline] = useState<boolean>(false);
   const [casNode, setCasNode] = useState<CasNodeSource>(() => getCasNode());
   useEffect(() => subscribeCasNode(setCasNode), []);
 
-  const [activeTab, setActiveTab] = useState<ActiveTab>("lab");
-  const [activeLab, setActiveLab] = useState<ActiveLab>("uni_ode_2d");
-  const [labTrack, setLabTrack] = useState<LabTrackFilter>("all");
+  const [learningPaper, setLearningPaper] = useState<PaperId>("1");
+  const [activeTab, setActiveTab] = useState<ActiveTab>("dashboard");
+  const [activeLab, setActiveLab] = useState<ActiveLab>("module2_functions");
+  const [labTrack, setLabTrack] = useState<LabTrackFilter>("pre-uni");
   const [scratchpadModule, setScratchpadModule] = useState<PreUniModuleId>("all");
 
   useEffect(() => {
@@ -107,11 +119,12 @@ export default function App() {
       ? LAB_ITEMS
       : LAB_ITEMS.filter((item) => item.track === labTrack);
 
-  const [connected, setConnected] = useState<boolean>(() => hasStoredToken());
+  const localAutoAccess = isLocalAutoAccess();
+  const [connected, setConnected] = useState<boolean>(() => localAutoAccess || hasStoredToken());
   const [notice, setNotice] = useState("");
 
   useEffect(() => {
-    if (!hasStoredToken()) return;
+    if (localAutoAccess || !hasStoredToken()) return;
     let active = true;
     restoreSession().then((status) => {
       if (!active) return;
@@ -123,7 +136,7 @@ export default function App() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [localAutoAccess]);
   if (!connected) return (
     <main className="max-w-md mx-auto p-6">
       <h1 className="text-xl font-bold">KuffMath · Private workbench</h1>
@@ -141,7 +154,7 @@ export default function App() {
         <button className="rounded bg-slate-900 text-white p-2">Connect</button>
         <span role="status">{notice}</span>
       </form>
-      <button onClick={() => setConnected(true)}>Continue offline</button>
+      <button type="button" onClick={() => setConnected(true)}>Continue offline</button>
     </main>
   );
   const isLocalM1 = casOnline && casNode === "local-m1";
@@ -149,144 +162,55 @@ export default function App() {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
       <div className="mx-auto max-w-[1400px] px-3 pt-3 pb-10 sm:px-6 sm:pt-4">
-        {/* Compact Top Workbench Header */}
-        <header className="mb-3 rounded-2xl border border-slate-200/90 bg-white/95 px-4 py-3 shadow-xs backdrop-blur sm:px-5 sm:py-3.5">
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            {/* Brand & Ecosystem Identity */}
+        <header className="mb-5 rounded-2xl border border-slate-200 bg-white px-4 py-4 shadow-xs sm:px-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
-              <div className="mb-1 flex flex-wrap items-center gap-2">
-                <KuffTechSuiteBadge />
-                {/* Mobile-only inline CAS pill */}
-                <div
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium sm:hidden ${
-                    isLocalM1
-                        ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-                        : "border-rose-200 bg-rose-50 text-rose-700"
-                  }`}
-                >
-                  <span
-                    className={`h-2 w-2 rounded-full ${
-                      isLocalM1
-                          ? "bg-emerald-500"
-                          : "bg-rose-500"
-                    }`}
-                  />
-                  {isLocalM1
-                      ? "CAS · Local"
-                      : "CAS Offline"}
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-                <h1 className="text-lg font-bold tracking-tight text-slate-950 sm:text-xl">
-                  KuffMath — Mathematics Workbench
-                </h1>
-                <p className="text-xs text-slate-500 sm:text-[13px]">
-                  Pre-University &amp; University STEM Symbolic + 2D/3D Visual Engine
-                </p>
-              </div>
+              <KuffTechSuiteBadge />
+              <h1 className="mt-1 text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">KuffMath Academy</h1>
+              <p className="text-sm text-slate-600">Understand. Master. Apply.</p>
             </div>
-
-            {/* Primary Mode Segmented Control & Desktop CAS Node Telemetry */}
-            <div className="flex flex-wrap items-center justify-between gap-2.5 sm:justify-start lg:justify-end">
-              <nav
-                aria-label="Workspace mode"
-                className="flex w-full overflow-x-auto rounded-xl border border-slate-200/80 bg-slate-100/90 p-1 sm:w-auto"
-              >
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("lab")}
-                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs transition sm:text-[13px] ${
-                    activeTab === "lab"
-                      ? "bg-white font-semibold text-slate-950 shadow-xs ring-1 ring-slate-900/5"
-                      : "font-medium text-slate-600 hover:text-slate-900"
-                  }`}
-                >
-                  <Compass size={15} />
-                  <span>Visual Labs</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("solver")}
-                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs transition sm:text-[13px] ${
-                    activeTab === "solver"
-                      ? "bg-white font-semibold text-slate-950 shadow-xs ring-1 ring-slate-900/5"
-                      : "font-medium text-slate-600 hover:text-slate-900"
-                  }`}
-                >
-                  <Calculator size={15} />
-                  <span>CAS Solver</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("scratchpad")}
-                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs transition sm:text-[13px] ${
-                    activeTab === "scratchpad"
-                      ? "bg-white font-semibold text-slate-950 shadow-xs ring-1 ring-slate-900/5"
-                      : "font-medium text-slate-600 hover:text-slate-900"
-                  }`}
-                >
-                  <Calculator size={15} />
-                  <span>Step Verifier</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("exam")}
-                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs transition sm:text-[13px] ${
-                    activeTab === "exam"
-                      ? "bg-white font-semibold text-slate-950 shadow-xs ring-1 ring-slate-900/5"
-                      : "font-medium text-slate-600 hover:text-slate-900"
-                  }`}
-                >
-                  <FileCheck2 size={15} />
-                  <span>Exam Simulator</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("mastery")}
-                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs transition sm:text-[13px] ${
-                    activeTab === "mastery"
-                      ? "bg-white font-semibold text-slate-950 shadow-xs ring-1 ring-slate-900/5"
-                      : "font-medium text-slate-600 hover:text-slate-900"
-                  }`}
-                >
-                  <BarChart3 size={15} />
-                  <span>Readiness</span>
-                </button>
-              </nav>
-
-              {/* Desktop / Tablet CAS Status Pill */}
-              <div
-                title={
-                  isLocalM1
-                      ? "Connected to KuffTech-M1-Server (Local Node)"
-                      : "SymPy CAS Unreachable"
-                }
-                className={`hidden shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold sm:inline-flex ${
-                  isLocalM1
-                      ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-                      : "border-rose-200 bg-rose-50 text-rose-700"
-                }`}
-              >
-                <span
-                  className={`h-2 w-2 rounded-full ${
-                    isLocalM1
-                        ? "bg-emerald-500"
-                        : "bg-rose-500"
-                  }`}
-                />
-                <span>
-                  {isLocalM1
-                      ? "SymPy CAS · Local"
-                      : "CAS Offline"}
-                </span>
-              </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <span role="status" className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold ${isLocalM1 ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-amber-200 bg-amber-50 text-amber-900"}`}>
+                <span aria-hidden="true" className={`h-2 w-2 rounded-full ${isLocalM1 ? "bg-emerald-500" : "bg-amber-500"}`} />
+                {isLocalM1 ? "Calculation service ready" : "Calculation service unavailable"}
+              </span>
+              {localAutoAccess && <div className="flex items-center gap-2"><span aria-hidden="true" className="grid h-10 w-10 place-items-center rounded-full bg-slate-900 font-bold text-white">J</span><span className="text-sm font-semibold">Jayden<span className="block text-xs font-normal text-slate-500">Local student workspace</span></span></div>}
             </div>
           </div>
+          <nav aria-label="Learning activities" className="mt-4 grid grid-cols-2 gap-1.5 border-t border-slate-100 pt-3 sm:grid-cols-4 xl:grid-cols-7">
+            {([
+              { id: "dashboard", label: "Home", Icon: Home },
+              { id: "learn", label: "Learn", Icon: BookOpen },
+              { id: "scratchpad", label: "Practice", Icon: Calculator },
+              { id: "lab", label: "Visual Labs", Icon: Compass },
+              { id: "exam", label: "Examinations", Icon: FileCheck2 },
+              { id: "mastery", label: "My Progress", Icon: BarChart3 },
+              { id: "solver", label: "Problem Solver", Icon: Calculator },
+            ] as const).map(({ id, label, Icon }) => <button key={id} type="button" aria-current={activeTab === id ? "page" : undefined} onClick={() => setActiveTab(id)} className={`flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-center text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600 ${activeTab === id ? "bg-slate-900 text-white" : "bg-slate-50 text-slate-700 hover:bg-slate-200"}`}><Icon size={16} className="shrink-0" aria-hidden="true" /><span>{label}</span></button>)}
+          </nav>
         </header>
 
         <main>
-          <button onClick={() => { disconnect(); setConnected(false); }}>Disconnect</button>
+          {localAutoAccess ? (
+            <p className="mb-2 text-xs text-slate-600">Private local workspace · this device only</p>
+          ) : (
+            <button type="button" onClick={() => { disconnect(); setConnected(false); }}>Disconnect</button>
+          )}
+          {activeTab === "dashboard" && (
+            <StudentAcademyDashboard
+              personalized={localAutoAccess}
+              casOnline={isLocalM1}
+              onLearn={(paper) => { setLearningPaper(paper); setActiveTab("learn"); }}
+              onPractice={handlePracticeFromMastery}
+              onActivity={(tab) => { if (tab === "scratchpad") setScratchpadModule("alevel_p1_pure"); setActiveTab(tab); }}
+              onMechanicsLab={() => { setLabTrack("pre-uni"); setActiveLab("alevel_m1_mechanics"); setActiveTab("lab"); }}
+            />
+          )}
+
+          {activeTab === "learn" && (
+            <LearningCentre initialPaper={learningPaper} casOnline={isLocalM1} onPractice={handlePracticeFromMastery} onDashboard={() => setActiveTab("dashboard")} />
+          )}
+
           {activeTab === "lab" && (
             <>
               {/* Single-Row Curriculum Track Filter + Visual Lab Rail */}

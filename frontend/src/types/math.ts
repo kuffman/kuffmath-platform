@@ -85,6 +85,14 @@ export interface VerifyStepsResponse {
   summary_message: string;
 }
 
+export type PracticeDifficulty = "foundation" | "standard" | "exam" | "challenge";
+
+export interface PracticeOptions {
+  topicId?: string;
+  difficulty?: PracticeDifficulty;
+  seed?: number;
+}
+
 export interface PracticeProblem {
   id: string;
   moduleId: PreUniModuleId;
@@ -99,6 +107,10 @@ export interface PracticeProblem {
   hintLatex: string;
   totalMarks?: number;
   markScheme?: MarkSchemeStep[];
+  syllabusTopicId?: string;
+  practiceDifficulty?: PracticeDifficulty;
+  answerUnit?: string;
+  hintText?: string;
 }
 
 export interface DerivationLine {

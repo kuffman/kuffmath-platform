@@ -22,6 +22,7 @@ from typing import Literal
 from fastapi import Request, APIRouter
 from pydantic import BaseModel, Field, model_validator
 import sympy as sp
+from .cambridge_bank import TOPICS_BY_MODULE, make_question
 
 router = APIRouter(prefix="/generate", tags=["Problem Generator"])
 
@@ -47,8 +48,19 @@ ModuleId = Literal[
 
 class GenerateProblemRequest(BaseModel, extra="forbid"):
     module_id: ModuleId = Field(default="all")
-    difficulty: Literal["foundation", "standard", "challenge"] = Field(default="standard")
+    difficulty: Literal["foundation", "standard", "exam", "challenge"] = Field(default="standard")
     seed: int | None = Field(default=None, description="Optional deterministic RNG seed")
+    topic_id: str | None = Field(default=None, max_length=5, description="9709 syllabus section or mixed")
+
+    @model_validator(mode="after")
+    def _validate_topic(self) -> "GenerateProblemRequest":
+        if self.topic_id is not None:
+            allowed = TOPICS_BY_MODULE.get(self.module_id)
+            if allowed is None or (self.topic_id != "mixed" and self.topic_id not in allowed):
+                raise ValueError("Select a topic belonging to the chosen Cambridge paper.")
+        elif self.difficulty == "exam":
+            raise ValueError("Exam-practice difficulty requires a Cambridge topic selection.")
+        return self
 
 
 class MarkSchemeStep(BaseModel):
@@ -191,6 +203,10 @@ class GeneratedProblemResponse(BaseModel):
     hint_latex: str
     total_marks: int = 3
     mark_scheme: list[MarkSchemeStep] = Field(default_factory=list)
+    syllabus_topic_id: str | None = None
+    practice_difficulty: Literal["foundation", "standard", "exam", "challenge"] | None = None
+    answer_unit: str = ""
+    hint_text: str | None = None
 
     @model_validator(mode="after")
     def _populate_mark_scheme(self) -> "GeneratedProblemResponse":
@@ -1360,6 +1376,8 @@ def _generate_problem(payload: GenerateProblemRequest) -> GeneratedProblemRespon
     """Generate a randomized pre-university or university problem."""
     token = _request_rng.set(_stdlib_random.Random(payload.seed) if payload.seed is not None else None)
     try:
+        if payload.topic_id is not None:
+            return GeneratedProblemResponse(**make_question(payload.module_id, payload.topic_id, payload.difficulty, random))
         if payload.module_id == "all":
             pre_uni_keys = [k for k in GENERATORS if k.startswith("module_")]
             chosen_key = random.choice(pre_uni_keys)

@@ -6,6 +6,8 @@ import type {
   OdePresetId,
   MarkSchemeStep,
   PracticeProblem,
+  PracticeOptions,
+  PracticeDifficulty,
   PreUniModuleId,
   VectorFieldId,
   VerifyStepRequest,
@@ -20,6 +22,13 @@ import type {
 } from "@/types/math";
 
 const TOKEN_STORAGE_KEY = "kmt_cas_access_token";
+
+export function isLocalAutoAccess(): boolean {
+  return import.meta.env.DEV &&
+    import.meta.env.VITE_KMT_LOCAL_AUTO_ACCESS === "enabled" &&
+    typeof window !== "undefined" && window.isSecureContext &&
+    ["http://127.0.0.1:5173", "http://localhost:5173"].includes(window.location.origin);
+}
 
 function readStoredToken(): string {
   try {
@@ -95,12 +104,13 @@ export function subscribeCasNode(listener: CasNodeListener): () => void {
 
 async function casFetch(path: string, init?: RequestInit): Promise<Response> {
   const health = path === "/health";
-  if (!health && !token) throw new Error("Connect to the calculation service first.");
+  const localAutoAccess = isLocalAutoAccess();
+  if (!health && !token && !localAutoAccess) throw new Error("Connect to the calculation service first.");
   const key = JSON.stringify([path, init?.body]);
   let operation = pending.get(key);
   if (!operation) {
     const headers = new Headers(init?.headers);
-    if (!health) headers.set("Authorization", "Bearer " + token);
+    if (!health && !localAutoAccess) headers.set("Authorization", "Bearer " + token);
     // One same-origin attempt. Server default budget is 10s startup + 3s work.
     operation = fetch(health ? path : "/api/v1" + path, {
       ...init, headers, credentials: "omit", redirect: "error", cache: "no-store",
@@ -156,6 +166,10 @@ interface RawGeneratedProblem {
   hint_latex: string;
   total_marks?: number;
   mark_scheme?: MarkSchemeStep[];
+  syllabus_topic_id?: string | null;
+  practice_difficulty?: PracticeDifficulty | null;
+  answer_unit?: string;
+  hint_text?: string | null;
 }
 
 function mapRawProblem(raw: RawGeneratedProblem): PracticeProblem {
@@ -173,6 +187,10 @@ function mapRawProblem(raw: RawGeneratedProblem): PracticeProblem {
     hintLatex: raw.hint_latex,
     totalMarks: raw.total_marks ?? (raw.mark_scheme ? raw.mark_scheme.reduce((acc, s) => acc + s.marks, 0) : 3),
     markScheme: raw.mark_scheme ?? [],
+    syllabusTopicId: raw.syllabus_topic_id ?? undefined,
+    practiceDifficulty: raw.practice_difficulty ?? undefined,
+    answerUnit: raw.answer_unit || undefined,
+    hintText: raw.hint_text ?? undefined,
   };
 }
 
@@ -207,12 +225,16 @@ export async function verifyMathSteps(payload: VerifyStepsRequest): Promise<Veri
 }
 
 export async function generatePracticeProblem(
-  moduleId: PreUniModuleId = "all"
+  moduleId: PreUniModuleId = "all",
+  options: PracticeOptions = {},
 ): Promise<PracticeProblem> {
   const response = await casFetch(`/generate`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ module_id: moduleId, difficulty: "standard" }),
+    body: JSON.stringify({ module_id: moduleId, difficulty: options.difficulty ?? "standard",
+      ...(options.topicId ? { topic_id: options.topicId } : {}),
+      ...(options.seed !== undefined ? { seed: options.seed } : {}),
+    }),
   });
 
   if (!response.ok) {
@@ -293,7 +315,7 @@ export async function analyzeOdeAndField(
 }
 
 export async function checkBackendHealth(): Promise<boolean> {
-  if (!token) {
+  if (!token && !isLocalAutoAccess()) {
     updateCasNode("offline");
     return false;
   }

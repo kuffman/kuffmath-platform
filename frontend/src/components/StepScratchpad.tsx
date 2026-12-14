@@ -1,5 +1,8 @@
 import { MarkSchemeDrawer } from "./MarkSchemeDrawer";
-import { useEffect, useState } from "react";
+import { CambridgeProgressPanel } from "./CambridgeProgressPanel";
+import { makeRecord, saveCambridgeRecord } from "@/engine/mastery/cambridgeProgress";
+import { useEffect, useRef, useState } from "react";
+import { PAPERS, topicsForPaper } from "@/curriculum/cambridge-9709/curriculum";
 import {
   CheckCircle2,
   AlertTriangle,
@@ -12,12 +15,13 @@ import {
 } from "lucide-react";
 import { MathDisplay } from "@/engine/math/MathDisplay";
 import { MathInput } from "@/engine/math/MathInput";
-import { generatePracticeProblem, verifyMathStep } from "@/services/casApi";
+import { generatePracticeProblem, verifyMathStep, isLocalAutoAccess } from "@/services/casApi";
 import { isGraded, recordVerification } from "@/engine/mastery/bktClient";
 import type {
   DerivationLine,
   PracticeProblem,
   PreUniModuleId,
+  PracticeDifficulty,
   VerifyStepResponse,
 } from "@/types/math";
 
@@ -42,7 +46,7 @@ const MODULE_OPTIONS: Array<{ id: PreUniModuleId; label: string }> = [
   { id: "igcse_4_trig_vectors", label: "IGCSE (0580): Trigonometry & 2D Vectors" },
   { id: "igcse_5_prob_stats", label: "IGCSE (0580): Probability & Statistics" },
   { id: "alevel_p1_pure", label: "A Level (9709): Pure Mathematics 1" },
-  { id: "alevel_p3_pure", label: "A Level (9709): Pure Mathematics 2 & 3" },
+  { id: "alevel_p3_pure", label: "A Level (9709): Pure Mathematics 3" },
   { id: "alevel_m1_mechanics", label: "A Level (9709): Mechanics (Paper 4)" },
   { id: "alevel_s1_stats", label: "A Level (9709): Statistics 1 (Paper 5)" },
   { id: "alevel_s2_stats", label: "A Level (9709): Statistics 2 (Paper 6)" },
@@ -69,6 +73,18 @@ interface StepScratchpadProps {
 export function StepScratchpad({ initialModule }: StepScratchpadProps) {
   const [selectedModule, setSelectedModule] = useState<PreUniModuleId>(initialModule ?? "all");
   const [activeProblem, setActiveProblem] = useState<PracticeProblem>(INITIAL_PROBLEM);
+  const [selectedTopic, setSelectedTopic] = useState("mixed");
+  const [difficulty, setDifficulty] = useState<PracticeDifficulty>("standard");
+  const [showSolution, setShowSolution] = useState(false);
+  const [ready, setReady] = useState(!initialModule || initialModule === "all");
+  const requestVersion = useRef(0);
+  const usedHelp = useRef(false);
+  const firstGraded = useRef(false);
+  const [progressNotice, setProgressNotice] = useState("");
+  const [progressVersion, setProgressVersion] = useState(0);
+  const selectedPaper = PAPERS.find(p => p.module === selectedModule);
+  const availableTopics = selectedPaper ? topicsForPaper(selectedPaper.id) : [];
+  const targeted = Boolean(activeProblem.syllabusTopicId);
   const [derivationLines, setDerivationLines] = useState<DerivationLine[]>([]);
   const [studentLatex, setStudentLatex] = useState("");
   const [showHint, setShowHint] = useState(false);
@@ -82,33 +98,54 @@ export function StepScratchpad({ initialModule }: StepScratchpadProps) {
       ? derivationLines[derivationLines.length - 1].latex
       : activeProblem.initialWorkLatex;
 
-  const handleGenerateNew = async (modOverride?: PreUniModuleId) => {
-    const modToUse = modOverride ?? selectedModule;
+  const handleGenerateNew = async (
+    modToUse: PreUniModuleId = selectedModule,
+    topicToUse: string = selectedTopic,
+    levelToUse: PracticeDifficulty = difficulty,
+  ) => {
+    const version = ++requestVersion.current;
+    usedHelp.current = false;
+    firstGraded.current = false;
+    setProgressNotice("");
+    const paper = PAPERS.find(p => p.module === modToUse);
     setGenerating(true);
+    setReady(false);
+    setResult(null);
     setErrorMsg(null);
+    setShowHint(false);
+    setShowSolution(false);
+    setDerivationLines([]);
+    setStudentLatex("");
     try {
-      const nextProb = await generatePracticeProblem(modToUse);
+      const nextProb = await generatePracticeProblem(modToUse, paper ? { topicId: topicToUse, difficulty: levelToUse } : {});
+      if (version !== requestVersion.current) return;
+      if (paper && (!nextProb.syllabusTopicId || nextProb.practiceDifficulty !== levelToUse ||
+        !topicsForPaper(paper.id).some(t => t.id === nextProb.syllabusTopicId) ||
+        (topicToUse !== "mixed" && nextProb.syllabusTopicId !== topicToUse))) {
+        throw new Error("The calculation service returned a question outside the requested selection. Restart the updated backend.");
+      }
       setActiveProblem(nextProb);
-      setDerivationLines([]);
-      setStudentLatex("");
-      setResult(null);
-      setShowHint(false);
+      setReady(true);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Could not generate new problem.");
+      if (version === requestVersion.current) setErrorMsg(err instanceof Error ? err.message : "Could not generate new problem.");
     } finally {
-      setGenerating(false);
+      if (version === requestVersion.current) setGenerating(false);
     }
   };
 
   useEffect(() => {
     if (initialModule && initialModule !== "all") {
       setSelectedModule(initialModule);
-      handleGenerateNew(initialModule);
+      setSelectedTopic("mixed");
+      handleGenerateNew(initialModule, "mixed");
     }
+    return () => { requestVersion.current++; };
   }, [initialModule]);
 
   const handleVerify = async (mode: "intermediate" | "final") => {
-    if (!studentLatex.trim()) return;
+    if (!ready || generating || loading || !studentLatex.trim() || (targeted && mode === "intermediate")) return;
+    const version = requestVersion.current;
+    const assistedAtSubmit = usedHelp.current;
     setLoading(true);
     setResult(null);
     setErrorMsg(null);
@@ -116,16 +153,32 @@ export function StepScratchpad({ initialModule }: StepScratchpadProps) {
     try {
       const response = await verifyMathStep({
         student_latex: studentLatex,
-        domain: activeProblem.moduleId === "uni_complex_analysis" || activeProblem.topicTag.includes("complex") ? "complex" : "real",
+        domain: !targeted && (activeProblem.moduleId === "uni_complex_analysis" || activeProblem.topicTag.includes("complex")) ? "complex" : "real",
         target_latex: activeProblem.targetLatex,
-        previous_step_latex: latestWorkingLatex,
+        previous_step_latex: targeted ? undefined : latestWorkingLatex,
         topic_tag: activeProblem.topicTag,
         require_constant_of_integration: activeProblem.requireConstantOfIntegration ?? false,
         check_mode: mode,
       });
 
+      if (version !== requestVersion.current) return;
       setResult(response);
 
+      if (isLocalAutoAccess() && targeted && mode === "final" && !firstGraded.current) {
+        const record = makeRecord(activeProblem, response, assistedAtSubmit);
+        if (record) {
+          firstGraded.current = true;
+          try {
+            const saved = saveCambridgeRecord(record);
+            setProgressNotice(saved ? (record.assisted ? "Assisted practice recorded separately." : "Independent first graded answer recorded.") : "This question was already recorded; accuracy unchanged.");
+            setProgressVersion(v => v + 1);
+          } catch {
+            setProgressNotice("Could not save practice history. Your answer verification is unaffected.");
+          }
+        } else {
+          setProgressNotice("No graded practice record added.");
+        }
+      }
       const isPreUni = activeProblem.moduleId.startsWith("module_");
       if (mode === "final" && isPreUni) {
         recordVerification(activeProblem.moduleId, response);
@@ -143,7 +196,7 @@ export function StepScratchpad({ initialModule }: StepScratchpadProps) {
         setStudentLatex("");
       }
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Failed to verify step.");
+      if (version === requestVersion.current) setErrorMsg(err instanceof Error ? err.message : "Failed to verify step.");
     } finally {
       setLoading(false);
     }
@@ -160,10 +213,12 @@ export function StepScratchpad({ initialModule }: StepScratchpadProps) {
             id="module-select"
             className="module-select"
             value={selectedModule}
+            disabled={generating || loading}
             onChange={(e) => {
               const mod = e.target.value as PreUniModuleId;
               setSelectedModule(mod);
-              handleGenerateNew(mod);
+              setSelectedTopic("mixed");
+              handleGenerateNew(mod, "mixed");
             }}
           >
             {MODULE_OPTIONS.map((m) => (
@@ -174,10 +229,28 @@ export function StepScratchpad({ initialModule }: StepScratchpadProps) {
           </select>
         </div>
 
+        {selectedPaper && <>
+          <div className="module-filter-group">
+            <label htmlFor="topic-select" className="filter-label">Syllabus topic</label>
+            <select id="topic-select" className="module-select" value={selectedTopic} disabled={generating || loading}
+              onChange={e => { const id = e.target.value; setSelectedTopic(id); handleGenerateNew(selectedModule, id); }}>
+              <option value="mixed">Mixed topics (selected paper)</option>
+              {availableTopics.map(t => <option key={t.id} value={t.id}>{t.id} {t.title}</option>)}
+            </select>
+          </div>
+          <div className="module-filter-group">
+            <label htmlFor="difficulty-select" className="filter-label">Practice difficulty</label>
+            <select id="difficulty-select" className="module-select" value={difficulty} disabled={generating || loading}
+              onChange={e => { const level = e.target.value as PracticeDifficulty; setDifficulty(level); handleGenerateNew(selectedModule, selectedTopic, level); }}>
+              <option value="foundation">Foundation</option><option value="standard">Standard</option>
+              <option value="exam">Exam practice</option><option value="challenge">Challenge</option>
+            </select>
+          </div>
+        </>}
         <button
           type="button"
           className="new-problem-btn"
-          disabled={generating}
+          disabled={generating || loading}
           onClick={() => handleGenerateNew()}
         >
           <Shuffle size={15} />
@@ -185,13 +258,13 @@ export function StepScratchpad({ initialModule }: StepScratchpadProps) {
         </button>
       </div>
 
-      <div className="workspace-card">
+      {!ready ? <div className="workspace-card" role="status"><p>{generating ? "Generating your question…" : errorMsg || "Select New Random Problem to continue."}</p></div> : <div className="workspace-card">
         <div className="card-header">
-          <span className="module-badge">{activeProblem.moduleLabel}</span>
+          <span className="module-badge">{activeProblem.moduleLabel}{targeted ? ` · ${activeProblem.syllabusTopicId} · ${activeProblem.practiceDifficulty}` : ""}</span>
           <button
             type="button"
             className="hint-toggle-btn"
-            onClick={() => setShowHint((prev) => !prev)}
+            onClick={() => { if (!showHint) usedHelp.current = true; setShowHint((prev) => !prev); }}
           >
             <Sparkles size={15} />
             {showHint ? "Hide Hint" : "Show Hint"}
@@ -207,7 +280,7 @@ export function StepScratchpad({ initialModule }: StepScratchpadProps) {
 
         {showHint && (
           <div className="hint-box">
-            <strong>Hint:</strong> <MathDisplay latex={activeProblem.hintLatex} />
+            <strong>Hint:</strong> {activeProblem.hintText || <MathDisplay latex={activeProblem.hintLatex} />}
           </div>
         )}
 
@@ -233,6 +306,7 @@ export function StepScratchpad({ initialModule }: StepScratchpadProps) {
           </div>
         )}
 
+        {targeted && <p className="problem-prompt">Original practice question. Show working on paper; enter an exact scalar answer{activeProblem.answerUnit ? ` in ${activeProblem.answerUnit} (without units in the answer field)` : ""}. CAS feedback checks only the final expression. The worked marking below is for self-assessment, not official Cambridge marking.</p>}
         <div className="input-section">
           <label className="input-label">
             {derivationLines.length > 0
@@ -253,15 +327,15 @@ export function StepScratchpad({ initialModule }: StepScratchpadProps) {
         </div>
 
         <div className="action-row" style={{ gap: "0.65rem" }}>
-          <button
+          {!targeted && <button
             type="button"
             className="secondary-step-btn"
-            disabled={loading || !studentLatex.trim()}
+            disabled={loading || !ready || !studentLatex.trim() || targeted}
             onClick={() => handleVerify("intermediate")}
           >
             <PlusCircle size={16} />
             Check Intermediate Step
-          </button>
+          </button>}
 
           <button
             type="button"
@@ -312,8 +386,24 @@ export function StepScratchpad({ initialModule }: StepScratchpadProps) {
             </div>
           </div>
         )}
-        <MarkSchemeDrawer steps={activeProblem.markScheme} totalMarks={activeProblem.totalMarks} />
-      </div>
+        {targeted && progressNotice && <p className="mt-2 text-sm text-slate-700" role="status">{progressNotice}</p>}
+        {targeted ? <section className="mt-4 rounded-xl border border-slate-200 p-4 space-y-3">
+          <button type="button" className="hint-toggle-btn" aria-expanded={showSolution} onClick={() => { if (!showSolution) usedHelp.current = true; setShowSolution(v => !v); }}>{showSolution ? "Hide worked solution" : "Reveal worked solution and marking guide"}</button>
+          {showSolution && <>
+            <p className="text-sm">Indicative self-check · {activeProblem.totalMarks} marks. Equivalent valid methods may earn credit; no automatic method marks.</p>
+            <ol className="space-y-3">{activeProblem.markScheme?.map(step => <li key={step.step_index}><p>{step.mark_code} ({step.marks}) · {step.criterion}</p><MathDisplay latex={step.working_latex} displayMode /></li>)}</ol>
+            <p>Exact answer{activeProblem.answerUnit ? ` (${activeProblem.answerUnit})` : ""}:</p><MathDisplay latex={activeProblem.targetLatex} displayMode />
+          </>}
+        </section> : <MarkSchemeDrawer steps={activeProblem.markScheme} totalMarks={activeProblem.totalMarks} />}
+      </div>}
+      {isLocalAutoAccess() && <details className="mt-4 rounded-xl border border-slate-200 bg-white p-3">
+        <summary className="cursor-pointer font-semibold">Mistake tracker &amp; targeted revision</summary>
+        <CambridgeProgressPanel key={progressVersion} onPractice={(mod,topic,level) => {
+          if (generating || loading) return;
+          setSelectedModule(mod); setSelectedTopic(topic); setDifficulty(level);
+          handleGenerateNew(mod,topic,level);
+        }} />
+      </details>}
     </section>
   );
 }

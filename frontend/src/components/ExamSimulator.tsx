@@ -1,3 +1,4 @@
+import { CambridgeExam } from "./CambridgeExam";
 import { MarkSchemeDrawer } from "./MarkSchemeDrawer";
 import { useCallback, useEffect, useState } from "react";
 import {
@@ -139,7 +140,7 @@ interface GradedQuestionResult {
   stepsResult: VerifyStepsResponse;
 }
 
-export function ExamSimulator() {
+function LegacyExamSimulator() {
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>(EXAM_TEMPLATES[0].id);
   const [phase, setPhase] = useState<ExamPhase>("select");
   const [questions, setQuestions] = useState<PracticeProblem[]>([]);
@@ -318,7 +319,7 @@ export function ExamSimulator() {
           <h2 className="problem-title">Select an Exam Specification</h2>
           <p className="problem-prompt">
             Simulate timed pre-university exam conditions. Show your intermediate working lines to
-            earn Cambridge method marks (M1/B1) even if a final arithmetic slip occurs, and update
+            receive indicative automated method credit (not official Cambridge marking), and update
             your BKT mastery profile proportionally.
           </p>
 
@@ -506,7 +507,7 @@ export function ExamSimulator() {
     <section className="scratchpad-container">
       <div className="workspace-card">
         <div className="card-header">
-          <span className="module-badge">Official SymPy Partial-Credit Marking Report</span>
+          <span className="module-badge">Indicative automated partial-credit report</span>
           <button type="button" className="hint-toggle-btn" onClick={() => setPhase("select")}>
             <RotateCcw size={14} />
             New Exam Paper
@@ -657,4 +658,18 @@ export function ExamSimulator() {
       </div>
     </section>
   );
+}
+
+export function ExamSimulator() {
+  const [legacy, setLegacy] = useState(false);
+  function changeMode(next: boolean) {
+    if (next !== legacy && window.confirm("Switch assessment mode? Any current unsaved session or report will be discarded.")) setLegacy(next);
+  }
+  return <div className="space-y-4">
+    <div className="flex flex-wrap gap-2" aria-label="Assessment mode">
+      <button type="button" aria-pressed={!legacy} className="hint-toggle-btn" onClick={()=>changeMode(false)}>Cambridge 9709 timed practice</button>
+      <button type="button" aria-pressed={legacy} className="hint-toggle-btn" onClick={()=>changeMode(true)}>Other assessments (legacy)</button>
+    </div>
+    {legacy ? <LegacyExamSimulator/> : <CambridgeExam/>}
+  </div>;
 }
