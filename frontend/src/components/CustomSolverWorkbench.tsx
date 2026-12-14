@@ -363,6 +363,32 @@ export function CustomSolverWorkbench() {
             </div>
           )}
 
+          {response && response.status === "unsolvable" && (
+            <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+              <div className="flex items-start gap-2">
+                <AlertTriangle size={15} className="mt-0.5 shrink-0" />
+                <div>
+                  <p className="font-semibold">{
+                    response.message === "The improper integral diverges; no finite integral value." &&
+                    response.steps.some((st) => st.rule_label === "Divergence")
+                      ? "Verified divergence"
+                      : response.message.startsWith("Two-sided limit does not exist:") &&
+                        response.steps.some((st) => st.rule_label === "Left-hand limit") &&
+                        response.steps.some((st) => st.rule_label === "Right-hand limit")
+                        ? "Verified nonexistence of limit"
+                        : "No verified result"
+                  }</p>
+                  <p className="mt-1">{response.message || "The solver could not establish a reliable result."}</p>
+                </div>
+              </div>
+              {response.result_latex && (
+                <div className="mt-2 overflow-x-auto rounded-lg bg-white px-3 py-2.5">
+                  <MathDisplay latex={response.result_latex} />
+                </div>
+              )}
+            </div>
+          )}
+
           {response && response.status === "solved" && (
             <div className="space-y-3">
               {/* Final Exact Answer Banner */}
@@ -383,8 +409,10 @@ export function CustomSolverWorkbench() {
                 )}
               </div>
 
+            </div>
+          )}
               {/* Derivation Steps */}
-              {response.steps.length > 0 && (
+              {response && (response.status === "solved" || response.status === "unsolvable") && response.steps.length > 0 && (
                 <div className="space-y-2">
                   <div className="text-[11px] font-bold tracking-wide text-slate-500 uppercase">
                     Step-by-Step Working
@@ -407,8 +435,6 @@ export function CustomSolverWorkbench() {
                   ))}
                 </div>
               )}
-            </div>
-          )}
         </div>
       </div>
     </section>

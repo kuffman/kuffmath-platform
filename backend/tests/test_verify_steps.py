@@ -45,9 +45,27 @@ def test_partial_credit_awards_method_marks_when_final_answer_slips() -> None:
     assert "Partial credit (2/3 marks)" in res.summary_message
 
 
-def test_full_marks_awarded_when_final_answer_is_equivalent() -> None:
+def test_correct_final_without_work_earns_accuracy_marks_only() -> None:
     req = VerifyStepsRequest(
         working_steps=[],
+        final_latex="2^2",
+        target_latex="4",
+        mark_scheme=_sample_scheme(),
+        domain="real",
+        topic_tag="differentiation",
+    )
+    res = _evaluate_steps_sync(req)
+    assert res.earned_marks == 1
+    assert res.total_marks == 3
+    assert res.score_ratio == 0.3333
+    assert res.final_verification.is_equivalent is True
+    assert not res.step_results[0].awarded
+    assert res.step_results[1].awarded
+
+
+def test_full_marks_require_matching_work_and_correct_final() -> None:
+    req = VerifyStepsRequest(
+        working_steps=["3x^2 - 4x"],
         final_latex="2^2",
         target_latex="4",
         mark_scheme=_sample_scheme(),

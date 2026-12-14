@@ -37,14 +37,34 @@ def _zero_set(expr, symbol, universe):
     return roots
 
 
+def _domain_nodes(original, universe):
+    # Preserve the established real-result compatibility rule for explicit
+    # even integer powers of the imaginary unit (e.g. i^2 = -1). This is
+    # exact constant arithmetic, not permission to evaluate negative real
+    # radicals/logarithms or silently admit complex-valued functions.
+    if (universe == sp.S.Reals and original.is_Pow
+            and original.base in (sp.I, sp.Symbol("i"))
+            and original.exp.is_Integer and original.exp.is_even):
+        yield original
+        return
+    for arg in original.args:
+        yield from _domain_nodes(arg, universe)
+    yield original
+
+
 def _domain(original, symbol, universe, substitutions):
     """Collect constraints from every original node before cancelling any factors."""
     domain = universe
-    for node in sp.postorder_traversal(original):
+    for node in _domain_nodes(original, universe):
         if isinstance(node, sp.Float):
             raise Unsupported
         if node in (sp.zoo, sp.oo, -sp.oo, sp.nan):
             raise Undefined
+        # Constants (including the parser's i) must be real in real mode.
+        if universe == sp.S.Reals and not isinstance(node, sp.Equality):
+            mapped = node.xreplace(substitutions)
+            if mapped.is_real is False and not mapped.free_symbols:
+                raise Undefined
         if isinstance(node, (sp.Number, sp.NumberSymbol, sp.Symbol, sp.Equality,
                              sp.Add, sp.Mul)) or node == sp.I:
             continue
@@ -90,6 +110,10 @@ def _domain(original, symbol, universe, substitutions):
                 raise Unsupported
             domain &= sp.solve_univariate_inequality(condition, symbol, relational=False)
 
+    if universe == sp.S.Reals:
+        for side in (original.lhs, original.rhs) if isinstance(original, sp.Equality) else (original,):
+            if side.xreplace(substitutions).is_real is False:
+                raise Undefined
     if domain.is_empty:
         raise Undefined
     if domain.is_empty is None:

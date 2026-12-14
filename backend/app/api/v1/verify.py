@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import re
 from typing import Literal
 
 import sympy as sp
@@ -45,11 +44,62 @@ class VerifyStepResponse(BaseModel):
     counterexample_latex: str | None = None
 
 
-def _strip_integration_constant(latex_str: str) -> tuple[str, bool]:
-    pattern = r"\+\s*[Cc]\s*$"
-    has_constant = bool(re.search(pattern, latex_str.strip()))
-    cleaned = re.sub(pattern, "", latex_str.strip()).strip()
-    return cleaned, has_constant
+def _integration_family(expr, domain):
+    """Recognize explicit additive affine C terms without cancelling domain nodes.
+
+    A missing C is distinct from an unsupported/non-arbitrary C expression.
+    The family must use C (or c), not a variable-dependent coefficient.
+    """
+    if not isinstance(expr, sp.Expr):
+        return expr, False, False
+    symbols = {s for s in expr.free_symbols if s.name in ("C", "c")}
+    if not symbols:
+        return expr, False, True
+    if len(symbols) != 1:
+        return expr, False, False
+    c = next(iter(symbols))
+    def flatten(node):
+        if isinstance(node, sp.Add):
+            for arg in node.args:
+                yield from flatten(arg)
+        else:
+            yield node
+    coeffs, base = [], []
+    for term in flatten(expr):
+        if c not in term.free_symbols:
+            base.append(term)
+            continue
+        if term == c:
+            coeffs.append(sp.S.One)
+        elif isinstance(term, sp.Mul) and term.args.count(c) == 1:
+            factors = [a for a in term.args if a != c]
+            # Restrict coefficients to exact nonzero rational scalars.
+            if not all(a.is_Rational and a.is_finite for a in factors):
+                return expr, False, False
+            coeffs.append(sp.Mul(*factors))
+        else:
+            return expr, False, False
+    if sp.Add(*coeffs).is_zero is not False:
+        return expr, False, False
+    return sp.Add(*base, evaluate=False) if base else sp.S.Zero, True, True
+
+
+def _compare_families(student, target, domain):
+    a, has_const, valid_a = _integration_family(student, domain)
+    b, _, valid_b = _integration_family(target, domain)
+    if not (valid_a and valid_b):
+        return None, has_const
+    result = check_equivalence(a, b, domain=domain)
+    if result.is_equivalent or result.status in ("undefined", "indeterminate"):
+        return result, has_const
+    # Only an exact finite constant offset may be absorbed into arbitrary C.
+    constants = {sp.Symbol("pi"): sp.pi, sp.Symbol("e"): sp.E, sp.Symbol("i"): sp.I}
+    offset = sp.simplify(a.xreplace(constants) - b.xreplace(constants))
+    if (not offset.free_symbols and offset.is_finite is True
+            and (offset.is_real is True if domain == "real" else offset.is_complex is True)):
+        shifted = sp.Add(b, offset, evaluate=False)
+        return check_equivalence(a, shifted, domain=domain), has_const
+    return result, has_const
 
 
 def _has_isolated_variable(student_eq: sp.Equality, target_eq: sp.Equality) -> bool:
@@ -74,10 +124,6 @@ def _evaluate_step_sync(payload: VerifyStepRequest) -> VerifyStepResponse:
     )
     has_const = True
 
-    if payload.require_constant_of_integration and payload.check_mode == "final":
-        student_raw, has_const = _strip_integration_constant(student_raw)
-        reference_raw, _ = _strip_integration_constant(reference_raw)
-
     try:
         student_obj = safe_parse_latex(student_raw)
         reference_obj = safe_parse_latex(reference_raw)
@@ -91,7 +137,13 @@ def _evaluate_step_sync(payload: VerifyStepRequest) -> VerifyStepResponse:
     except MathParseError:
         prev_obj = None
 
-    eq_result = check_equivalence(student_obj, reference_obj, domain=payload.domain)
+    if payload.require_constant_of_integration and payload.check_mode == "final":
+        eq_result, has_const = _compare_families(student_obj, reference_obj, payload.domain)
+        if eq_result is None:
+            return VerifyStepResponse(is_equivalent=False, feedback_type="indeterminate",
+                message="Use an explicit arbitrary additive constant C; this family could not be verified.")
+    else:
+        eq_result = check_equivalence(student_obj, reference_obj, domain=payload.domain)
     norm_student = sp.latex(student_obj)
     norm_ref = sp.latex(reference_obj)
 
@@ -247,11 +299,9 @@ def _evaluate_steps_sync(payload: VerifyStepsRequest) -> VerifyStepsResponse:
 
     candidates: list[str] = []
     for raw_step in payload.working_steps:
-        cleaned = raw_step.strip()[:500]
-        if cleaned and cleaned not in candidates:
+        cleaned = raw_step.strip()
+        if cleaned and len(cleaned) <= 500 and cleaned not in candidates:
             candidates.append(cleaned)
-    if final_clean and final_clean not in candidates:
-        candidates.append(final_clean)
 
     if not payload.mark_scheme:
         total_marks = 1
@@ -274,57 +324,37 @@ def _evaluate_steps_sync(payload: VerifyStepsRequest) -> VerifyStepsResponse:
     step_results: list[StepAwardResult] = []
     num_steps = len(payload.mark_scheme)
 
+    used_method_lines: set[str] = set()
     for idx, step in enumerate(payload.mark_scheme):
         is_last_step = idx == num_steps - 1
         ref_latex = step.working_latex.strip()
 
-        if final_verification.is_equivalent:
-            step_results.append(
-                StepAwardResult(
-                    step_index=step.step_index,
-                    mark_code=step.mark_code,
-                    marks_possible=step.marks,
-                    marks_awarded=step.marks,
-                    awarded=True,
-                    matched_latex=final_clean or ref_latex or None,
-                    reason="Awarded via verified final answer.",
-                )
-            )
-            continue
-
-        if not ref_latex:
-            step_results.append(
-                StepAwardResult(
-                    step_index=step.step_index,
-                    mark_code=step.mark_code,
-                    marks_possible=step.marks,
-                    marks_awarded=0,
-                    awarded=False,
-                    matched_latex=None,
-                    reason="Requires full solution equivalence.",
-                )
-            )
-            continue
-
+        code = step.mark_code.strip().upper()
         matched_candidate: str | None = None
-        for cand in candidates:
+        # Method marks require an explicit working line, not merely a final answer.
+        # Accuracy marks are indicative and require their own reference match.
+        # No inference of Cambridge dependency rules or follow-through credit.
+        pool = []
+        if code.startswith("M"):
+            pool = [line for line in candidates if line not in used_method_lines]
+        elif code.startswith("B"):
+            pool = candidates + ([final_clean] if final_verification.is_equivalent else [])
+        elif code.startswith("A"):
+            pool = ([final_clean] if final_verification.is_equivalent else []) if is_last_step else candidates
+        for cand in pool if ref_latex else []:
             step_check = _evaluate_step_sync(
-                VerifyStepRequest(
-                    student_latex=cand,
-                    target_latex=ref_latex,
-                    domain=payload.domain,
-                    topic_tag=payload.topic_tag,
-                    require_constant_of_integration=(
-                        payload.require_constant_of_integration if is_last_step else False
-                    ),
-                    check_mode="final",
-                )
+                VerifyStepRequest(student_latex=cand, target_latex=ref_latex,
+                    domain=payload.domain, topic_tag=payload.topic_tag,
+                    require_constant_of_integration=(payload.require_constant_of_integration and is_last_step and code.startswith("A")),
+                    check_mode="final")
             )
             if step_check.is_equivalent:
                 matched_candidate = cand
                 break
 
         if matched_candidate is not None:
+            if code.startswith("M"):
+                used_method_lines.add(matched_candidate)
             step_results.append(
                 StepAwardResult(
                     step_index=step.step_index,
@@ -355,13 +385,13 @@ def _evaluate_steps_sync(payload: VerifyStepsRequest) -> VerifyStepsResponse:
 
     if total_marks > 0 and earned_marks == total_marks:
         summary_message = (
-            f"Full marks ({earned_marks}/{total_marks}): all method and accuracy steps verified."
+            f"Matched all listed reference criteria ({earned_marks}/{total_marks}); indicative only."
         )
     elif earned_marks > 0:
         awarded_codes = ", ".join(r.mark_code for r in step_results if r.awarded)
         summary_message = (
             f"Partial credit ({earned_marks}/{total_marks} marks): earned {awarded_codes}; "
-            f"check final answer."
+            f"indicative reference matching, not official method marking."
         )
     else:
         summary_message = f"0/{total_marks} marks: {final_verification.message}"
