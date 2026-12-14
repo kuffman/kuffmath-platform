@@ -426,3 +426,43 @@ export interface MechanicsAnalyzeResponse {
   pulley_system: PulleySystemResult | null;
   projectile_2d: ProjectileResult | null;
 }
+
+export type SolveOperationId =
+  | "solve"
+  | "differentiate"
+  | "integrate"
+  | "limit"
+  | "simplify"
+  | "factor"
+  | "expand";
+
+export interface CustomSolveRequest {
+  expression_latex: string;
+  operation: SolveOperationId;
+  variable?: string;
+  domain?: "real" | "complex";
+  lower_bound_latex?: string | null;
+  upper_bound_latex?: string | null;
+  limit_point_latex?: string | null;
+  limit_direction?: "+-" | "+" | "-";
+  derivative_order?: number;
+}
+
+export interface DerivationStepItem {
+  step_number: number;
+  rule_label: string;
+  explanation: string;
+  expression_latex: string;
+}
+
+export interface CustomSolveResponse {
+  status: "solved" | "syntax_error" | "unsolvable";
+  operation: SolveOperationId;
+  input_latex: string;
+  parsed_latex: string | null;
+  result_latex: string | null;
+  exact_solutions_latex: string[];
+  numeric_approximations: string[];
+  steps: DerivationStepItem[];
+  message: string;
+}

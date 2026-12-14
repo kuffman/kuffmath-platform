@@ -18,6 +18,7 @@ import {
   KuffTechLegalFooter,
 } from "@/components/KuffTechLegalFooter";
 import { StepScratchpad } from "@/components/StepScratchpad";
+import { CustomSolverWorkbench } from "@/components/CustomSolverWorkbench";
 import { ExamSimulator } from "@/components/ExamSimulator";
 import { MasteryDashboard } from "@/components/MasteryDashboard";
 import { FunctionTransformationLab } from "@/curriculum/pre-uni/labs/FunctionTransformationLab";
@@ -32,7 +33,7 @@ import { ComplexAnalysisLab } from "@/curriculum/university/labs/ComplexAnalysis
 import type { PreUniModuleId } from "@/types/math";
 import "./App.css";
 
-type ActiveTab = "lab" | "scratchpad" | "exam" | "mastery";
+type ActiveTab = "lab" | "solver" | "scratchpad" | "exam" | "mastery";
 type ActiveLab =
   | "module2_functions"
   | "module4_trig"
@@ -206,6 +207,18 @@ export default function App() {
                 </button>
                 <button
                   type="button"
+                  onClick={() => setActiveTab("solver")}
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs transition sm:text-[13px] ${
+                    activeTab === "solver"
+                      ? "bg-white font-semibold text-slate-950 shadow-xs ring-1 ring-slate-900/5"
+                      : "font-medium text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  <Calculator size={15} />
+                  <span>CAS Solver</span>
+                </button>
+                <button
+                  type="button"
                   onClick={() => setActiveTab("scratchpad")}
                   className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs transition sm:text-[13px] ${
                     activeTab === "scratchpad"
@@ -351,6 +364,8 @@ export default function App() {
               {activeLab === "uni_complex_2d" && <ComplexAnalysisLab />}
             </>
           )}
+
+          {activeTab === "solver" && <CustomSolverWorkbench />}
 
           {activeTab === "scratchpad" && (
             <StepScratchpad initialModule={scratchpadModule} />
