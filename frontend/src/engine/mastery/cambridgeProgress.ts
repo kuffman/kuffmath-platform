@@ -62,3 +62,18 @@ export function saveCambridgeRecord(record: PracticeRecord): boolean {
   return true;
 }
 export function clearCambridgeProgress(): void { window.localStorage.removeItem(STORAGE_KEY); }
+
+/** Read-only aggregate of retained first graded answers, never an estimated grade. */
+export function summarizeTopics(progress: Progress, topics: readonly string[]) {
+  const unique = [...new Set(topics)];
+  const summaries = unique.map(topic => summarize(progress, topic));
+  const attempts = summaries.reduce((n,s) => n+s.attempts, 0);
+  const correct = summaries.reduce((n,s) => n+s.correct, 0);
+  const assisted = summaries.reduce((n,s) => n+s.assisted, 0);
+  return {
+    attempts, correct, assisted, accuracy: attempts ? correct/attempts : null,
+    topicCount: unique.length,
+    independentlyPractised: summaries.filter(s => s.attempts>0).length,
+    strongEvidence: summaries.filter(s => s.status === "Strong practice evidence").length,
+  };
+}
