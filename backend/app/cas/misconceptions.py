@@ -2,6 +2,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 import sympy as sp
 
+from app.cas.equivalence import _domain
+
+# Match the existing equivalence checker's school-math constant convention.
+_CONSTANTS = {sp.Symbol("e"): sp.E, sp.Symbol("pi"): sp.pi, sp.Symbol("i"): sp.I}
+
 
 @dataclass
 class MisconceptionDiagnosis:
@@ -13,23 +18,35 @@ class MisconceptionDiagnosis:
 def _build_numerical_counterexample(
     student_expr: sp.Expr,
     target_expr: sp.Expr,
+    domain: str = "real",
 ) -> str | None:
-    free_syms = sorted((student_expr.free_symbols | target_expr.free_symbols), key=lambda s: s.name)
+    free_syms = sorted((student_expr.free_symbols | target_expr.free_symbols) - _CONSTANTS.keys(), key=lambda s: s.name)
+    # Scalar answers do not need a substitution witness. Do not expose their
+    # reference value or invent assignments to mathematical constants.
     if not free_syms:
         return None
-
+    universe = sp.S.Reals if domain == "real" else sp.S.Complexes
     for candidate in [2, 3, 1, 4]:
         subs_map = {sym: sp.Integer(candidate + i) for i, sym in enumerate(free_syms)}
+        mapped = _CONSTANTS | subs_map
         try:
-            s_val = sp.simplify(student_expr.subs(subs_map))
-            t_val = sp.simplify(target_expr.subs(subs_map))
-            if s_val.is_finite and t_val.is_finite and s_val != t_val:
+            # Check the original expression trees at the proposed point,
+            # before cancellation can conceal undefined subexpressions.
+            for expr in (student_expr, target_expr):
+                _domain(expr, None, universe, mapped)
+            s_val, t_val = (sp.simplify(expr.xreplace(mapped)) for expr in (student_expr, target_expr))
+            valid = all(not val.free_symbols and val.is_finite is True and
+                        (val.is_real is True if domain == "real" else val.is_complex is True)
+                        for val in (s_val, t_val))
+            if valid and sp.simplify(s_val - t_val).is_zero is False:
                 assign_str = ", ".join(f"{sp.latex(k)} = {sp.latex(v)}" for k, v in subs_map.items())
                 return (
                     rf"\text{{Test }} {assign_str}: \quad "
                     rf"\text{{Your step gives }} {sp.latex(s_val)}, \text{{ but true value is }} {sp.latex(t_val)}."
                 )
         except Exception:
+            # Optional diagnostic only: never invent a counterexample when
+            # the point or inequality could not be certified.
             continue
     return None
 
@@ -39,11 +56,16 @@ def classify_misconception(
     target_obj: sp.Basic,
     previous_obj: sp.Basic | None = None,
     topic_tag: str | None = None,
+    domain: str = "real",
 ) -> MisconceptionDiagnosis | None:
     if not (isinstance(student_obj, sp.Expr) and isinstance(target_obj, sp.Expr)):
         return None
 
-    counterexample = _build_numerical_counterexample(student_obj, target_obj)
+    counterexample = _build_numerical_counterexample(student_obj, target_obj, domain)
+    student_obj = student_obj.xreplace(_CONSTANTS)
+    target_obj = target_obj.xreplace(_CONSTANTS)
+    if previous_obj is not None:
+        previous_obj = previous_obj.xreplace(_CONSTANTS)
 
     if target_obj != 0 and student_obj != 0:
         ratio = sp.simplify(target_obj / student_obj)

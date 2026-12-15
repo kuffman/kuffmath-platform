@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const {COACH_TOPICS, coachPlan, nextHintLevel, coachFeedback} = require(process.env.KMT_COACH_MODULE);
+const expected = [...Array.from({length:8},(_,i)=>`1.${i+1}`),...Array.from({length:9},(_,i)=>`3.${i+1}`),...Array.from({length:5},(_,i)=>`4.${i+1}`),...Array.from({length:5},(_,i)=>`5.${i+1}`)];
+test('exact 27-topic coverage',()=>assert.deepEqual([...COACH_TOPICS].sort(),expected.sort()));
+for(const topic of expected) test(`three distinct strategies ${topic}`,()=>{const p=coachPlan(topic);assert.equal(p.length,3);assert.equal(new Set(p).size,3);assert.ok(p.every(s=>typeof s==='string'&&s.length>30));});
+test('unknown topics and prototype keys rejected',()=>{for(const x of [undefined,'mixed','1.9','__proto__','constructor'])assert.equal(coachPlan(x),undefined);});
+test('hint progression bounded',()=>assert.deepEqual([0,1,2,3,4,-1,NaN].map(nextHintLevel),[1,2,3,3,1,1,1]));
+test('verified feedback',()=>assert.match(coachFeedback({feedback_type:'correct',is_equivalent:true}),/Answer verified/));
+for(const type of ['incorrect','misconception'])test(`${type} feedback`,()=>assert.match(coachFeedback({feedback_type:type,is_equivalent:false}),/first graded attempt/));
+for(const [type,eq] of [['syntax_error',false],['undefined',false],['indeterminate',false],['correct',false],['incorrect',true],['unknown',false]])test(`ungraded ${type} ${eq}`,()=>assert.match(coachFeedback({feedback_type:type,is_equivalent:eq}),/ungraded/));

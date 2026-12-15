@@ -213,6 +213,7 @@ def _evaluate_step_sync(payload: VerifyStepRequest) -> VerifyStepResponse:
         target_obj=reference_obj,
         previous_obj=prev_obj,
         topic_tag=payload.topic_tag,
+        domain=payload.domain,
     )
 
     if diagnosis:

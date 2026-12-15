@@ -1,3 +1,4 @@
+import { coachPlan, nextHintLevel, coachFeedback } from "@/engine/mastery/examCoach";
 import { MarkSchemeDrawer } from "./MarkSchemeDrawer";
 import { CambridgeProgressPanel } from "./CambridgeProgressPanel";
 import { makeRecord, saveCambridgeRecord } from "@/engine/mastery/cambridgeProgress";
@@ -88,6 +89,8 @@ export function StepScratchpad({ initialModule }: StepScratchpadProps) {
   const [derivationLines, setDerivationLines] = useState<DerivationLine[]>([]);
   const [studentLatex, setStudentLatex] = useState("");
   const [showHint, setShowHint] = useState(false);
+  const [hintLevel, setHintLevel] = useState(0);
+  const plan = coachPlan(activeProblem.syllabusTopicId);
   const [loading, setLoading] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [result, setResult] = useState<VerifyStepResponse | null>(null);
@@ -113,6 +116,7 @@ export function StepScratchpad({ initialModule }: StepScratchpadProps) {
     setResult(null);
     setErrorMsg(null);
     setShowHint(false);
+    setHintLevel(0);
     setShowSolution(false);
     setDerivationLines([]);
     setStudentLatex("");
@@ -264,10 +268,12 @@ export function StepScratchpad({ initialModule }: StepScratchpadProps) {
           <button
             type="button"
             className="hint-toggle-btn"
-            onClick={() => { if (!showHint) usedHelp.current = true; setShowHint((prev) => !prev); }}
+            disabled={loading || generating}
+            aria-expanded={showHint}
+            onClick={() => { if (!showHint) { usedHelp.current = true; if (hintLevel === 0) setHintLevel(1); } setShowHint((prev) => !prev); }}
           >
             <Sparkles size={15} />
-            {showHint ? "Hide Hint" : "Show Hint"}
+            {showHint ? "Hide Hint" : plan ? "Reveal coaching hint" : "Show Hint"}
           </button>
         </div>
 
@@ -278,11 +284,19 @@ export function StepScratchpad({ initialModule }: StepScratchpadProps) {
           <MathDisplay latex={activeProblem.promptLatex} displayMode />
         </div>
 
-        {showHint && (
-          <div className="hint-box">
-            <strong>Hint:</strong> {activeProblem.hintText || <MathDisplay latex={activeProblem.hintLatex} />}
-          </div>
-        )}
+        {plan && <p className="mt-2 text-sm text-slate-600">Examination coach: attempt the question on paper first. Progressive hints and the worked solution count as assistance when revealed before your first graded answer.</p>}
+        {showHint && (plan ? (
+          <section className="hint-box space-y-2" aria-label="Progressive examination coaching">
+            <p className="text-sm font-semibold">Guided hints · {hintLevel}/3</p>
+            <p><strong>1. Plan:</strong> {plan[0]}</p>
+            {hintLevel >= 2 && <p><strong>2. Choose a method:</strong> {plan[1]}</p>}
+            {hintLevel >= 3 && <><p><strong>3. Question-specific hint:</strong> {activeProblem.hintText || <MathDisplay latex={activeProblem.hintLatex} />}</p><p><strong>Check:</strong> {plan[2]}</p></>}
+            {hintLevel < 3 && <button type="button" className="hint-toggle-btn" disabled={loading || generating} onClick={() => { usedHelp.current = true; setHintLevel(nextHintLevel(hintLevel)); }}>Reveal next hint ({hintLevel + 1}/3)</button>}
+            <p className="text-xs">Hints are guidance, not assessed method marks. Try the next step yourself.</p>
+          </section>
+        ) : (
+          <div className="hint-box"><strong>Hint:</strong> {activeProblem.hintText || <MathDisplay latex={activeProblem.hintLatex} />}</div>
+        ))}
 
         {derivationLines.length > 0 && (
           <div className="derivation-ledger">
@@ -377,6 +391,7 @@ export function StepScratchpad({ initialModule }: StepScratchpadProps) {
                     : "Check Your Step"}
               </strong>
               <p>{result.message}</p>
+              {plan && <p className="mt-2 text-sm"><strong>Coach:</strong> {coachFeedback(result)}</p>}
 
               {result.counterexample_latex && (
                 <div className="counterexample-box">
@@ -388,7 +403,7 @@ export function StepScratchpad({ initialModule }: StepScratchpadProps) {
         )}
         {targeted && progressNotice && <p className="mt-2 text-sm text-slate-700" role="status">{progressNotice}</p>}
         {targeted ? <section className="mt-4 rounded-xl border border-slate-200 p-4 space-y-3">
-          <button type="button" className="hint-toggle-btn" aria-expanded={showSolution} onClick={() => { if (!showSolution) usedHelp.current = true; setShowSolution(v => !v); }}>{showSolution ? "Hide worked solution" : "Reveal worked solution and marking guide"}</button>
+          <button type="button" className="hint-toggle-btn" disabled={loading || generating} aria-expanded={showSolution} onClick={() => { if (!showSolution) usedHelp.current = true; setShowSolution(v => !v); }}>{showSolution ? "Hide worked solution" : "Reveal worked solution and marking guide"}</button>
           {showSolution && <>
             <p className="text-sm">Indicative self-check · {activeProblem.totalMarks} marks. Equivalent valid methods may earn credit; no automatic method marks.</p>
             <ol className="space-y-3">{activeProblem.markScheme?.map(step => <li key={step.step_index}><p>{step.mark_code} ({step.marks}) · {step.criterion}</p><MathDisplay latex={step.working_latex} displayMode /></li>)}</ol>
