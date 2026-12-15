@@ -53,7 +53,7 @@ export function StudentAcademyDashboard({ personalized, casOnline, onLearn, onPr
     <div className="relative overflow-hidden rounded-3xl bg-slate-900 p-6 text-white sm:p-9">
       <div aria-hidden="true" className="pointer-events-none absolute -right-8 -top-12 h-56 w-56 rounded-full border-[24px] border-sky-800/40" />
       <div className="relative max-w-2xl">
-        <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-sky-200"><GraduationCap size={20} aria-hidden="true" /> Cambridge Mathematics 9709{personalized ? " · Year 12" : ""}</p>
+        <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-sky-200"><GraduationCap size={20} aria-hidden="true" /> Cambridge Mathematics 9709{personalized ? " · Year 12 to Year 13" : ""}</p>
         <h2 id="academy-title" className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">{personalized ? "Welcome, Jayden!" : "Your mathematics academy"}</h2>
         <p className="mt-3 max-w-xl text-base leading-relaxed text-slate-200">Build the mathematical confidence to solve unfamiliar problems, explain your reasoning and prepare for engineering.</p>
         {personalized && <p className="mt-3 text-sm font-medium text-sky-200">Personal learning goal: A* · Engineering and aerospace interests</p>}

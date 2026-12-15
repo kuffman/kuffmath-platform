@@ -38,6 +38,8 @@ import type { PaperId } from "@/curriculum/cambridge-9709/curriculum";
 import { practiceDestination, revealPracticeTarget } from "@/engine/practiceNavigation";
 import { StudentAcademyDashboard } from "@/components/StudentAcademyDashboard";
 import "./App.css";
+import "./academy-theme.css";
+import { readAppearance, saveAppearance, resolveAppearance, isAppearance, type Appearance } from "./engine/appearance";
 
 type ActiveTab =
   | "dashboard"
@@ -79,6 +81,22 @@ const LAB_ITEMS: LabNavItem[] = [
   { id: "uni_complex_2d", track: "university", badge: "Uni", label: "Complex Analysis" },
 ];
 export default function App() {
+  const [appearance, setAppearance] = useState<Appearance>(() => readAppearance());
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const apply = () => { document.documentElement.dataset.kuffmathTheme = resolveAppearance(appearance, media.matches); };
+    apply();
+    if (appearance === "system") media.addEventListener("change", apply);
+    return () => { media.removeEventListener("change", apply); delete document.documentElement.dataset.kuffmathTheme; };
+  }, [appearance]);
+  const appearanceControl = (
+    <label className="academy-appearance kmt-no-print">
+      <span>Appearance</span>
+      <select value={appearance} onChange={event => { const value = event.target.value; if (isAppearance(value)) { setAppearance(value); saveAppearance(value); } }}>
+        <option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option>
+      </select>
+    </label>
+  );
   const [casOnline, setCasOnline] = useState<boolean>(false);
   const [casNode, setCasNode] = useState<CasNodeSource>(() => getCasNode());
   useEffect(() => subscribeCasNode(setCasNode), []);
@@ -153,6 +171,7 @@ export default function App() {
   if (!connected) return (
     <main className="max-w-md mx-auto p-6">
       <h1 className="text-xl font-bold">KuffMath · Private workbench</h1>
+      {appearanceControl}
       <form className="grid gap-3 mt-4" onSubmit={async event => {
         event.preventDefault();
         const form = event.currentTarget;
@@ -178,11 +197,14 @@ export default function App() {
         <header className="mb-5 rounded-2xl border border-slate-200 bg-white px-4 py-4 shadow-xs sm:px-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
-              <KuffTechSuiteBadge />
-              <h1 className="mt-1 text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">KuffMath Academy</h1>
-              <p className="text-sm text-slate-600">Understand. Master. Apply.</p>
+              <div className="academy-parent-brand"><img src={`${import.meta.env.BASE_URL}kufftech-brand/kufftech-suites-icon.png`} alt="" width="30" height="30" /><KuffTechSuiteBadge /></div>
+              <div className="academy-product-brand"><img src={`${import.meta.env.BASE_URL}kufftech-brand/kuffmath-academy-icon.png`} alt="" width="58" height="58" />
+                <div className="min-w-0"><h1 className="mt-1 text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">KuffMath Academy</h1>
+                <p className="text-sm text-slate-600">Understand. Master. Apply.</p></div>
+              </div>
             </div>
             <div className="flex flex-wrap items-center gap-3">
+              {appearanceControl}
               <span role="status" className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold ${isLocalM1 ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-amber-200 bg-amber-50 text-amber-900"}`}>
                 <span aria-hidden="true" className={`h-2 w-2 rounded-full ${isLocalM1 ? "bg-emerald-500" : "bg-amber-500"}`} />
                 {isLocalM1 ? "Calculation service ready" : "Calculation service unavailable"}

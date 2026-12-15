@@ -1,0 +1,16 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+const require=createRequire(import.meta.url);
+const {readFileSync}=require("node:fs");
+const ts=require("typescript");
+const source=readFileSync(new URL("../src/engine/appearance.ts",import.meta.url),"utf8");
+const {outputText}=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}});
+const {APPEARANCE_KEY,isAppearance,readAppearance,saveAppearance,resolveAppearance}=await import("data:text/javascript;base64,"+Buffer.from(outputText).toString("base64"));
+for (const v of ["system","light","dark"]) test(`valid preference ${v}`,()=>assert.equal(isAppearance(v),true));
+for (const v of [null,undefined,"auto","DARK",42]) test(`invalid preference ${v}`,()=>assert.equal(isAppearance(v),false));
+for (const [p,d,result] of [["system",true,"dark"],["system",false,"light"],["light",true,"light"],["dark",false,"dark"]]) test(`resolve ${p}/${d}`,()=>assert.equal(resolveAppearance(p,d),result));
+test("fresh profile defaults to system",()=>assert.equal(readAppearance({getItem:()=>null}),"system"));
+test("invalid storage defaults to system",()=>assert.equal(readAppearance({getItem:()=>"bad"}),"system"));
+test("blocked storage is safe",()=>{const store={getItem(){throw Error()},setItem(){throw Error()}};assert.equal(readAppearance(store),"system");assert.doesNotThrow(()=>saveAppearance("dark",store));});
+test("preference round trip and no history mutation",()=>{const data=new Map([["unrelated-learning-history","preserve"]]);const store={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};saveAppearance("dark",store);assert.equal(readAppearance(store),"dark");assert.equal(data.get(APPEARANCE_KEY),"dark");assert.equal(data.get("unrelated-learning-history"),"preserve");assert.equal(data.size,2);});

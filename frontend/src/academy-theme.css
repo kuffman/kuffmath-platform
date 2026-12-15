@@ -1,0 +1,322 @@
+/* KuffTech Academy: explicit opt-in palette, no inversion or data changes. */
+.academy-parent-brand, .academy-product-brand { display:flex; align-items:center; gap:.65rem; min-width:0; }
+.academy-parent-brand img, .academy-product-brand img { flex:none; border-radius:8px; object-fit:contain; }
+.academy-product-brand { margin-top:.6rem; }
+.academy-appearance { display:inline-flex; align-items:center; flex-wrap:wrap; gap:.5rem; font-size:.8rem; font-weight:600; color:var(--text-secondary); }
+.academy-appearance select { min-height:36px; padding:.3rem .65rem; border:1px solid var(--border); border-radius:.5rem; background:var(--bg-card); color:var(--text-primary); }
+.academy-appearance select:focus-visible { outline:2px solid #3885df; outline-offset:2px; }
+@media screen {
+:root[data-kuffmath-theme="light"] { color-scheme:light; }
+:root[data-kuffmath-theme="dark"] { color-scheme:dark; --bg-page:#101c30; --bg-card:#17263c; --text-primary:#f8fafc; --text-secondary:#bdcce0; --accent:#9dcbff; --accent-hover:#2563af; --border:#40516a; --border-subtle:#40516a; --surface-muted:#1d3049; }
+:root[data-kuffmath-theme="dark"] [class~="bg-white"] { background-color:#17263c; }
+:root[data-kuffmath-theme="dark"] [class~="hover:bg-white"]:hover { background-color:#17263c; }
+:root[data-kuffmath-theme="dark"] [class~="bg-slate-50"] { background-color:#101c30; }
+:root[data-kuffmath-theme="dark"] [class~="hover:bg-slate-50"]:hover { background-color:#101c30; }
+:root[data-kuffmath-theme="dark"] [class~="bg-slate-100"] { background-color:#1d3049; }
+:root[data-kuffmath-theme="dark"] [class~="hover:bg-slate-100"]:hover { background-color:#1d3049; }
+:root[data-kuffmath-theme="dark"] [class~="bg-slate-200"] { background-color:#2b405b; }
+:root[data-kuffmath-theme="dark"] [class~="hover:bg-slate-200"]:hover { background-color:#2b405b; }
+:root[data-kuffmath-theme="dark"] [class~="bg-slate-300"] { background-color:#40516a; }
+:root[data-kuffmath-theme="dark"] [class~="hover:bg-slate-300"]:hover { background-color:#40516a; }
+:root[data-kuffmath-theme="dark"] [class~="bg-slate-400"] { background-color:#60738f; }
+:root[data-kuffmath-theme="dark"] [class~="hover:bg-slate-400"]:hover { background-color:#60738f; }
+:root[data-kuffmath-theme="dark"] [class~="bg-slate-800"] { background-color:#294461; }
+:root[data-kuffmath-theme="dark"] [class~="hover:bg-slate-800"]:hover { background-color:#294461; }
+:root[data-kuffmath-theme="dark"] [class~="bg-slate-900"] { background-color:#243e5e; }
+:root[data-kuffmath-theme="dark"] [class~="hover:bg-slate-900"]:hover { background-color:#243e5e; }
+:root[data-kuffmath-theme="dark"] [class~="bg-slate-950"] { background-color:#101c30; }
+:root[data-kuffmath-theme="dark"] [class~="hover:bg-slate-950"]:hover { background-color:#101c30; }
+:root[data-kuffmath-theme="dark"] [class~="bg-black"] { background-color:#0a1322; }
+:root[data-kuffmath-theme="dark"] [class~="hover:bg-black"]:hover { background-color:#0a1322; }
+:root[data-kuffmath-theme="dark"] [class~="bg-slate-50/70"] { background-color:#15243b; }
+:root[data-kuffmath-theme="dark"] [class~="hover:bg-slate-50/70"]:hover { background-color:#15243b; }
+:root[data-kuffmath-theme="dark"] [class~="bg-slate-200/80"] { background-color:#2b405b; }
+:root[data-kuffmath-theme="dark"] [class~="hover:bg-slate-200/80"]:hover { background-color:#2b405b; }
+:root[data-kuffmath-theme="dark"] [class~="bg-white/15"] { background-color:#3c5572; }
+:root[data-kuffmath-theme="dark"] [class~="hover:bg-white/15"]:hover { background-color:#3c5572; }
+:root[data-kuffmath-theme="dark"] [class~="bg-sky-50"], :root[data-kuffmath-theme="dark"] [class~="hover:bg-sky-50"]:hover { background-color:#173953; }
+:root[data-kuffmath-theme="dark"] [class~="bg-sky-100"], :root[data-kuffmath-theme="dark"] [class~="hover:bg-sky-100"]:hover { background-color:#173953; }
+:root[data-kuffmath-theme="dark"] [class~="bg-sky-200"], :root[data-kuffmath-theme="dark"] [class~="hover:bg-sky-200"]:hover { background-color:#173953; }
+:root[data-kuffmath-theme="dark"] [class~="text-sky-600"] { color:#a5d8ff; }
+:root[data-kuffmath-theme="dark"] [class~="text-sky-700"] { color:#a5d8ff; }
+:root[data-kuffmath-theme="dark"] [class~="text-sky-800"] { color:#a5d8ff; }
+:root[data-kuffmath-theme="dark"] [class~="text-sky-900"] { color:#a5d8ff; }
+:root[data-kuffmath-theme="dark"] [class~="text-sky-950"] { color:#a5d8ff; }
+:root[data-kuffmath-theme="dark"] [class~="border-sky-100"] { border-color:#466f90; }
+:root[data-kuffmath-theme="dark"] [class~="border-sky-200"] { border-color:#466f90; }
+:root[data-kuffmath-theme="dark"] [class~="border-sky-300"] { border-color:#466f90; }
+:root[data-kuffmath-theme="dark"] [class~="border-sky-400"] { border-color:#466f90; }
+:root[data-kuffmath-theme="dark"] [class~="border-sky-600"] { border-color:#466f90; }
+:root[data-kuffmath-theme="dark"] [class~="border-sky-700"] { border-color:#466f90; }
+:root[data-kuffmath-theme="dark"] [class~="border-sky-800"] { border-color:#466f90; }
+:root[data-kuffmath-theme="dark"] [class~="bg-blue-50"], :root[data-kuffmath-theme="dark"] [class~="hover:bg-blue-50"]:hover { background-color:#1b365a; }
+:root[data-kuffmath-theme="dark"] [class~="bg-blue-100"], :root[data-kuffmath-theme="dark"] [class~="hover:bg-blue-100"]:hover { background-color:#1b365a; }
+:root[data-kuffmath-theme="dark"] [class~="bg-blue-200"], :root[data-kuffmath-theme="dark"] [class~="hover:bg-blue-200"]:hover { background-color:#1b365a; }
+:root[data-kuffmath-theme="dark"] [class~="text-blue-600"] { color:#a9d0ff; }
+:root[data-kuffmath-theme="dark"] [class~="text-blue-700"] { color:#a9d0ff; }
+:root[data-kuffmath-theme="dark"] [class~="text-blue-800"] { color:#a9d0ff; }
+:root[data-kuffmath-theme="dark"] [class~="text-blue-900"] { color:#a9d0ff; }
+:root[data-kuffmath-theme="dark"] [class~="text-blue-950"] { color:#a9d0ff; }
+:root[data-kuffmath-theme="dark"] [class~="border-blue-100"] { border-color:#466f90; }
+:root[data-kuffmath-theme="dark"] [class~="border-blue-200"] { border-color:#466f90; }
+:root[data-kuffmath-theme="dark"] [class~="border-blue-300"] { border-color:#466f90; }
+:root[data-kuffmath-theme="dark"] [class~="border-blue-400"] { border-color:#466f90; }
+:root[data-kuffmath-theme="dark"] [class~="border-blue-600"] { border-color:#466f90; }
+:root[data-kuffmath-theme="dark"] [class~="border-blue-700"] { border-color:#466f90; }
+:root[data-kuffmath-theme="dark"] [class~="border-blue-800"] { border-color:#466f90; }
+:root[data-kuffmath-theme="dark"] [class~="bg-indigo-50"], :root[data-kuffmath-theme="dark"] [class~="hover:bg-indigo-50"]:hover { background-color:#2d3155; }
+:root[data-kuffmath-theme="dark"] [class~="bg-indigo-100"], :root[data-kuffmath-theme="dark"] [class~="hover:bg-indigo-100"]:hover { background-color:#2d3155; }
+:root[data-kuffmath-theme="dark"] [class~="bg-indigo-200"], :root[data-kuffmath-theme="dark"] [class~="hover:bg-indigo-200"]:hover { background-color:#2d3155; }
+:root[data-kuffmath-theme="dark"] [class~="text-indigo-600"] { color:#c9ccff; }
+:root[data-kuffmath-theme="dark"] [class~="text-indigo-700"] { color:#c9ccff; }
+:root[data-kuffmath-theme="dark"] [class~="text-indigo-800"] { color:#c9ccff; }
+:root[data-kuffmath-theme="dark"] [class~="text-indigo-900"] { color:#c9ccff; }
+:root[data-kuffmath-theme="dark"] [class~="text-indigo-950"] { color:#c9ccff; }
+:root[data-kuffmath-theme="dark"] [class~="border-indigo-100"] { border-color:#646c9c; }
+:root[data-kuffmath-theme="dark"] [class~="border-indigo-200"] { border-color:#646c9c; }
+:root[data-kuffmath-theme="dark"] [class~="border-indigo-300"] { border-color:#646c9c; }
+:root[data-kuffmath-theme="dark"] [class~="border-indigo-400"] { border-color:#646c9c; }
+:root[data-kuffmath-theme="dark"] [class~="border-indigo-600"] { border-color:#646c9c; }
+:root[data-kuffmath-theme="dark"] [class~="border-indigo-700"] { border-color:#646c9c; }
+:root[data-kuffmath-theme="dark"] [class~="border-indigo-800"] { border-color:#646c9c; }
+:root[data-kuffmath-theme="dark"] [class~="bg-violet-50"], :root[data-kuffmath-theme="dark"] [class~="hover:bg-violet-50"]:hover { background-color:#372c50; }
+:root[data-kuffmath-theme="dark"] [class~="bg-violet-100"], :root[data-kuffmath-theme="dark"] [class~="hover:bg-violet-100"]:hover { background-color:#372c50; }
+:root[data-kuffmath-theme="dark"] [class~="bg-violet-200"], :root[data-kuffmath-theme="dark"] [class~="hover:bg-violet-200"]:hover { background-color:#372c50; }
+:root[data-kuffmath-theme="dark"] [class~="text-violet-600"] { color:#e1caff; }
+:root[data-kuffmath-theme="dark"] [class~="text-violet-700"] { color:#e1caff; }
+:root[data-kuffmath-theme="dark"] [class~="text-violet-800"] { color:#e1caff; }
+:root[data-kuffmath-theme="dark"] [class~="text-violet-900"] { color:#e1caff; }
+:root[data-kuffmath-theme="dark"] [class~="text-violet-950"] { color:#e1caff; }
+:root[data-kuffmath-theme="dark"] [class~="border-violet-100"] { border-color:#77639b; }
+:root[data-kuffmath-theme="dark"] [class~="border-violet-200"] { border-color:#77639b; }
+:root[data-kuffmath-theme="dark"] [class~="border-violet-300"] { border-color:#77639b; }
+:root[data-kuffmath-theme="dark"] [class~="border-violet-400"] { border-color:#77639b; }
+:root[data-kuffmath-theme="dark"] [class~="border-violet-600"] { border-color:#77639b; }
+:root[data-kuffmath-theme="dark"] [class~="border-violet-700"] { border-color:#77639b; }
+:root[data-kuffmath-theme="dark"] [class~="border-violet-800"] { border-color:#77639b; }
+:root[data-kuffmath-theme="dark"] [class~="bg-purple-50"], :root[data-kuffmath-theme="dark"] [class~="hover:bg-purple-50"]:hover { background-color:#372c50; }
+:root[data-kuffmath-theme="dark"] [class~="bg-purple-100"], :root[data-kuffmath-theme="dark"] [class~="hover:bg-purple-100"]:hover { background-color:#372c50; }
+:root[data-kuffmath-theme="dark"] [class~="bg-purple-200"], :root[data-kuffmath-theme="dark"] [class~="hover:bg-purple-200"]:hover { background-color:#372c50; }
+:root[data-kuffmath-theme="dark"] [class~="text-purple-600"] { color:#e1caff; }
+:root[data-kuffmath-theme="dark"] [class~="text-purple-700"] { color:#e1caff; }
+:root[data-kuffmath-theme="dark"] [class~="text-purple-800"] { color:#e1caff; }
+:root[data-kuffmath-theme="dark"] [class~="text-purple-900"] { color:#e1caff; }
+:root[data-kuffmath-theme="dark"] [class~="text-purple-950"] { color:#e1caff; }
+:root[data-kuffmath-theme="dark"] [class~="border-purple-100"] { border-color:#77639b; }
+:root[data-kuffmath-theme="dark"] [class~="border-purple-200"] { border-color:#77639b; }
+:root[data-kuffmath-theme="dark"] [class~="border-purple-300"] { border-color:#77639b; }
+:root[data-kuffmath-theme="dark"] [class~="border-purple-400"] { border-color:#77639b; }
+:root[data-kuffmath-theme="dark"] [class~="border-purple-600"] { border-color:#77639b; }
+:root[data-kuffmath-theme="dark"] [class~="border-purple-700"] { border-color:#77639b; }
+:root[data-kuffmath-theme="dark"] [class~="border-purple-800"] { border-color:#77639b; }
+:root[data-kuffmath-theme="dark"] [class~="bg-emerald-50"], :root[data-kuffmath-theme="dark"] [class~="hover:bg-emerald-50"]:hover { background-color:#133b35; }
+:root[data-kuffmath-theme="dark"] [class~="bg-emerald-100"], :root[data-kuffmath-theme="dark"] [class~="hover:bg-emerald-100"]:hover { background-color:#133b35; }
+:root[data-kuffmath-theme="dark"] [class~="bg-emerald-200"], :root[data-kuffmath-theme="dark"] [class~="hover:bg-emerald-200"]:hover { background-color:#133b35; }
+:root[data-kuffmath-theme="dark"] [class~="text-emerald-600"] { color:#a7f3d0; }
+:root[data-kuffmath-theme="dark"] [class~="text-emerald-700"] { color:#a7f3d0; }
+:root[data-kuffmath-theme="dark"] [class~="text-emerald-800"] { color:#a7f3d0; }
+:root[data-kuffmath-theme="dark"] [class~="text-emerald-900"] { color:#a7f3d0; }
+:root[data-kuffmath-theme="dark"] [class~="text-emerald-950"] { color:#a7f3d0; }
+:root[data-kuffmath-theme="dark"] [class~="border-emerald-100"] { border-color:#3b806f; }
+:root[data-kuffmath-theme="dark"] [class~="border-emerald-200"] { border-color:#3b806f; }
+:root[data-kuffmath-theme="dark"] [class~="border-emerald-300"] { border-color:#3b806f; }
+:root[data-kuffmath-theme="dark"] [class~="border-emerald-400"] { border-color:#3b806f; }
+:root[data-kuffmath-theme="dark"] [class~="border-emerald-600"] { border-color:#3b806f; }
+:root[data-kuffmath-theme="dark"] [class~="border-emerald-700"] { border-color:#3b806f; }
+:root[data-kuffmath-theme="dark"] [class~="border-emerald-800"] { border-color:#3b806f; }
+:root[data-kuffmath-theme="dark"] [class~="bg-green-50"], :root[data-kuffmath-theme="dark"] [class~="hover:bg-green-50"]:hover { background-color:#133b35; }
+:root[data-kuffmath-theme="dark"] [class~="bg-green-100"], :root[data-kuffmath-theme="dark"] [class~="hover:bg-green-100"]:hover { background-color:#133b35; }
+:root[data-kuffmath-theme="dark"] [class~="bg-green-200"], :root[data-kuffmath-theme="dark"] [class~="hover:bg-green-200"]:hover { background-color:#133b35; }
+:root[data-kuffmath-theme="dark"] [class~="text-green-600"] { color:#a7f3d0; }
+:root[data-kuffmath-theme="dark"] [class~="text-green-700"] { color:#a7f3d0; }
+:root[data-kuffmath-theme="dark"] [class~="text-green-800"] { color:#a7f3d0; }
+:root[data-kuffmath-theme="dark"] [class~="text-green-900"] { color:#a7f3d0; }
+:root[data-kuffmath-theme="dark"] [class~="text-green-950"] { color:#a7f3d0; }
+:root[data-kuffmath-theme="dark"] [class~="border-green-100"] { border-color:#3b806f; }
+:root[data-kuffmath-theme="dark"] [class~="border-green-200"] { border-color:#3b806f; }
+:root[data-kuffmath-theme="dark"] [class~="border-green-300"] { border-color:#3b806f; }
+:root[data-kuffmath-theme="dark"] [class~="border-green-400"] { border-color:#3b806f; }
+:root[data-kuffmath-theme="dark"] [class~="border-green-600"] { border-color:#3b806f; }
+:root[data-kuffmath-theme="dark"] [class~="border-green-700"] { border-color:#3b806f; }
+:root[data-kuffmath-theme="dark"] [class~="border-green-800"] { border-color:#3b806f; }
+:root[data-kuffmath-theme="dark"] [class~="bg-amber-50"], :root[data-kuffmath-theme="dark"] [class~="hover:bg-amber-50"]:hover { background-color:#41301c; }
+:root[data-kuffmath-theme="dark"] [class~="bg-amber-100"], :root[data-kuffmath-theme="dark"] [class~="hover:bg-amber-100"]:hover { background-color:#41301c; }
+:root[data-kuffmath-theme="dark"] [class~="bg-amber-200"], :root[data-kuffmath-theme="dark"] [class~="hover:bg-amber-200"]:hover { background-color:#41301c; }
+:root[data-kuffmath-theme="dark"] [class~="text-amber-600"] { color:#fde0a2; }
+:root[data-kuffmath-theme="dark"] [class~="text-amber-700"] { color:#fde0a2; }
+:root[data-kuffmath-theme="dark"] [class~="text-amber-800"] { color:#fde0a2; }
+:root[data-kuffmath-theme="dark"] [class~="text-amber-900"] { color:#fde0a2; }
+:root[data-kuffmath-theme="dark"] [class~="text-amber-950"] { color:#fde0a2; }
+:root[data-kuffmath-theme="dark"] [class~="border-amber-100"] { border-color:#9b773d; }
+:root[data-kuffmath-theme="dark"] [class~="border-amber-200"] { border-color:#9b773d; }
+:root[data-kuffmath-theme="dark"] [class~="border-amber-300"] { border-color:#9b773d; }
+:root[data-kuffmath-theme="dark"] [class~="border-amber-400"] { border-color:#9b773d; }
+:root[data-kuffmath-theme="dark"] [class~="border-amber-600"] { border-color:#9b773d; }
+:root[data-kuffmath-theme="dark"] [class~="border-amber-700"] { border-color:#9b773d; }
+:root[data-kuffmath-theme="dark"] [class~="border-amber-800"] { border-color:#9b773d; }
+:root[data-kuffmath-theme="dark"] [class~="bg-yellow-50"], :root[data-kuffmath-theme="dark"] [class~="hover:bg-yellow-50"]:hover { background-color:#41391d; }
+:root[data-kuffmath-theme="dark"] [class~="bg-yellow-100"], :root[data-kuffmath-theme="dark"] [class~="hover:bg-yellow-100"]:hover { background-color:#41391d; }
+:root[data-kuffmath-theme="dark"] [class~="bg-yellow-200"], :root[data-kuffmath-theme="dark"] [class~="hover:bg-yellow-200"]:hover { background-color:#41391d; }
+:root[data-kuffmath-theme="dark"] [class~="text-yellow-600"] { color:#fce5a3; }
+:root[data-kuffmath-theme="dark"] [class~="text-yellow-700"] { color:#fce5a3; }
+:root[data-kuffmath-theme="dark"] [class~="text-yellow-800"] { color:#fce5a3; }
+:root[data-kuffmath-theme="dark"] [class~="text-yellow-900"] { color:#fce5a3; }
+:root[data-kuffmath-theme="dark"] [class~="text-yellow-950"] { color:#fce5a3; }
+:root[data-kuffmath-theme="dark"] [class~="border-yellow-100"] { border-color:#9b773d; }
+:root[data-kuffmath-theme="dark"] [class~="border-yellow-200"] { border-color:#9b773d; }
+:root[data-kuffmath-theme="dark"] [class~="border-yellow-300"] { border-color:#9b773d; }
+:root[data-kuffmath-theme="dark"] [class~="border-yellow-400"] { border-color:#9b773d; }
+:root[data-kuffmath-theme="dark"] [class~="border-yellow-600"] { border-color:#9b773d; }
+:root[data-kuffmath-theme="dark"] [class~="border-yellow-700"] { border-color:#9b773d; }
+:root[data-kuffmath-theme="dark"] [class~="border-yellow-800"] { border-color:#9b773d; }
+:root[data-kuffmath-theme="dark"] [class~="bg-red-50"], :root[data-kuffmath-theme="dark"] [class~="hover:bg-red-50"]:hover { background-color:#44242e; }
+:root[data-kuffmath-theme="dark"] [class~="bg-red-100"], :root[data-kuffmath-theme="dark"] [class~="hover:bg-red-100"]:hover { background-color:#44242e; }
+:root[data-kuffmath-theme="dark"] [class~="bg-red-200"], :root[data-kuffmath-theme="dark"] [class~="hover:bg-red-200"]:hover { background-color:#44242e; }
+:root[data-kuffmath-theme="dark"] [class~="text-red-600"] { color:#fecaca; }
+:root[data-kuffmath-theme="dark"] [class~="text-red-700"] { color:#fecaca; }
+:root[data-kuffmath-theme="dark"] [class~="text-red-800"] { color:#fecaca; }
+:root[data-kuffmath-theme="dark"] [class~="text-red-900"] { color:#fecaca; }
+:root[data-kuffmath-theme="dark"] [class~="text-red-950"] { color:#fecaca; }
+:root[data-kuffmath-theme="dark"] [class~="border-red-100"] { border-color:#a75c69; }
+:root[data-kuffmath-theme="dark"] [class~="border-red-200"] { border-color:#a75c69; }
+:root[data-kuffmath-theme="dark"] [class~="border-red-300"] { border-color:#a75c69; }
+:root[data-kuffmath-theme="dark"] [class~="border-red-400"] { border-color:#a75c69; }
+:root[data-kuffmath-theme="dark"] [class~="border-red-600"] { border-color:#a75c69; }
+:root[data-kuffmath-theme="dark"] [class~="border-red-700"] { border-color:#a75c69; }
+:root[data-kuffmath-theme="dark"] [class~="border-red-800"] { border-color:#a75c69; }
+:root[data-kuffmath-theme="dark"] [class~="bg-rose-50"], :root[data-kuffmath-theme="dark"] [class~="hover:bg-rose-50"]:hover { background-color:#44242e; }
+:root[data-kuffmath-theme="dark"] [class~="bg-rose-100"], :root[data-kuffmath-theme="dark"] [class~="hover:bg-rose-100"]:hover { background-color:#44242e; }
+:root[data-kuffmath-theme="dark"] [class~="bg-rose-200"], :root[data-kuffmath-theme="dark"] [class~="hover:bg-rose-200"]:hover { background-color:#44242e; }
+:root[data-kuffmath-theme="dark"] [class~="text-rose-600"] { color:#fecaca; }
+:root[data-kuffmath-theme="dark"] [class~="text-rose-700"] { color:#fecaca; }
+:root[data-kuffmath-theme="dark"] [class~="text-rose-800"] { color:#fecaca; }
+:root[data-kuffmath-theme="dark"] [class~="text-rose-900"] { color:#fecaca; }
+:root[data-kuffmath-theme="dark"] [class~="text-rose-950"] { color:#fecaca; }
+:root[data-kuffmath-theme="dark"] [class~="border-rose-100"] { border-color:#a75c69; }
+:root[data-kuffmath-theme="dark"] [class~="border-rose-200"] { border-color:#a75c69; }
+:root[data-kuffmath-theme="dark"] [class~="border-rose-300"] { border-color:#a75c69; }
+:root[data-kuffmath-theme="dark"] [class~="border-rose-400"] { border-color:#a75c69; }
+:root[data-kuffmath-theme="dark"] [class~="border-rose-600"] { border-color:#a75c69; }
+:root[data-kuffmath-theme="dark"] [class~="border-rose-700"] { border-color:#a75c69; }
+:root[data-kuffmath-theme="dark"] [class~="border-rose-800"] { border-color:#a75c69; }
+:root[data-kuffmath-theme="dark"] [class~="text-slate-400"], :root[data-kuffmath-theme="dark"] [class~="hover:text-slate-400"]:hover { color:#a6b8ce; }
+:root[data-kuffmath-theme="dark"] [class~="text-slate-500"], :root[data-kuffmath-theme="dark"] [class~="hover:text-slate-500"]:hover { color:#adbed3; }
+:root[data-kuffmath-theme="dark"] [class~="text-slate-600"], :root[data-kuffmath-theme="dark"] [class~="hover:text-slate-600"]:hover { color:#bdcce0; }
+:root[data-kuffmath-theme="dark"] [class~="text-slate-700"], :root[data-kuffmath-theme="dark"] [class~="hover:text-slate-700"]:hover { color:#d4e0ef; }
+:root[data-kuffmath-theme="dark"] [class~="text-slate-800"], :root[data-kuffmath-theme="dark"] [class~="hover:text-slate-800"]:hover { color:#e3ebf6; }
+:root[data-kuffmath-theme="dark"] [class~="text-slate-900"], :root[data-kuffmath-theme="dark"] [class~="hover:text-slate-900"]:hover { color:#f8fafc; }
+:root[data-kuffmath-theme="dark"] [class~="text-slate-950"], :root[data-kuffmath-theme="dark"] [class~="hover:text-slate-950"]:hover { color:#ffffff; }
+:root[data-kuffmath-theme="dark"] [class~="border-slate-100"], :root[data-kuffmath-theme="dark"] [class~="border-t-slate-100"], :root[data-kuffmath-theme="dark"] [class~="border-b-slate-100"] { border-color:#40516a; }
+:root[data-kuffmath-theme="dark"] [class~="border-slate-200"], :root[data-kuffmath-theme="dark"] [class~="border-t-slate-200"], :root[data-kuffmath-theme="dark"] [class~="border-b-slate-200"] { border-color:#40516a; }
+:root[data-kuffmath-theme="dark"] [class~="border-slate-200/80"], :root[data-kuffmath-theme="dark"] [class~="border-t-slate-200/80"], :root[data-kuffmath-theme="dark"] [class~="border-b-slate-200/80"] { border-color:#40516a; }
+:root[data-kuffmath-theme="dark"] [class~="border-slate-300"], :root[data-kuffmath-theme="dark"] [class~="border-t-slate-300"], :root[data-kuffmath-theme="dark"] [class~="border-b-slate-300"] { border-color:#40516a; }
+:root[data-kuffmath-theme="dark"] [class~="border-slate-400"], :root[data-kuffmath-theme="dark"] [class~="border-t-slate-400"], :root[data-kuffmath-theme="dark"] [class~="border-b-slate-400"] { border-color:#40516a; }
+:root[data-kuffmath-theme="dark"] [class~="border-slate-900"], :root[data-kuffmath-theme="dark"] [class~="border-t-slate-900"], :root[data-kuffmath-theme="dark"] [class~="border-b-slate-900"] { border-color:#40516a; }
+:root[data-kuffmath-theme="dark"] a { color:#9dcbff; }
+:root[data-kuffmath-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), :root[data-kuffmath-theme="dark"] textarea, :root[data-kuffmath-theme="dark"] select { background-color:#1d3049; color:#f8fafc; border-color:#60738f; }
+:root[data-kuffmath-theme="dark"] input::placeholder, :root[data-kuffmath-theme="dark"] textarea::placeholder { color:#adbed3; }
+:root[data-kuffmath-theme="dark"] :focus-visible { outline-color:#75bbff; }
+:root[data-kuffmath-theme="dark"] math-field { background-color:#17263c; color:#f8fafc; --caret-color:#75bbff; --selection-background-color:#315b83; --selection-color:#ffffff; --contains-highlight-background-color:#334e70; }
+:root[data-kuffmath-theme="dark"] math-field::part(menu-toggle), :root[data-kuffmath-theme="dark"] math-field::part(virtual-keyboard-toggle) { color:#9dcbff; }
+:root[data-kuffmath-theme="dark"] .status-pill { background:#354962;color:#d4e0ef; }
+:root[data-kuffmath-theme="dark"] .status-pill.online { background:#133b35;color:#a7f3d0; }
+:root[data-kuffmath-theme="dark"] .tab-btn:hover { border-color:#7890ab; }
+:root[data-kuffmath-theme="dark"] .tab-btn.active { background:#243e5e;border-color:#243e5e; }
+:root[data-kuffmath-theme="dark"] .module-badge { background:#1b365a; }
+:root[data-kuffmath-theme="dark"] .hint-toggle-btn { background:#1d3049; }
+:root[data-kuffmath-theme="dark"] .hint-toggle-btn:hover { border-color:#526780; }
+:root[data-kuffmath-theme="dark"] .given-expression-box { background:#1d3049; }
+:root[data-kuffmath-theme="dark"] .hint-box { background:#41391d;border:1px solid #9b773d;color:#fde0a2; }
+:root[data-kuffmath-theme="dark"] .palette-btn { border:1px solid #526780;background:#23364f; }
+:root[data-kuffmath-theme="dark"] .palette-btn:hover { background:#354962; }
+:root[data-kuffmath-theme="dark"] .kuffmath-field { border:1.5px solid #526780;background:#17263c; }
+:root[data-kuffmath-theme="dark"] .raw-latex-preview { color:#adbed3; }
+:root[data-kuffmath-theme="dark"] .feedback-correct { background:#133b35;border-color:#3b806f;color:#a7f3d0; }
+:root[data-kuffmath-theme="dark"] .feedback-indeterminate, :root[data-kuffmath-theme="dark"] .feedback-undefined, :root[data-kuffmath-theme="dark"] .feedback-misconception { background:#41301c;border-color:#9b773d;color:#fde0a2; }
+:root[data-kuffmath-theme="dark"] .feedback-incorrect, :root[data-kuffmath-theme="dark"] .feedback-syntax_error { background:#44242e;border-color:#a75c69;color:#fecaca; }
+:root[data-kuffmath-theme="dark"] .counterexample-box { background:#17263c; }
+:root[data-kuffmath-theme="dark"] .mode-nav { background:#354962; }
+:root[data-kuffmath-theme="dark"] .mode-btn { color:#bdcce0; }
+:root[data-kuffmath-theme="dark"] .mode-btn.active { background:#17263c;color:#f8fafc; }
+:root[data-kuffmath-theme="dark"] .equation-readout-bar { background:#1d3049; }
+:root[data-kuffmath-theme="dark"] .mafs-frame { background:#17263c; }
+:root[data-kuffmath-theme="dark"] .point-mapping-caption { background:#1d3049; }
+:root[data-kuffmath-theme="dark"] .controls-panel { background:#1d3049; }
+:root[data-kuffmath-theme="dark"] .challenge-box { background:#1d3049; }
+:root[data-kuffmath-theme="dark"] .mini-pill { border:1px solid #526780;background:#17263c; }
+:root[data-kuffmath-theme="dark"] .module-select { border:1px solid #526780;background:#17263c; }
+:root[data-kuffmath-theme="dark"] .new-problem-btn { border:1px solid #526780;background:#17263c; }
+:root[data-kuffmath-theme="dark"] .new-problem-btn:hover:not(:disabled) { background:#23364f;border-color:#7890ab; }
+:root[data-kuffmath-theme="dark"] .derivation-ledger { background:#1d3049;border:1px solid #526780; }
+:root[data-kuffmath-theme="dark"] .ledger-header { color:#bdcce0; }
+:root[data-kuffmath-theme="dark"] .clear-ledger-btn { color:#adbed3; }
+:root[data-kuffmath-theme="dark"] .clear-ledger-btn:hover { color:#fda4af; }
+:root[data-kuffmath-theme="dark"] .ledger-row { background:#17263c;border:1px solid #40516a; }
+:root[data-kuffmath-theme="dark"] .step-tag { background:#1b365a; }
+:root[data-kuffmath-theme="dark"] .ledger-check { color:#86efac; }
+:root[data-kuffmath-theme="dark"] .secondary-step-btn { background:#17263c;border:1px solid #526780; }
+:root[data-kuffmath-theme="dark"] .secondary-step-btn:hover:not(:disabled) { background:#23364f;border-color:#7890ab; }
+:root[data-kuffmath-theme="dark"] .angle-pill { border:1px solid #526780;background:#1d3049; }
+:root[data-kuffmath-theme="dark"] .angle-pill:hover { background:#354962; }
+:root[data-kuffmath-theme="dark"] .angle-pill.active { background:#243e5e;border-color:#243e5e; }
+:root[data-kuffmath-theme="dark"] .trig-stat-card { background:#1d3049; }
+:root[data-kuffmath-theme="dark"] .quadrant-tag { color:#bdcce0; }
+:root[data-kuffmath-theme="dark"] .trig-controls-bar { background:#1d3049; }
+:root[data-kuffmath-theme="dark"] .toggle-chip { border:1px solid #526780;background:#17263c; }
+:root[data-kuffmath-theme="dark"] .sin-chip { color:#a9d0ff; }
+:root[data-kuffmath-theme="dark"] .cos-chip { color:#a7f3d0; }
+:root[data-kuffmath-theme="dark"] .tan-chip { color:#fde0a2; }
+:root[data-kuffmath-theme="dark"] .canvas-banner { background:#23364f;color:#d4e0ef; }
+:root[data-kuffmath-theme="dark"] .readiness-card { background:#1d3049; }
+:root[data-kuffmath-theme="dark"] .bridge-sub { color:#adbed3; }
+:root[data-kuffmath-theme="dark"] .progress-track { background:#354962; }
+:root[data-kuffmath-theme="dark"] .mastery-row { background:#1d3049; }
+:root[data-kuffmath-theme="dark"] .mastered-chip { background:#133b35;color:#a7f3d0; }
+:root[data-kuffmath-theme="dark"] .practice-node-btn { border:1px solid #526780;background:#17263c; }
+:root[data-kuffmath-theme="dark"] .practice-node-btn:hover { background:#243e5e;border-color:#243e5e; }
+:root[data-kuffmath-theme="dark"] .template-card { background:#1d3049; }
+:root[data-kuffmath-theme="dark"] .template-card:hover { border-color:#7890ab; }
+:root[data-kuffmath-theme="dark"] .template-card.selected { background:#1b365a; }
+:root[data-kuffmath-theme="dark"] .board-pill { background:#17263c;border:1px solid #526780;color:#d4e0ef; }
+:root[data-kuffmath-theme="dark"] .time-tag { color:#bdcce0; }
+:root[data-kuffmath-theme="dark"] .exam-q-count { color:#b9c9dc; }
+:root[data-kuffmath-theme="dark"] .score-summary-banner { background:#133b35;border:1px solid #3b806f;color:#a7f3d0; }
+:root[data-kuffmath-theme="dark"] .marking-item { background:#1d3049; }
+:root[data-kuffmath-theme="dark"] .mark-badge.pass { background:#133b35;color:#a7f3d0; }
+:root[data-kuffmath-theme="dark"] .mark-badge.fail { background:#44242e;color:#fecaca; }
+:root[data-kuffmath-theme="dark"] .marking-math-row { background:#17263c;border:1px solid #40516a; }
+:root[data-kuffmath-theme="dark"] .marking-feedback { color:#fecaca; }
+:root[data-kuffmath-theme="dark"] .linalg-top-grid { background:#1d3049; }
+:root[data-kuffmath-theme="dark"] .matrix-editor-label { color:#bdcce0; }
+:root[data-kuffmath-theme="dark"] .matrix-grid-3x3 { background:#17263c; }
+:root[data-kuffmath-theme="dark"] .matrix-cell-input { border:1px solid #526780; }
+:root[data-kuffmath-theme="dark"] .legend-e1 { color:#fda4af; }
+:root[data-kuffmath-theme="dark"] .legend-e2 { color:#86efac; }
+:root[data-kuffmath-theme="dark"] .legend-e3 { color:#9dcbff; }
+:root[data-kuffmath-theme="dark"] .legend-eig { color:#fce5a3; }
+:root[data-kuffmath-theme="dark"] .eigen-box { background:#1d3049; }
+:root[data-kuffmath-theme="dark"] .eigen-pill { background:#41391d;border:1px solid #9b773d;color:#fde0a2; }
+:root[data-kuffmath-theme="dark"] .kmt-mark-scheme { border:1px solid var(--border-subtle, #526780); }
+:root[data-kuffmath-theme="dark"] .kmt-ms-total { color:#a7f3d0;background:#133b35;border:1px solid #3b806f; }
+:root[data-kuffmath-theme="dark"] .kmt-ms-list { border-top:1px solid var(--border-subtle, #40516a); }
+:root[data-kuffmath-theme="dark"] .kmt-ms-step { background:#17263c;border:1px solid var(--border-subtle, #40516a); }
+:root[data-kuffmath-theme="dark"] .kmt-ms-step-num { color:#bdcce0; }
+:root[data-kuffmath-theme="dark"] .kmt-ms-criterion { color:#d4e0ef; }
+:root[data-kuffmath-theme="dark"] .kmt-ms-working { background:#1d3049; }
+/* Selected controls need a different surface and high-contrast action text. */
+:root[data-kuffmath-theme="dark"] .verify-btn, :root[data-kuffmath-theme="dark"] .mini-pill.active { background:#2563af; color:#ffffff; border-color:#75bbff; }
+:root[data-kuffmath-theme="dark"] .verify-btn:hover:not(:disabled) { background:#1d4e8c; }
+:root[data-kuffmath-theme="dark"] [aria-current="page"], :root[data-kuffmath-theme="dark"] button[aria-pressed="true"], :root[data-kuffmath-theme="dark"] [role="tab"][aria-selected="true"] { box-shadow:inset 0 0 0 1px #75bbff; }
+/* BR1: cover the actual translucent solver success utility and the fixed inline ownership colour. */
+:root[data-kuffmath-theme="dark"] [class~="bg-emerald-50/70"] { background-color:#133b35; }
+:root[data-kuffmath-theme="dark"] .academy-parent-brand > div > span:last-child { color:#bdcce0 !important; }
+/* BR2: scoped engineering heading and inline legal footer colours. */
+:root[data-kuffmath-theme="dark"] section[aria-labelledby="engineering-title"] p[class~="text-teal-800"] { color:#5eead4; }
+:root[data-kuffmath-theme="dark"] .min-h-screen > div > footer { color:#cbd5e1 !important; border-top-color:#40516a !important; }
+:root[data-kuffmath-theme="dark"] .min-h-screen > div > footer strong { color:#f8fafc !important; }
+:root[data-kuffmath-theme="dark"] .min-h-screen > div > footer button { color:#93c5fd !important; }
+:root[data-kuffmath-theme="dark"] .min-h-screen > div > footer button:hover { color:#dbeafe !important; text-decoration:underline; }
+:root[data-kuffmath-theme="dark"] .min-h-screen > div > footer button:focus-visible { outline:2px solid #93c5fd; outline-offset:3px; }
+/* Keep scientific graph canvases in their original plotting palette until their colour scales are individually validated. */
+}
+@media print { .academy-appearance { display:none !important; } }
