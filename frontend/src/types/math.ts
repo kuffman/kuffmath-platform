@@ -447,7 +447,10 @@ export type SolveOperationId =
   | "simplify"
   | "factor"
   | "expand"
-  | "ode";
+  | "ode"
+  | "bisection"
+  | "iterate"
+  | "trapezium";
 
 export interface CustomSolveRequest {
   expression_latex: string;
@@ -459,6 +462,7 @@ export interface CustomSolveRequest {
   limit_point_latex?: string | null;
   limit_direction?: "+-" | "+" | "-";
   derivative_order?: number;
+  numerical_steps?: number;
 }
 
 export interface DerivationStepItem {

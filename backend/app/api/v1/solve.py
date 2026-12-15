@@ -783,6 +783,88 @@ def _separable_ode_teaching(original, initial=None):
         emit('Verify the initial value and differential equation','Exact symbolic substitution gives zero residual and the specified initial value.',rf'y({L(x0)})={L(y0)},\quad \frac{{dy}}{{dx}}-\left({L(rhs)}\right)=0')
     return result,records,condition
 
+def _numerical_teaching(original, operation, lower, upper, count):
+    """Bounded real rational-polynomial numerical demonstrations, no root guessing.
+
+    Bisection and trapezium arithmetic are exact. Fixed-point arithmetic rounds
+    every iterate to 12 decimal places, nearest (ties to even). A finite sequence
+    is not a convergence proof. No unsupported symbolic domain simplification.
+    """
+    x=sp.Symbol('x'); L=_latex
+    _ode_polynomial_tree(original,{x})
+    poly=sp.Poly(sp.expand(original),x,domain=sp.QQ)
+    if poly.degree()>4 or any(abs(c.p)>100000 or c.q>100000 for c in poly.all_coeffs()): raise Unsupported
+    if not isinstance(count,int) or not 1<=count<=20: raise Unsupported
+    for v in (lower,upper):
+        if v is not None and (not v.is_Rational or abs(v)>100 or v.q>10000): raise Unsupported
+    if lower is None: raise Unsupported
+    records=[]
+    def emit(label,explanation,formula): records.append((label,explanation,formula))
+    def f(t): return poly.eval(t)
+    def dec(t):
+        # Exact rational rounding, not binary floating-point comparisons.
+        scale=10**12; n=int(round(t*scale)); sign='-' if n<0 else ''; n=abs(n)
+        return sign+str(n//scale)+'.'+str(n%scale).zfill(12)
+    if operation=='iterate':
+        if upper is not None: raise Unsupported
+        emit('Fixed-point equation','Enter the rearrangement g(x). A fixed point solves x=g(x). This is not a proof of equivalence to a different original equation.',r'x_{n+1}='+L(poly.as_expr().subs(x,sp.Symbol('x_n')))+r',\quad x_0='+L(lower))
+        emit('Working precision','Use the exact rational starting value; round each subsequent iterate to 12 decimal places (nearest, ties to even).',r'x_{n+1}\approx g(x_n)')
+        t=lower; scale=10**12
+        for k in range(1,count+1):
+            value=f(t)
+            if abs(value)>100:
+                emit('Iteration stopped','The next value exceeds this teaching engine’s magnitude limit of 100; no convergence or divergence is certified.',rf'|g(x_{{{k-1}}})|>100')
+                return None,records,'Iteration exceeded the supported range; no root claimed.'
+            next_t=sp.Rational(round(value*scale),scale)
+            emit(f'Iteration {k}','Evaluate g at the previous iterate, then round for the next step.',rf'x_{{{k}}}=g\left({dec(t) if k>1 else L(t)}\right)\approx {dec(next_t)}')
+            t=next_t
+        residual=f(t)-t
+        emit('Check the fixed-point residual','Evaluate g(x_n)-x_n using the final rounded iterate. A small residual or repeated rounded values alone do not prove convergence or root accuracy.',rf'g(x_{{{count}}})-x_{{{count}}}\approx {L(sp.N(residual,8))}')
+        return rf'x_{{{count}}}\approx {dec(t)}',records,'Finite fixed-point iteration completed; convergence and root accuracy are not certified.'
+    if upper is None or not lower<upper: raise Unsupported
+    a,b=lower,upper
+    if operation=='bisection':
+        if poly.is_zero:
+            emit('Identically zero','Every point of the specified interval is a root; no isolated root is claimed.',rf'x\in[{L(a)},{L(b)}]')
+            return rf'x\in[{L(a)},{L(b)}]',records,'Every point in the interval is a root.'
+        fa,fb=f(a),f(b)
+        emit('Continuity','A polynomial is continuous throughout the closed interval.',rf'f(x)={L(poly.as_expr())},\quad x\in[{L(a)},{L(b)}]')
+        emit('Evaluate endpoints','Use exact rational arithmetic to determine the signs.',rf'f({L(a)})={L(fa)},\quad f({L(b)})={L(fb)}')
+        for t,v in ((a,fa),(b,fb)):
+            if v==0:
+                emit('Exact endpoint root','This endpoint has zero residual; other roots are not excluded.',rf'f({L(t)})=0')
+                return 'x='+L(t),records,'Exact endpoint root verified; no uniqueness claimed.'
+        if fa*fb>0:
+            emit('No sign change','Equal endpoint signs do not establish a root; roots may still exist inside the interval.',r'f(a)f(b)>0')
+            return None,records,'No sign-changing bracket established; this does not prove absence of roots.'
+        emit('Root existence','Opposite signs and continuity guarantee at least one root in the interval, not uniqueness.',r'f(a)f(b)<0')
+        for k in range(1,count+1):
+            m=(a+b)/2; fm=f(m)
+            if fm==0:
+                emit(f'Bisection {k} — exact root','The midpoint has zero residual.',rf'm={L(m)},\quad f(m)=0')
+                return 'x='+L(m),records,'Exact midpoint root verified; no uniqueness claimed.'
+            if fa*fm<0: b,fb=m,fm
+            else: a,fa=m,fm
+            emit(f'Bisection {k}','Evaluate the midpoint and keep the half with opposite endpoint signs.',rf'm={L(m)},\quad f(m)={L(fm)},\quad [{L(a)},{L(b)}]')
+        m=(a+b)/2; radius=(b-a)/2
+        emit('Certified bracket and error bound','At least one root remains in the bracket. The midpoint is at most half the bracket width from a root in it.',rf'x_*\in[{L(a)},{L(b)}],\quad |x_*-{L(m)}|\le {L(radius)}')
+        return rf'x\approx {dec(m)},\quad x_*\in[{L(a)},{L(b)}]',records,'Certified sign-changing bracket; displayed midpoint is approximate, not an exact or unique root.'
+    if operation!='trapezium': raise Unsupported
+    h=(b-a)/count
+    values=[f(a+i*h) for i in range(count+1)]
+    emit('Equal-width strips','Divide the interval into n equal subintervals.',rf'n={count},\quad h=\frac{{b-a}}{{n}}={L(h)}')
+    for i,v in enumerate(values):
+        emit(f'Ordinate {i}','Evaluate the polynomial at the specified node.',rf'x_{{{i}}}={L(a+i*h)},\quad f(x_{{{i}}})={L(v)}')
+    middle=sum(values[1:-1],sp.S.Zero)
+    approx=h*(values[0]+2*middle+values[-1])/2
+    emit('Composite trapezium rule','Endpoint ordinates have weight one and interior ordinates have weight two.',r'T=\frac{h}{2}\left[f(x_0)+2\sum_{i=1}^{n-1}f(x_i)+f(x_n)\right]')
+    emit('Substitute and calculate','Compute the weighted sum in exact arithmetic; the rule still approximates the integral.',rf'T=\frac{{{L(h)}}}{{2}}\left[({L(values[0])})+2({L(middle)})+({L(values[-1])})\right]={L(approx)}')
+    exact=poly.integrate().eval(b)-poly.integrate().eval(a)
+    error=approx-exact
+    classification='overestimate' if error>0 else 'underestimate' if error<0 else 'exact in this case'
+    emit('Independent analytical comparison',f'For this polynomial the exact integral is available. The trapezium result is an {classification}.' if error!=0 else 'For this polynomial the trapezium result equals the exact integral.',rf'I={L(exact)},\quad T-I={L(error)},\quad |T-I|={L(abs(error))}')
+    return rf'T={L(approx)}\approx {dec(approx)}',records,'Trapezium approximation computed; exact polynomial reference and signed error shown.'
+
 
 router = APIRouter(prefix="/solve", tags=["Free-Form CAS Solver"])
 
@@ -795,6 +877,9 @@ SolveOperationId = Literal[
     "factor",
     "expand",
     "ode",
+    "bisection",
+    "iterate",
+    "trapezium",
 ]
 DomainId = Literal["real", "complex"]
 
@@ -810,6 +895,7 @@ class CustomSolveRequest(BaseModel, extra="forbid", allow_inf_nan=False):
     limit_point_latex: str | None = Field(default="0", max_length=120)
     limit_direction: Literal["+-", "+", "-"] = Field(default="+-")
     derivative_order: int = Field(default=1, ge=1, le=5)
+    numerical_steps: int = Field(default=8, ge=1, le=20, strict=True)
 
 
 class DerivationStepItem(BaseModel):
@@ -956,6 +1042,20 @@ def _solve_custom_expression(payload: CustomSolveRequest) -> CustomSolveResponse
     try:
         original = safe_parse_latex(payload.expression_latex)
         parsed_ltx = _latex(original)
+        if payload.operation in ("bisection", "iterate", "trapezium"):
+            if payload.domain != "real" or payload.variable != "x":
+                return fail("Numerical teaching uses real x and rational polynomials.")
+            lo,hi=payload.lower_bound_latex,payload.upper_bound_latex
+            if not lo or (payload.operation != "iterate" and not hi) or (payload.operation == "iterate" and hi is not None):
+                return fail("Enter the required numerical bounds or starting value.")
+            def numeric_value(raw):
+                if raw is None: return None
+                value=safe_parse_latex(raw)
+                _ode_polynomial_tree(value,set())
+                return sp.simplify(value)
+            result,records,message=_numerical_teaching(original,payload.operation,numeric_value(lo),numeric_value(hi),payload.numerical_steps)
+            for record in records: step(*record)
+            return response("solved" if result is not None else "unsolvable",message,result)
         if payload.operation == "ode":
             if payload.domain != "real" or payload.variable != "x":
                 return fail("Differential equation teaching uses real x and y, with x as the independent variable.")

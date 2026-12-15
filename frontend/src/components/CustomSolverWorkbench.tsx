@@ -137,6 +137,10 @@ export function CustomSolverWorkbench() {
   const [solveUpper, setSolveUpper] = useState<string>("");
   const [odeX0, setOdeX0] = useState<string>("");
   const [odeY0, setOdeY0] = useState<string>("");
+  const [numLower, setNumLower] = useState<string>("");
+  const [numUpper, setNumUpper] = useState<string>("");
+  const [numSteps, setNumSteps] = useState<number>(8);
+  const isNumerical = operation === "bisection" || operation === "iterate" || operation === "trapezium";
   const [limitPoint, setLimitPoint] = useState<string>("0");
   const [limitDirection, setLimitDirection] = useState<"+-" | "+" | "-">("+-");
 
@@ -157,11 +161,12 @@ export function CustomSolverWorkbench() {
       const res = await solveCustomProblem({
         expression_latex: expressionLatex.trim(),
         operation,
-        variable: operation === "ode" ? "x" : variable.trim() || "x",
-        domain: operation === "ode" ? "real" : domain,
+        variable: operation === "ode" || isNumerical ? "x" : variable.trim() || "x",
+        numerical_steps: isNumerical ? numSteps : 8,
+        domain: operation === "ode" || isNumerical ? "real" : domain,
         derivative_order: derivativeOrder,
-        lower_bound_latex: (operation === "ode" ? odeX0.trim() : operation === "solve" && domain === "real" ? solveLower.trim() : operation === "integrate" ? lowerBound.trim() : "") || null,
-        upper_bound_latex: (operation === "ode" ? odeY0.trim() : operation === "solve" && domain === "real" ? solveUpper.trim() : operation === "integrate" ? upperBound.trim() : "") || null,
+        lower_bound_latex: (isNumerical ? numLower.trim() : operation === "ode" ? odeX0.trim() : operation === "solve" && domain === "real" ? solveLower.trim() : operation === "integrate" ? lowerBound.trim() : "") || null,
+        upper_bound_latex: (isNumerical ? (operation === "iterate" ? "" : numUpper.trim()) : operation === "ode" ? odeY0.trim() : operation === "solve" && domain === "real" ? solveUpper.trim() : operation === "integrate" ? upperBound.trim() : "") || null,
         limit_point_latex: operation === "limit" ? limitPoint.trim() || "0" : null,
         limit_direction: limitDirection,
       });
@@ -183,6 +188,9 @@ export function CustomSolverWorkbench() {
     setSolveUpper("");
     setOdeX0("");
     setOdeY0("");
+    setNumLower("");
+    setNumUpper("");
+    setNumSteps(8);
     setLimitPoint(preset.limitPt ?? "0");
     setResponse(null);
     setErrorMsg(null);
@@ -238,6 +246,9 @@ export function CustomSolverWorkbench() {
                   { id: "factor", label: "Factor" },
                   { id: "expand", label: "Expand" },
                   { id: "ode", label: "Differential Eq." },
+                  { id: "bisection", label: "Root / Bisection" },
+                  { id: "iterate", label: "Fixed-point" },
+                  { id: "trapezium", label: "Trapezium" },
                 ] as const
               ).map((op) => (
                 <button
@@ -284,8 +295,8 @@ export function CustomSolverWorkbench() {
               <input
                 type="text"
                 maxLength={1}
-                value={operation === "ode" ? "x" : variable}
-                disabled={operation === "ode"}
+                value={operation === "ode" || isNumerical ? "x" : variable}
+                disabled={operation === "ode" || isNumerical}
                 onChange={(e) => setVariable(e.target.value)}
                 className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono font-semibold"
               />
@@ -316,6 +327,26 @@ export function CustomSolverWorkbench() {
                   <input type="text" value={solveUpper} onChange={(e) => setSolveUpper(e.target.value)} placeholder="2\pi" className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono" />
                 </div>
                 <p className="col-span-full text-xs text-slate-600">Real trigonometry uses radians. Enter both bounds for a closed interval, including endpoints, or leave both blank for general solutions. Convert degrees using π/180. Interval solving supports affine sine, cosine, tangent and auxiliary-angle patterns; other equations need blank bounds.</p>
+              </>
+            )}
+
+            {isNumerical && (
+              <>
+                <p className="col-span-full text-xs text-slate-600">Real rational polynomials in x, degree at most four. {operation === "iterate" ? "Enter g(x) for x(n+1)=g(x(n)). Finite iteration does not prove convergence." : operation === "bisection" ? "Enter f(x) for f(x)=0. A sign change proves existence, not uniqueness." : "Enter f(x) to approximate its definite integral."} Use explicit multiplication, e.g. 2*x.</p>
+                <div>
+                  <label className="mb-1 block font-semibold text-slate-600">{operation === "iterate" ? "Starting x₀" : "Lower bound"}</label>
+                  <input type="text" value={numLower} onChange={(e) => setNumLower(e.target.value)} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono" />
+                </div>
+                {operation !== "iterate" && <div>
+                  <label className="mb-1 block font-semibold text-slate-600">Upper bound</label>
+                  <input type="text" value={numUpper} onChange={(e) => setNumUpper(e.target.value)} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono" />
+                </div>}
+                <div>
+                  <label className="mb-1 block font-semibold text-slate-600">{operation === "trapezium" ? "Number of strips" : "Number of iterations"}</label>
+                  <select value={numSteps} onChange={(e) => setNumSteps(Number(e.target.value))} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono">
+                    {Array.from({length: 20}, (_, i) => i + 1).map(n => <option key={n} value={n}>{n}</option>)}
+                  </select>
+                </div>
               </>
             )}
 
@@ -425,6 +456,9 @@ export function CustomSolverWorkbench() {
                 setSolveUpper("");
                 setOdeX0("");
                 setOdeY0("");
+                setNumLower("");
+                setNumUpper("");
+                setNumSteps(8);
                 setResponse(null);
                 setErrorMsg(null);
               }}
