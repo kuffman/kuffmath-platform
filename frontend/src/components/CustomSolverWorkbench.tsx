@@ -135,6 +135,8 @@ export function CustomSolverWorkbench() {
   const [upperBound, setUpperBound] = useState<string>("");
   const [solveLower, setSolveLower] = useState<string>("");
   const [solveUpper, setSolveUpper] = useState<string>("");
+  const [odeX0, setOdeX0] = useState<string>("");
+  const [odeY0, setOdeY0] = useState<string>("");
   const [limitPoint, setLimitPoint] = useState<string>("0");
   const [limitDirection, setLimitDirection] = useState<"+-" | "+" | "-">("+-");
 
@@ -155,11 +157,11 @@ export function CustomSolverWorkbench() {
       const res = await solveCustomProblem({
         expression_latex: expressionLatex.trim(),
         operation,
-        variable: variable.trim() || "x",
-        domain,
+        variable: operation === "ode" ? "x" : variable.trim() || "x",
+        domain: operation === "ode" ? "real" : domain,
         derivative_order: derivativeOrder,
-        lower_bound_latex: (operation === "solve" && domain === "real" ? solveLower.trim() : operation === "integrate" ? lowerBound.trim() : "") || null,
-        upper_bound_latex: (operation === "solve" && domain === "real" ? solveUpper.trim() : operation === "integrate" ? upperBound.trim() : "") || null,
+        lower_bound_latex: (operation === "ode" ? odeX0.trim() : operation === "solve" && domain === "real" ? solveLower.trim() : operation === "integrate" ? lowerBound.trim() : "") || null,
+        upper_bound_latex: (operation === "ode" ? odeY0.trim() : operation === "solve" && domain === "real" ? solveUpper.trim() : operation === "integrate" ? upperBound.trim() : "") || null,
         limit_point_latex: operation === "limit" ? limitPoint.trim() || "0" : null,
         limit_direction: limitDirection,
       });
@@ -179,6 +181,8 @@ export function CustomSolverWorkbench() {
     setUpperBound(preset.upper ?? "");
     setSolveLower("");
     setSolveUpper("");
+    setOdeX0("");
+    setOdeY0("");
     setLimitPoint(preset.limitPt ?? "0");
     setResponse(null);
     setErrorMsg(null);
@@ -233,6 +237,7 @@ export function CustomSolverWorkbench() {
                   { id: "simplify", label: "Simplify" },
                   { id: "factor", label: "Factor" },
                   { id: "expand", label: "Expand" },
+                  { id: "ode", label: "Differential Eq." },
                 ] as const
               ).map((op) => (
                 <button
@@ -279,7 +284,8 @@ export function CustomSolverWorkbench() {
               <input
                 type="text"
                 maxLength={1}
-                value={variable}
+                value={operation === "ode" ? "x" : variable}
+                disabled={operation === "ode"}
                 onChange={(e) => setVariable(e.target.value)}
                 className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono font-semibold"
               />
@@ -310,6 +316,20 @@ export function CustomSolverWorkbench() {
                   <input type="text" value={solveUpper} onChange={(e) => setSolveUpper(e.target.value)} placeholder="2\pi" className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono" />
                 </div>
                 <p className="col-span-full text-xs text-slate-600">Real trigonometry uses radians. Enter both bounds for a closed interval, including endpoints, or leave both blank for general solutions. Convert degrees using π/180. Interval solving supports affine sine, cosine, tangent and auxiliary-angle patterns; other equations need blank bounds.</p>
+              </>
+            )}
+
+            {operation === "ode" && (
+              <>
+                <p className="col-span-full text-xs text-slate-600">Enter the right-hand side of dy/dx only, using x and y (real numbers). Supported: P(x), P(x)y, P(x)/y, P(x)y², with a rational polynomial P of degree at most four. Use explicit multiplication, e.g. 2*x*y. Both initial values are optional together.</p>
+                <div>
+                  <label className="mb-1 block font-semibold text-slate-600">Initial x₀ (optional)</label>
+                  <input type="text" value={odeX0} onChange={(e) => setOdeX0(e.target.value)} placeholder="0" className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono" />
+                </div>
+                <div>
+                  <label className="mb-1 block font-semibold text-slate-600">Initial y₀ (optional)</label>
+                  <input type="text" value={odeY0} onChange={(e) => setOdeY0(e.target.value)} placeholder="3" className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono" />
+                </div>
               </>
             )}
 
@@ -403,6 +423,8 @@ export function CustomSolverWorkbench() {
                 setExpressionLatex("");
                 setSolveLower("");
                 setSolveUpper("");
+                setOdeX0("");
+                setOdeY0("");
                 setResponse(null);
                 setErrorMsg(null);
               }}

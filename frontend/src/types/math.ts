@@ -446,7 +446,8 @@ export type SolveOperationId =
   | "limit"
   | "simplify"
   | "factor"
-  | "expand";
+  | "expand"
+  | "ode";
 
 export interface CustomSolveRequest {
   expression_latex: string;

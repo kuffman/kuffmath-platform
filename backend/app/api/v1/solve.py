@@ -675,6 +675,115 @@ def _segment_derivation(expr, x, segment, value):
     except (Unsupported, Undefined, ValueError, TypeError, ArithmeticError, NotImplementedError, sp.PolynomialError):
         return None
 
+def _ode_polynomial_tree(original, symbols):
+    """Allow only rational arithmetic and bounded integer powers. Preserve y=0 exclusions."""
+    if not isinstance(original, sp.Expr) or sp.count_ops(original)>45:
+        raise Unsupported
+    singular = False
+    for node in sp.preorder_traversal(original):
+        if node.is_Rational:
+            if abs(node.p)>10000 or node.q>10000: raise Unsupported
+        elif isinstance(node, sp.Symbol):
+            if node not in symbols: raise Unsupported
+        elif node.is_Add or node.is_Mul:
+            continue
+        elif node.is_Pow:
+            base, power = node.args
+            if not power.is_Integer or abs(power)>6: raise Unsupported
+            if not base.free_symbols:
+                if not base.is_Rational or (base==0 and power<=0): raise Unsupported
+            elif base not in symbols:
+                raise Unsupported
+            elif power<=0:
+                if power!=-1 or base!=sp.Symbol('y') or base not in symbols: raise Unsupported
+                singular=True
+        else:
+            raise Unsupported
+    return singular
+
+
+def _separable_ode_teaching(original, initial=None):
+    """Exact first-order y'=P(x)y^n for rational polynomial P, n=-1,0,1,2.
+    No arbitrary dsolve, no numerical guesses. Each explicit branch is certified.
+    Initial values are exact rationals; singular branches retain their domain.
+    """
+    sx,sy=sp.symbols('x y'); x,y,C=sp.symbols('x y C', real=True)
+    singular=_ode_polynomial_tree(original,{sx,sy})
+    rhs=sp.expand(original.xreplace({sx:x,sy:y}))
+    if rhs==0:
+        if singular: raise Unsupported
+        P,n=sp.S.Zero,0
+    else:
+        P,n=None,None
+        for exponent in (-1,0,1,2):
+            f=sp.cancel(rhs/y**exponent)
+            if not f.has(y) and f.is_polynomial(x): P,n=f,exponent;break
+        if P is None or (singular != (n==-1)): raise Unsupported
+    poly=sp.Poly(P,x,domain=sp.QQ)
+    if poly.degree()>4 or any(abs(c.p)>100000 or c.q>100000 for c in poly.all_coeffs()): raise Unsupported
+    F=sp.integrate(P,x)
+    if sp.expand(sp.diff(F,x)-P)!=0: raise Unsupported
+    L=_latex; records=[]
+    def emit(label,explanation,formula): records.append((label,explanation,formula))
+    def verify(expr):
+        if sp.simplify(sp.diff(expr,x)-rhs.subs(y,expr))!=0: raise Unsupported
+    def equation(expr):return 'y='+L(expr)
+    emit('Identify the differential equation', 'The independent variable is x and the dependent variable is y. The right-hand side has a polynomial factor in x and a single power of y.',r'\frac{dy}{dx}='+L(rhs))
+    if n==0:
+        emit('Integrate directly','The right-hand side does not depend on y.',r'y=\int '+L(P)+r'\,dx')
+        general=F+C; condition='Defined for all real x.'
+        emit('General solution','Introduce one arbitrary real constant of integration.',equation(general))
+    elif n==1:
+        emit('Equilibrium solution','Before dividing by y, retain the constant solution y=0.',r'y=0')
+        emit('Separate variables','For nonzero y, divide by y and multiply by dx.',r'\frac{1}{y}\,dy='+L(P)+r'\,dx')
+        emit('Integrate both sides','The real reciprocal integrates to the natural logarithm of the absolute value.',r'\ln|y|='+L(F+C))
+        general=C*sp.exp(F); condition='Defined for all real x.'
+        emit('Exponentiate and absorb the sign','The arbitrary multiplier may be positive or negative; allowing zero restores the equilibrium.',equation(general)+r',\quad C\in\mathbb R')
+    elif n==-1:
+        emit('Original restriction','The right-hand side is undefined at y=0.',r'y\ne0')
+        emit('Separate variables','Multiply both sides by y dx on the original domain.',r'y\,dy='+L(P)+r'\,dx')
+        emit('Integrate both sides','Introduce an arbitrary integration constant.',r'\frac{y^2}{2}='+L(F+C))
+        general=sp.sqrt(2*F+C); condition='Use one fixed sign on a connected interval with strictly positive radicand.'
+        emit('Resolve the two branches','Multiply by two and rename the arbitrary constant. Both signs are possible; zero is excluded.',r'y=\pm '+L(general)+r',\quad '+L(2*F+C)+'>0')
+        verify(-general)
+    else:
+        emit('Equilibrium solution','Retain y=0 before dividing by y squared.',r'y=0')
+        emit('Separate variables','For nonzero y, divide by y squared and multiply by dx.',r'\frac{1}{y^2}\,dy='+L(P)+r'\,dx')
+        emit('Integrate both sides','The integral of y to the power minus two is minus one over y.',r'-\frac{1}{y}='+L(F+C))
+        general=1/(C-F); condition='Use a connected interval on which the denominator is nonzero; y=0 is also a solution.'
+        emit('General solution','Rearrange and rename the arbitrary constant; retain the equilibrium separately.',equation(general)+r',\quad '+L(C-F)+r'\ne0;\quad y=0')
+    verify(general)
+    if n in (1,2): verify(sp.S.Zero)
+    emit('Verify the solution family','Differentiate each stated branch and substitute into the original differential equation on its stated domain.',r'\frac{dy}{dx}-\left('+L(rhs)+r'\right)=0')
+    result=(r'y=\pm '+L(general)+r',\quad '+L(2*F+C)+'>0' if n==-1 else equation(general)+(r',\quad '+L(C-F)+r'\ne0;\quad y=0' if n==2 else r',\quad C\in\mathbb R'))
+    if initial is not None:
+        x0,y0=initial
+        if not all(v.is_Rational and abs(v)<=100 and v.q<=10000 for v in (x0,y0)): raise Unsupported
+        F0=F.subs(x,x0)
+        emit('Apply the initial condition','Substitute the specified x and y values to determine the particular solution.',rf'y({L(x0)})={L(y0)}')
+        if n==0: constant=y0-F0; particular=general.subs(C,constant)
+        elif n==1: constant=y0*sp.exp(-F0); particular=y0*sp.exp(F-F0)
+        elif n==-1:
+            if y0==0: raise Undefined
+            constant=y0**2-2*F0; particular=sp.sign(y0)*general.subs(C,constant)
+            condition='Use the connected interval containing the initial point where the radicand is strictly positive.'
+        elif y0==0:
+            constant=None; particular=sp.S.Zero; condition='Equilibrium solution, defined for all real x.'
+        else:
+            constant=1/y0+F0; particular=general.subs(C,constant)
+            condition='Use the connected interval containing the initial point where the denominator is nonzero.'
+        verify(particular)
+        if sp.simplify(particular.subs(x,x0)-y0)!=0: raise Unsupported
+        if constant is not None: emit('Determine the constant','Solve for the constant in the general family using the initial condition.', 'C='+L(constant))
+        else: emit('Select the equilibrium','A zero initial value selects the equilibrium solution.',r'y=0')
+        result=equation(particular)
+        if n==-1: result+=r',\quad '+L(2*F+constant)+'>0'
+        elif n==2 and y0!=0: result+=r',\quad '+L(constant-F)+r'\ne0'
+        emit('Particular solution',condition,result)
+        emit('Verify the initial value and differential equation','Exact symbolic substitution gives zero residual and the specified initial value.',rf'y({L(x0)})={L(y0)},\quad \frac{{dy}}{{dx}}-\left({L(rhs)}\right)=0')
+    return result,records,condition
+
+
 router = APIRouter(prefix="/solve", tags=["Free-Form CAS Solver"])
 
 SolveOperationId = Literal[
@@ -685,6 +794,7 @@ SolveOperationId = Literal[
     "simplify",
     "factor",
     "expand",
+    "ode",
 ]
 DomainId = Literal["real", "complex"]
 
@@ -846,6 +956,22 @@ def _solve_custom_expression(payload: CustomSolveRequest) -> CustomSolveResponse
     try:
         original = safe_parse_latex(payload.expression_latex)
         parsed_ltx = _latex(original)
+        if payload.operation == "ode":
+            if payload.domain != "real" or payload.variable != "x":
+                return fail("Differential equation teaching uses real x and y, with x as the independent variable.")
+            lo,hi=payload.lower_bound_latex,payload.upper_bound_latex
+            initial=None
+            if lo is not None or hi is not None:
+                if not lo or not hi: return fail("Enter both initial values x0 and y0, or leave both blank.")
+                values=[]
+                for raw in (lo,hi):
+                    value=safe_parse_latex(raw)
+                    _ode_polynomial_tree(value,set())
+                    values.append(sp.simplify(value))
+                initial=tuple(values)
+            result, records, condition=_separable_ode_teaching(original,initial)
+            for record in records: step(*record)
+            return response("solved", "Verified separable differential equation. "+condition,result)
         if not isinstance(original, (sp.Expr, sp.Equality)):
             return fail("Only expressions and single equations are supported.")
         if payload.variable in ("e", "i"):
