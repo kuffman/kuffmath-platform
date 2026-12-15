@@ -10,7 +10,7 @@ import type { PreUniModuleId } from "@/types/math";
 interface Props {
   initialPaper: PaperId;
   casOnline: boolean;
-  onPractice: (module: PreUniModuleId) => void;
+  onPractice: (module: PreUniModuleId, topic?: string) => void;
   onDashboard: () => void;
 }
 
@@ -55,7 +55,7 @@ export function LearningCentre({ initialPaper, casOnline, onPractice, onDashboar
           <section className="rounded-xl border border-slate-200 bg-slate-50 p-4"><h4 className="font-bold">Worked example</h4><p className="mt-2 whitespace-pre-wrap text-slate-800">{topic.example}</p><button type="button" aria-expanded={showSolution} onClick={() => setShowSolution(v => !v)} className="mt-3 min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold">{showSolution ? "Hide solution" : "Reveal worked solution"}</button>{showSolution && <ol className="mt-3 list-decimal space-y-2 pl-5 text-slate-700">{topic.steps.map((s,i) => <li key={i}>{s}</li>)}</ol>}</section>
           <section className="rounded-lg border border-amber-200 bg-amber-50 p-4"><h4 className="font-bold text-amber-950">Common mistake</h4><p className="mt-1 text-sm text-amber-950">{topic.pitfall}</p></section>
           </>}
-          <section><h4 className="font-bold">Generated topic practice</h4><p className="mt-1 text-sm text-slate-600">Open the Step Verifier, then choose a syllabus topic (including {topic.id}) and a difficulty. Mixed practice covers the selected paper.</p><button type="button" disabled={!casOnline} onClick={() => onPractice(paper.module)} className="mt-3 min-h-11 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">Open question bank</button>{!casOnline && <p role="status" className="mt-2 text-sm text-slate-600">Connect to the calculation service to generate practice questions.</p>}</section>
+          <section><h4 className="font-bold">Generated topic practice</h4><p className="mt-1 text-sm text-slate-600">Open a generated question for this topic, then choose a difficulty or mixed practice if you wish.</p><button type="button" disabled={!casOnline} onClick={() => onPractice(paper.module, topic.id)} className="mt-3 min-h-11 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">Practise this topic</button>{!casOnline && <p role="status" className="mt-2 text-sm text-slate-600">Connect to the calculation service to generate practice questions.</p>}</section>
         </article>
       </div>
       <p className="text-xs text-slate-600">Independent KuffMath educational material. Topic mapping based on <a className="underline" href={CURRICULUM_SOURCE.url} target="_blank" rel="noreferrer">Cambridge 9709 syllabus (2026–2027, version 5)</a>. Not endorsed by Cambridge. No student data is collected by this Learning Centre.</p>

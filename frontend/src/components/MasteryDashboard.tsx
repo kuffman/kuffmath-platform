@@ -1,3 +1,4 @@
+import type { PreUniModuleId } from "@/types/math";
 import { useState } from "react";
 import { isLocalAutoAccess } from "@/services/casApi";
 import { CambridgeProgressPanel } from "./CambridgeProgressPanel";
@@ -13,9 +14,10 @@ import {
 
 interface MasteryDashboardProps {
   onPracticeModule: (moduleId: ConcreteModuleId) => void;
+  onCambridgePractice?: (module: PreUniModuleId, topic: string) => void;
 }
 
-export function MasteryDashboard({ onPracticeModule }: MasteryDashboardProps) {
+export function MasteryDashboard({ onPracticeModule, onCambridgePractice }: MasteryDashboardProps) {
   const [bktState, setBktState] = useState<BKTState>(() => loadBktState());
   const readiness = computeUniversityReadiness(bktState);
 
@@ -25,7 +27,7 @@ export function MasteryDashboard({ onPracticeModule }: MasteryDashboardProps) {
 
   return (
     <section className="scratchpad-container">
-      {isLocalAutoAccess() && <><CambridgeProgressPanel /><p className="text-sm text-slate-600">For one-click topic practice, open Step Verifier and expand Mistake tracker &amp; targeted revision.</p></>}
+      {isLocalAutoAccess() && <><CambridgeProgressPanel onPractice={onCambridgePractice} /></>}
       <div className="workspace-card">
         <div className="card-header">
           <span className="module-badge">Bayesian Knowledge Tracing • Mastery Telemetry</span>

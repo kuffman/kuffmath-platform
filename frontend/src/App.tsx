@@ -1,5 +1,5 @@
 import { connect, disconnect, hasStoredToken, restoreSession, isLocalAutoAccess } from "@/services/casApi";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Compass,
   BookOpen,
@@ -35,6 +35,7 @@ import { ComplexAnalysisLab } from "@/curriculum/university/labs/ComplexAnalysis
 import type { PreUniModuleId } from "@/types/math";
 import { LearningCentre } from "@/curriculum/cambridge-9709/LearningCentre";
 import type { PaperId } from "@/curriculum/cambridge-9709/curriculum";
+import { practiceDestination, revealPracticeTarget } from "@/engine/practiceNavigation";
 import { StudentAcademyDashboard } from "@/components/StudentAcademyDashboard";
 import "./App.css";
 
@@ -44,6 +45,7 @@ type ActiveTab =
   | "lab"
   | "solver"
   | "scratchpad"
+  | "legacy"
   | "exam"
   | "mastery";
 type ActiveLab =
@@ -85,7 +87,10 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>("dashboard");
   const [activeLab, setActiveLab] = useState<ActiveLab>("module2_functions");
   const [labTrack, setLabTrack] = useState<LabTrackFilter>("pre-uni");
-  const [scratchpadModule, setScratchpadModule] = useState<PreUniModuleId>("all");
+  const [scratchpadModule, setScratchpadModule] = useState<PreUniModuleId>("alevel_p1_pure");
+  const [scratchpadTopic, setScratchpadTopic] = useState("mixed");
+  const [practiceEntry, setPracticeEntry] = useState(0);
+  const mainRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const refreshHealth = () => {
@@ -96,9 +101,12 @@ export default function App() {
     return () => window.removeEventListener("focus", refreshHealth);
   }, []);
 
-  const handlePracticeFromMastery = (mod: PreUniModuleId) => {
-    setScratchpadModule(mod);
-    setActiveTab("scratchpad");
+  const handlePracticeFromMastery = (mod: PreUniModuleId, topic = "mixed") => {
+    const next = practiceDestination(mod, topic);
+    setScratchpadModule(next.module);
+    setScratchpadTopic(next.topic);
+    setPracticeEntry(n => n + 1);
+    setActiveTab(next.mode === "cambridge" ? "scratchpad" : "legacy");
   };
 
   const handleTrackChange = (nextTrack: LabTrackFilter) => {
@@ -137,6 +145,11 @@ export default function App() {
       active = false;
     };
   }, [localAutoAccess]);
+  useEffect(() => {
+    if (connected && (activeTab === "scratchpad" || activeTab === "legacy" || activeTab === "mastery")) {
+      revealPracticeTarget(mainRef.current);
+    }
+  }, [activeTab, practiceEntry, connected]);
   if (!connected) return (
     <main className="max-w-md mx-auto p-6">
       <h1 className="text-xl font-bold">KuffMath · Private workbench</h1>
@@ -177,20 +190,21 @@ export default function App() {
               {localAutoAccess && <div className="flex items-center gap-2"><span aria-hidden="true" className="grid h-10 w-10 place-items-center rounded-full bg-slate-900 font-bold text-white">J</span><span className="text-sm font-semibold">Jayden<span className="block text-xs font-normal text-slate-500">Local student workspace</span></span></div>}
             </div>
           </div>
-          <nav aria-label="Learning activities" className="mt-4 grid grid-cols-2 gap-1.5 border-t border-slate-100 pt-3 sm:grid-cols-4 xl:grid-cols-7">
+          <nav aria-label="Learning activities" className="mt-4 grid grid-cols-2 gap-1.5 border-t border-slate-100 pt-3 sm:grid-cols-4 xl:grid-cols-8">
             {([
               { id: "dashboard", label: "Home", Icon: Home },
               { id: "learn", label: "Learn", Icon: BookOpen },
-              { id: "scratchpad", label: "Practice", Icon: Calculator },
+              { id: "scratchpad", label: "Question Banks", Icon: Calculator },
               { id: "lab", label: "Visual Labs", Icon: Compass },
               { id: "exam", label: "Examinations", Icon: FileCheck2 },
               { id: "mastery", label: "My Progress", Icon: BarChart3 },
               { id: "solver", label: "Problem Solver", Icon: Calculator },
-            ] as const).map(({ id, label, Icon }) => <button key={id} type="button" aria-current={activeTab === id ? "page" : undefined} onClick={() => setActiveTab(id)} className={`flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-center text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600 ${activeTab === id ? "bg-slate-900 text-white" : "bg-slate-50 text-slate-700 hover:bg-slate-200"}`}><Icon size={16} className="shrink-0" aria-hidden="true" /><span>{label}</span></button>)}
+              { id: "legacy", label: "Other Practice", Icon: Layers },
+            ] as const).map(({ id, label, Icon }) => <button key={id} type="button" aria-current={activeTab === id ? "page" : undefined} onClick={() => { if (id === activeTab) return; if (id === "scratchpad") handlePracticeFromMastery("alevel_p1_pure"); else if (id === "legacy") handlePracticeFromMastery("all"); else setActiveTab(id); }} className={`flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-center text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600 ${activeTab === id ? "bg-slate-900 text-white" : "bg-slate-50 text-slate-700 hover:bg-slate-200"}`}><Icon size={16} className="shrink-0" aria-hidden="true" /><span>{label}</span></button>)}
           </nav>
         </header>
 
-        <main>
+        <main ref={mainRef} tabIndex={-1}>
           {localAutoAccess ? (
             <p className="mb-2 text-xs text-slate-600">Private local workspace · this device only</p>
           ) : (
@@ -202,7 +216,7 @@ export default function App() {
               casOnline={isLocalM1}
               onLearn={(paper) => { setLearningPaper(paper); setActiveTab("learn"); }}
               onPractice={handlePracticeFromMastery}
-              onActivity={(tab) => { if (tab === "scratchpad") setScratchpadModule("alevel_p1_pure"); setActiveTab(tab); }}
+              onActivity={(tab) => { if (tab === "scratchpad") handlePracticeFromMastery("alevel_p1_pure"); else setActiveTab(tab); }}
               onMechanicsLab={() => { setLabTrack("pre-uni"); setActiveLab("alevel_m1_mechanics"); setActiveTab("lab"); }}
             />
           )}
@@ -292,11 +306,12 @@ export default function App() {
           {activeTab === "solver" && <CustomSolverWorkbench />}
 
           {activeTab === "scratchpad" && (
-            <StepScratchpad initialModule={scratchpadModule} />
+            <StepScratchpad key={`cambridge-${practiceEntry}`} initialModule={scratchpadModule} initialTopic={scratchpadTopic} practiceMode="cambridge" />
           )}
+          {activeTab === "legacy" && <StepScratchpad key={`legacy-${practiceEntry}`} initialModule={scratchpadModule} practiceMode="legacy" />}
           {activeTab === "exam" && <ExamSimulator />}
           {activeTab === "mastery" && (
-            <MasteryDashboard onPracticeModule={handlePracticeFromMastery} />
+            <MasteryDashboard onPracticeModule={handlePracticeFromMastery} onCambridgePractice={handlePracticeFromMastery} />
           )}
         </main>
 

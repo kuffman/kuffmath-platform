@@ -1,3 +1,4 @@
+import { practiceSelection, revealPracticeTarget, type PracticeMode } from "@/engine/practiceNavigation";
 import { coachPlan, nextHintLevel, coachFeedback } from "@/engine/mastery/examCoach";
 import { MarkSchemeDrawer } from "./MarkSchemeDrawer";
 import { CambridgeProgressPanel } from "./CambridgeProgressPanel";
@@ -69,16 +70,20 @@ const INITIAL_PROBLEM: PracticeProblem = {
 
 interface StepScratchpadProps {
   initialModule?: PreUniModuleId;
+  initialTopic?: string;
+  practiceMode?: PracticeMode;
 }
 
-export function StepScratchpad({ initialModule }: StepScratchpadProps) {
-  const [selectedModule, setSelectedModule] = useState<PreUniModuleId>(initialModule ?? "all");
+export function StepScratchpad({ initialModule, initialTopic, practiceMode = "all" }: StepScratchpadProps) {
+  const entry = practiceSelection(practiceMode, initialModule, initialTopic);
+  const [selectedModule, setSelectedModule] = useState<PreUniModuleId>(entry.module);
   const [activeProblem, setActiveProblem] = useState<PracticeProblem>(INITIAL_PROBLEM);
-  const [selectedTopic, setSelectedTopic] = useState("mixed");
+  const [selectedTopic, setSelectedTopic] = useState(entry.topic);
   const [difficulty, setDifficulty] = useState<PracticeDifficulty>("standard");
   const [showSolution, setShowSolution] = useState(false);
-  const [ready, setReady] = useState(!initialModule || initialModule === "all");
+  const [ready, setReady] = useState(entry.module === "all");
   const requestVersion = useRef(0);
+  const questionControls = useRef<HTMLDivElement>(null);
   const usedHelp = useRef(false);
   const firstGraded = useRef(false);
   const [progressNotice, setProgressNotice] = useState("");
@@ -138,13 +143,14 @@ export function StepScratchpad({ initialModule }: StepScratchpadProps) {
   };
 
   useEffect(() => {
-    if (initialModule && initialModule !== "all") {
-      setSelectedModule(initialModule);
-      setSelectedTopic("mixed");
-      handleGenerateNew(initialModule, "mixed");
+    const next = practiceSelection(practiceMode, initialModule, initialTopic);
+    if (next.module !== "all") {
+      setSelectedModule(next.module);
+      setSelectedTopic(next.topic);
+      handleGenerateNew(next.module, next.topic);
     }
     return () => { requestVersion.current++; };
-  }, [initialModule]);
+  }, [initialModule, initialTopic, practiceMode]);
 
   const handleVerify = async (mode: "intermediate" | "final") => {
     if (!ready || generating || loading || !studentLatex.trim() || (targeted && mode === "intermediate")) return;
@@ -207,15 +213,24 @@ export function StepScratchpad({ initialModule }: StepScratchpadProps) {
   };
 
   return (
-    <section className="scratchpad-container">
-      <div className="generator-toolbar">
-        <div className="module-filter-group">
+    <section className="scratchpad-container min-w-0">
+      {practiceMode === "cambridge" && <section aria-labelledby="bank-title" className="mb-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+        <p className="text-xs font-semibold uppercase tracking-wide text-sky-800">Cambridge Mathematics 9709</p>
+        <h2 id="bank-title" className="mt-1 text-xl font-bold">Question Banks</h2>
+        <p className="mt-1 text-sm text-slate-600">Choose a paper, topic and difficulty. Attempt independently before using the coach.</p>
+        <div role="group" aria-label="Choose Cambridge paper" className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
+          {PAPERS.map(p => <button key={p.id} type="button" aria-pressed={selectedModule === p.module} disabled={generating || loading} onClick={() => { if (selectedModule === p.module) return; setSelectedModule(p.module); setSelectedTopic("mixed"); handleGenerateNew(p.module, "mixed"); }} className={`min-h-16 min-w-0 rounded-xl border p-3 text-left focus-visible:outline-2 focus-visible:outline-sky-600 disabled:opacity-60 ${selectedModule === p.module ? "border-slate-900 bg-slate-900 text-white" : "border-slate-200 bg-slate-50 text-slate-800 hover:border-sky-600"}`}><span className="block text-xs font-semibold">Paper {p.id}</span><span className="mt-1 block text-sm font-bold">{p.title}</span></button>)}
+        </div>
+      </section>}
+      {practiceMode === "legacy" && <div className="mb-4 rounded-xl border border-slate-200 bg-white p-4"><h2 className="text-xl font-bold">Other Practice</h2><p className="mt-1 text-sm text-slate-600">Pre-university, IGCSE, Statistics 2 and university modules. For the four Cambridge Academy papers, use Question Banks.</p></div>}
+      <div ref={questionControls} tabIndex={-1} role="group" aria-label="Question selection" className="generator-toolbar">
+        {practiceMode !== "cambridge" && <div className="module-filter-group min-w-0 max-w-full flex-wrap">
           <label htmlFor="module-select" className="filter-label">
             Syllabus Focus:
           </label>
           <select
             id="module-select"
-            className="module-select"
+            className="module-select min-w-0 max-w-full"
             value={selectedModule}
             disabled={generating || loading}
             onChange={(e) => {
@@ -225,26 +240,26 @@ export function StepScratchpad({ initialModule }: StepScratchpadProps) {
               handleGenerateNew(mod, "mixed");
             }}
           >
-            {MODULE_OPTIONS.map((m) => (
+            {MODULE_OPTIONS.filter(m => practiceMode !== "legacy" || practiceSelection("legacy", m.id).module === m.id).map((m) => (
               <option key={m.id} value={m.id}>
                 {m.label}
               </option>
             ))}
           </select>
-        </div>
+        </div>}
 
         {selectedPaper && <>
-          <div className="module-filter-group">
+          <div className="module-filter-group min-w-0 max-w-full flex-wrap">
             <label htmlFor="topic-select" className="filter-label">Syllabus topic</label>
-            <select id="topic-select" className="module-select" value={selectedTopic} disabled={generating || loading}
+            <select id="topic-select" className="module-select min-w-0 max-w-full" value={selectedTopic} disabled={generating || loading}
               onChange={e => { const id = e.target.value; setSelectedTopic(id); handleGenerateNew(selectedModule, id); }}>
               <option value="mixed">Mixed topics (selected paper)</option>
               {availableTopics.map(t => <option key={t.id} value={t.id}>{t.id} {t.title}</option>)}
             </select>
           </div>
-          <div className="module-filter-group">
+          <div className="module-filter-group min-w-0 max-w-full flex-wrap">
             <label htmlFor="difficulty-select" className="filter-label">Practice difficulty</label>
-            <select id="difficulty-select" className="module-select" value={difficulty} disabled={generating || loading}
+            <select id="difficulty-select" className="module-select min-w-0 max-w-full" value={difficulty} disabled={generating || loading}
               onChange={e => { const level = e.target.value as PracticeDifficulty; setDifficulty(level); handleGenerateNew(selectedModule, selectedTopic, level); }}>
               <option value="foundation">Foundation</option><option value="standard">Standard</option>
               <option value="exam">Exam practice</option><option value="challenge">Challenge</option>
@@ -411,12 +426,13 @@ export function StepScratchpad({ initialModule }: StepScratchpadProps) {
           </>}
         </section> : <MarkSchemeDrawer steps={activeProblem.markScheme} totalMarks={activeProblem.totalMarks} />}
       </div>}
-      {isLocalAutoAccess() && <details className="mt-4 rounded-xl border border-slate-200 bg-white p-3">
+      {practiceMode !== "legacy" && isLocalAutoAccess() && <details className="mt-4 rounded-xl border border-slate-200 bg-white p-3">
         <summary className="cursor-pointer font-semibold">Mistake tracker &amp; targeted revision</summary>
-        <CambridgeProgressPanel key={progressVersion} onPractice={(mod,topic,level) => {
+        <CambridgeProgressPanel key={progressVersion} practiceBusy={generating || loading} onPractice={(mod,topic,level) => {
           if (generating || loading) return;
           setSelectedModule(mod); setSelectedTopic(topic); setDifficulty(level);
-          handleGenerateNew(mod,topic,level);
+          void handleGenerateNew(mod,topic,level);
+          revealPracticeTarget(questionControls.current);
         }} />
       </details>}
     </section>
