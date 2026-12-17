@@ -1,6 +1,6 @@
 import type { PreUniModuleId } from "@/types/math";
 import { useState } from "react";
-import { isLocalAutoAccess } from "@/services/casApi";
+import { canUseCambridgeProgress } from "@/services/casApi";
 import { CambridgeProgressPanel } from "./CambridgeProgressPanel";
 import { GraduationCap, ArrowUpRight, RotateCcw, CheckCircle2, Printer } from "lucide-react";
 import {
@@ -20,7 +20,7 @@ interface MasteryDashboardProps {
 export function MasteryDashboard({ onPracticeModule, onCambridgePractice }: MasteryDashboardProps) {
   const [bktState, setBktState] = useState<BKTState>(() => loadBktState());
   const readiness = computeUniversityReadiness(bktState);
-  const local = isLocalAutoAccess();
+  const showCambridge = canUseCambridgeProgress();
   const hasEvidence = (numbers: number[]) => MODULE_METADATA.some(mod => {
     const match = /^module_([1-8])_/.exec(mod.id);
     return match !== null && numbers.includes(Number(match[1])) && bktState[mod.id].attempts > 0;
@@ -152,7 +152,7 @@ export function MasteryDashboard({ onPracticeModule, onCambridgePractice }: Mast
       </div>
   );
   return <section className="scratchpad-container min-w-0 space-y-4">
-    {local ? <>
+    {showCambridge ? <>
       <CambridgeProgressPanel dashboard onPractice={onCambridgePractice} />
       <details className="min-w-0 rounded-xl border border-slate-200 bg-white p-3 sm:p-4">
         <summary className="cursor-pointer py-2 text-base font-bold">Other progress · University STEM readiness (legacy)</summary>

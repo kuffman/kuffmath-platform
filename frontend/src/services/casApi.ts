@@ -61,6 +61,7 @@ export function hasStoredToken(): boolean {
 
 export function disconnect(): void {
   token = "";
+  pending.clear();
   writeStoredToken("");
   updateCasNode("offline");
 }
@@ -76,6 +77,7 @@ export async function connect(value: string) {
   if (!result.ok || (await result.json()).role !== "learner") return false;
   token = value;
   writeStoredToken(value);
+  updateCasNode("local-m1");
   return true;
 }
 
@@ -106,6 +108,7 @@ async function casFetch(path: string, init?: RequestInit): Promise<Response> {
   const health = path === "/health";
   const localAutoAccess = isLocalAutoAccess();
   if (!health && !token && !localAutoAccess) throw new Error("Connect to the calculation service first.");
+  const requestToken = token;
   const key = JSON.stringify([path, init?.body]);
   let operation = pending.get(key);
   if (!operation) {
@@ -116,9 +119,17 @@ async function casFetch(path: string, init?: RequestInit): Promise<Response> {
       ...init, headers, credentials: "omit", redirect: "error", cache: "no-store",
       signal: AbortSignal.timeout(health ? 5000 : 20000),
     }).then(async response => {
+      if (requestToken !== token) throw new Error("Session changed.");
+      if (path === "/session" && !localAutoAccess && (response.status === 401 || response.status === 403)) {
+        disconnect();
+        throw new Error("Session expired.");
+      }
       if (!response.headers.get("Content-Type")?.includes("application/json")) {
         updateCasNode("offline");
         throw new Error("Unexpected service response.");
+      }
+      if (path === "/session" && (!response.ok || (await response.clone().json())?.role !== "learner")) {
+        throw new Error("Learner session unavailable.");
       }
       // Deterministic client/solver errors prove the CAS node is reachable; short-circuit without marking offline
       if (response.status === 408 || response.status === 422) {
@@ -142,11 +153,11 @@ async function casFetch(path: string, init?: RequestInit): Promise<Response> {
       updateCasNode("local-m1");
       return response;
     }).catch((err) => {
-      if (err instanceof TypeError || (err instanceof DOMException && (err.name === "TimeoutError" || err.name === "AbortError"))) {
+      if (requestToken === token && (path === "/session" || err instanceof TypeError || (err instanceof DOMException && (err.name === "TimeoutError" || err.name === "AbortError")))) {
         updateCasNode("offline");
       }
       throw err;
-    }).finally(() => pending.delete(key));
+    }).finally(() => { if (pending.get(key) === operation) pending.delete(key); });
     pending.set(key, operation);
   }
   return (await operation).clone();
@@ -324,7 +335,6 @@ export async function checkBackendHealth(): Promise<boolean> {
     const contentType = res.headers.get("content-type") || "";
     return res.ok && contentType.includes("application/json");
   } catch {
-    updateCasNode("offline");
     return false;
   }
 }
@@ -374,15 +384,8 @@ export async function analyzeComplex(
 }
 
 
-export async function restoreSession(): Promise<"ok" | "invalid" | "offline"> {
-  if (!token) return "invalid";
-  try {
-    const ok = await connect(token);
-    if (ok) return "ok";
-    return hasStoredToken() ? "offline" : "invalid";
-  } catch {
-    return hasStoredToken() ? "offline" : "invalid";
-  }
+export function canUseCambridgeProgress(): boolean {
+  return isLocalAutoAccess() || (hasStoredToken() && getCasNode() === "local-m1");
 }
 
 export async function analyzeMechanics(

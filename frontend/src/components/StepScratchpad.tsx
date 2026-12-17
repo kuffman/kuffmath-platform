@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import { MathDisplay } from "@/engine/math/MathDisplay";
 import { MathInput } from "@/engine/math/MathInput";
-import { generatePracticeProblem, verifyMathStep, isLocalAutoAccess } from "@/services/casApi";
+import { generatePracticeProblem, verifyMathStep, canUseCambridgeProgress } from "@/services/casApi";
 import { isGraded, recordVerification } from "@/engine/mastery/bktClient";
 import type {
   DerivationLine,
@@ -174,7 +174,7 @@ export function StepScratchpad({ initialModule, initialTopic, practiceMode = "al
       if (version !== requestVersion.current) return;
       setResult(response);
 
-      if (isLocalAutoAccess() && targeted && mode === "final" && !firstGraded.current) {
+      if (canUseCambridgeProgress() && targeted && mode === "final" && !firstGraded.current) {
         const record = makeRecord(activeProblem, response, assistedAtSubmit);
         if (record) {
           firstGraded.current = true;
@@ -426,7 +426,7 @@ export function StepScratchpad({ initialModule, initialTopic, practiceMode = "al
           </>}
         </section> : <MarkSchemeDrawer steps={activeProblem.markScheme} totalMarks={activeProblem.totalMarks} />}
       </div>}
-      {practiceMode !== "legacy" && isLocalAutoAccess() && <details className="mt-4 rounded-xl border border-slate-200 bg-white p-3">
+      {practiceMode !== "legacy" && canUseCambridgeProgress() && <details className="mt-4 rounded-xl border border-slate-200 bg-white p-3">
         <summary className="cursor-pointer font-semibold">Mistake tracker &amp; targeted revision</summary>
         <CambridgeProgressPanel key={progressVersion} practiceBusy={generating || loading} onPractice={(mod,topic,level) => {
           if (generating || loading) return;

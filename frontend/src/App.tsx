@@ -1,4 +1,4 @@
-import { connect, disconnect, hasStoredToken, restoreSession, isLocalAutoAccess } from "@/services/casApi";
+import { connect, disconnect, hasStoredToken, isLocalAutoAccess } from "@/services/casApi";
 import { useEffect, useRef, useState } from "react";
 import {
   Compass,
@@ -97,7 +97,6 @@ export default function App() {
       </select>
     </label>
   );
-  const [casOnline, setCasOnline] = useState<boolean>(false);
   const [casNode, setCasNode] = useState<CasNodeSource>(() => getCasNode());
   useEffect(() => subscribeCasNode(setCasNode), []);
 
@@ -109,15 +108,6 @@ export default function App() {
   const [scratchpadTopic, setScratchpadTopic] = useState("mixed");
   const [practiceEntry, setPracticeEntry] = useState(0);
   const mainRef = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    const refreshHealth = () => {
-      checkBackendHealth().then(setCasOnline);
-    };
-    refreshHealth();
-    window.addEventListener("focus", refreshHealth);
-    return () => window.removeEventListener("focus", refreshHealth);
-  }, []);
 
   const handlePracticeFromMastery = (mod: PreUniModuleId, topic = "mixed") => {
     const next = practiceDestination(mod, topic);
@@ -150,19 +140,45 @@ export default function App() {
   const [notice, setNotice] = useState("");
 
   useEffect(() => {
-    if (localAutoAccess || !hasStoredToken()) return;
+    if (!connected) return;
+    if (!localAutoAccess && !hasStoredToken()) return;
     let active = true;
-    restoreSession().then((status) => {
+    let checking = false;
+    let timer: number | undefined;
+    let delay = 3000;
+
+    // Retry only authenticated session checks. Never replay a calculation.
+    const refresh = async () => {
+      if (checking) return;
+      window.clearTimeout(timer);
+      checking = true;
+      await checkBackendHealth();
+      checking = false;
       if (!active) return;
-      if (status === "invalid") {
+      if (!localAutoAccess && !hasStoredToken()) {
         setConnected(false);
         setNotice("Session expired. Please enter your access token.");
+      } else if (getCasNode() === "offline") {
+        timer = window.setTimeout(refresh, delay);
+        delay = Math.min(delay * 2, 30000);
       }
+    };
+    const unsubscribe = subscribeCasNode(node => {
+      window.clearTimeout(timer);
+      if (node === "offline" && !checking) timer = window.setTimeout(refresh, delay);
+      if (node !== "offline") delay = 3000;
     });
+    if (getCasNode() === "offline") void refresh();
+    window.addEventListener("online", refresh);
+    window.addEventListener("focus", refresh);
     return () => {
       active = false;
+      unsubscribe();
+      window.clearTimeout(timer);
+      window.removeEventListener("online", refresh);
+      window.removeEventListener("focus", refresh);
     };
-  }, [localAutoAccess]);
+  }, [connected, localAutoAccess]);
   useEffect(() => {
     if (connected && (activeTab === "scratchpad" || activeTab === "legacy" || activeTab === "mastery")) {
       revealPracticeTarget(mainRef.current);
@@ -189,7 +205,7 @@ export default function App() {
       <button type="button" onClick={() => setConnected(true)}>Continue offline</button>
     </main>
   );
-  const isLocalM1 = casOnline && casNode === "local-m1";
+  const isLocalM1 = casNode === "local-m1";
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
