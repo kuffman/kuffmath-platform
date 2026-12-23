@@ -23,7 +23,17 @@ import type {
 
 const TOKEN_STORAGE_KEY = "kmt_cas_access_token";
 
+function isDesktopOrigin(): boolean {
+  const configured = import.meta.env.VITE_KMT_DESKTOP_ORIGIN;
+  return Boolean(
+    configured &&
+    typeof window !== "undefined" &&
+    window.location.origin === configured
+  );
+}
+
 export function isLocalAutoAccess(): boolean {
+  if (isDesktopOrigin()) return true;
   return import.meta.env.DEV &&
     import.meta.env.VITE_KMT_LOCAL_AUTO_ACCESS === "enabled" &&
     typeof window !== "undefined" && window.isSecureContext &&
@@ -116,7 +126,7 @@ async function casFetch(path: string, init?: RequestInit): Promise<Response> {
     if (!health && !localAutoAccess) headers.set("Authorization", "Bearer " + token);
     // One same-origin attempt. Server default budget is 10s startup + 3s work.
     operation = fetch(health ? path : "/api/v1" + path, {
-      ...init, headers, credentials: "omit", redirect: "error", cache: "no-store",
+      ...init, headers, credentials: isDesktopOrigin() ? "same-origin" : "omit", redirect: "error", cache: "no-store",
       signal: AbortSignal.timeout(health ? 5000 : 20000),
     }).then(async response => {
       if (requestToken !== token) throw new Error("Session changed.");

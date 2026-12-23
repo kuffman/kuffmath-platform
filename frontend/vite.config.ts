@@ -15,17 +15,34 @@ export default defineConfig(({ command, isPreview }) => {
     throw new Error("Invalid local development credential configuration.");
   }
 
+  const basePath = process.env.KMT_BASE_PATH || "/";
+  const disablePwa = process.env.KMT_DISABLE_PWA === "true";
+  const desktopOrigin = process.env.KMT_DESKTOP_ORIGIN || "";
+  if (desktopOrigin && !/^http:\/\/127\.0\.0\.1:\d+$/.test(desktopOrigin)) {
+    throw new Error("Invalid KMT_DESKTOP_ORIGIN configuration.");
+  }
+
   return {
+    base: basePath,
     define: {
       "import.meta.env.VITE_KMT_LOCAL_AUTO_ACCESS": JSON.stringify(
         localToken ? "enabled" : "disabled"
       ),
+      "import.meta.env.VITE_KMT_DISABLE_PWA": JSON.stringify(
+        disablePwa ? "true" : "false"
+      ),
+      "import.meta.env.VITE_KMT_DESKTOP_ORIGIN": JSON.stringify(desktopOrigin),
+      ...(desktopOrigin
+        ? { "import.meta.env.VITE_KMT_DESKTOP": JSON.stringify("enabled") }
+        : {}),
     },
     plugins: [
       tailwindcss(),
       react(),
       VitePWA({
+        disable: disablePwa,
         registerType: "autoUpdate",
+        injectRegister: disablePwa ? null : "auto",
         includeAssets: ["kuffmath-icon.svg"],
         manifest: {
           name: "KuffMath — Mathematics Workbench",
@@ -36,7 +53,7 @@ export default defineConfig(({ command, isPreview }) => {
           background_color: "#f8fafc",
           display: "standalone",
           orientation: "any",
-          start_url: "/",
+          start_url: basePath,
           icons: [
             {
               src: "kuffmath-icon.svg",

@@ -5,7 +5,9 @@ import "katex/dist/katex.min.css";
 import "mafs/core.css";
 import App from "./App";
 
-registerSW({ immediate: true });
+if (import.meta.env.VITE_KMT_DISABLE_PWA !== "true") {
+  registerSW({ immediate: true });
+}
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

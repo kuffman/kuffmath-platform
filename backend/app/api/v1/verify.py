@@ -28,6 +28,7 @@ class VerifyStepRequest(BaseModel, extra="forbid", allow_inf_nan=False):
     domain: Literal["real", "complex"] = "real"
     topic_tag: str | None = Field(default=None, max_length=64)
     require_constant_of_integration: bool = Field(default=False)
+    allow_numeric_fallback: bool = Field(default=False)
     check_mode: Literal["final", "intermediate"] = Field(
         default="final",
         description="In 'intermediate' mode, checks equivalence against previous_step_latex.",
@@ -143,7 +144,12 @@ def _evaluate_step_sync(payload: VerifyStepRequest) -> VerifyStepResponse:
             return VerifyStepResponse(is_equivalent=False, feedback_type="indeterminate",
                 message="Use an explicit arbitrary additive constant C; this family could not be verified.")
     else:
-        eq_result = check_equivalence(student_obj, reference_obj, domain=payload.domain)
+        eq_result = check_equivalence(
+            student_obj,
+            reference_obj,
+            domain=payload.domain,
+            allow_numeric_fallback=payload.allow_numeric_fallback,
+        )
     norm_student = sp.latex(student_obj)
     norm_ref = sp.latex(reference_obj)
 
