@@ -3,6 +3,7 @@ All returned answers are exact real scalars; worked marking is formative, not of
 """
 from __future__ import annotations
 
+import random
 import sympy as sp
 
 TOPICS_BY_MODULE = {
@@ -424,3 +425,65 @@ def make_question(module, topic, difficulty, rng):
             dict(step_index=2,mark_code='A1',marks=1,criterion='Evaluate the expression or solve the displayed relation accurately; give the exact answer.' + (f' Include {unit} in written working.' if unit else ''),working_latex=target),
         ],
     )
+
+
+PAPER_SPECS = {
+    '1': {'module_id': 'alevel_p1_pure', 'label': 'Pure Mathematics 1', 'topics': 8, 'count': 10, 'minutes': 110, 'official_marks': 75},
+    '3': {'module_id': 'alevel_p3_pure', 'label': 'Pure Mathematics 3', 'topics': 9, 'count': 10, 'minutes': 110, 'official_marks': 75},
+    '4': {'module_id': 'alevel_m1_mechanics', 'label': 'Mechanics', 'topics': 5, 'count': 6, 'minutes': 75, 'official_marks': 50},
+    '5': {'module_id': 'alevel_s1_stats', 'label': 'Probability & Statistics 1', 'topics': 5, 'count': 6, 'minutes': 75, 'official_marks': 50},
+}
+_MODULE_TO_PAPER = {spec['module_id']: pid for pid, spec in PAPER_SPECS.items()}
+
+
+def build_cambridge_paper(paper_id: str = '1', *, seed: int = 9709, difficulty: str = 'exam') -> dict:
+    """Deterministically assemble a full-coverage Cambridge 9709 practice paper."""
+    pid = _MODULE_TO_PAPER.get(str(paper_id), str(paper_id))
+    if pid not in PAPER_SPECS:
+        raise ValueError(f'Unsupported Cambridge 9709 paper_id: {paper_id!r}')
+    if difficulty not in LEVELS:
+        raise ValueError(f'Unsupported difficulty: {difficulty!r}')
+
+    spec = PAPER_SPECS[pid]
+    module_id = spec['module_id']
+    rng = random.Random(seed)
+    principal_topics = list(TOPICS_BY_MODULE[module_id])
+    extra_pool = list(principal_topics)
+    rng.shuffle(extra_pool)
+    plan = list(principal_topics) + extra_pool[: spec['count'] - len(principal_topics)]
+    rng.shuffle(plan)
+
+    questions = []
+    seen_prompts: set[tuple[str, str]] = set()
+    for topic in plan:
+        item = None
+        for _ in range(16):
+            candidate = make_question(module_id, topic, difficulty, rng)
+            key = (candidate['prompt_text'], candidate['prompt_latex'])
+            if key not in seen_prompts:
+                item = candidate
+                seen_prompts.add(key)
+                break
+        if item is None:
+            raise RuntimeError(f'Could not generate unique question for {module_id} topic {topic}')
+        item['total_marks'] = sum(step['marks'] for step in item['mark_scheme'])
+        questions.append(item)
+
+    return {
+        'paper_id': pid,
+        'module_id': module_id,
+        'label': spec['label'],
+        'seed': seed,
+        'difficulty': difficulty,
+        'minutes': spec['minutes'],
+        'official_marks': spec['official_marks'],
+        'question_count': len(questions),
+        'total_marks': sum(q['total_marks'] for q in questions),
+        'topics_covered': sorted({q['syllabus_topic_id'] for q in questions}),
+        'questions': questions,
+    }
+
+
+def build_paper1(seed: int = 9709, difficulty: str = 'exam') -> dict:
+    """Convenience deterministic builder for Cambridge 9709 Paper 1 (Pure Mathematics 1)."""
+    return build_cambridge_paper('1', seed=seed, difficulty=difficulty)
