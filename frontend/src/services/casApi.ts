@@ -32,7 +32,15 @@ function isDesktopOrigin(): boolean {
   );
 }
 
+function isCloudAcademyAuth(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    Boolean((window as unknown as Record<string, unknown>).__kstemCloudAuth)
+  );
+}
+
 export function isLocalAutoAccess(): boolean {
+  if (isCloudAcademyAuth()) return true;
   if (isDesktopOrigin()) return true;
   return import.meta.env.DEV &&
     import.meta.env.VITE_KMT_LOCAL_AUTO_ACCESS === "enabled" &&
@@ -66,6 +74,7 @@ function writeStoredToken(value: string): void {
 let token = readStoredToken();
 
 export function hasStoredToken(): boolean {
+  if (isCloudAcademyAuth()) return true;
   return Boolean(token);
 }
 
@@ -116,6 +125,7 @@ export function subscribeCasNode(listener: CasNodeListener): () => void {
 
 async function casFetch(path: string, init?: RequestInit): Promise<Response> {
   const health = path === "/health";
+  const cloudAuth = isCloudAcademyAuth();
   const localAutoAccess = isLocalAutoAccess();
   if (!health && !token && !localAutoAccess) throw new Error("Connect to the calculation service first.");
   const requestToken = token;
@@ -123,7 +133,17 @@ async function casFetch(path: string, init?: RequestInit): Promise<Response> {
   let operation = pending.get(key);
   if (!operation) {
     const headers = new Headers(init?.headers);
-    if (!health && !localAutoAccess) headers.set("Authorization", "Bearer " + token);
+    if (!health && cloudAuth) {
+      const getter = (window as unknown as Record<string, unknown>).__kstemGetIdToken as
+        | (() => Promise<string | null>)
+        | undefined;
+      if (typeof getter === "function") {
+        const idToken = await getter().catch(() => null);
+        if (idToken) headers.set("Authorization", "Bearer " + idToken);
+      }
+    } else if (!health && !localAutoAccess) {
+      headers.set("Authorization", "Bearer " + token);
+    }
     // One same-origin attempt. Server default budget is 10s startup + 3s work.
     operation = fetch(health ? path : "/api/v1" + path, {
       ...init, headers, credentials: isDesktopOrigin() ? "same-origin" : "omit", redirect: "error", cache: "no-store",
