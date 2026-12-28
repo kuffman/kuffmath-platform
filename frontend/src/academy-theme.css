@@ -303,10 +303,39 @@
 :root[data-kuffmath-theme="dark"] .kmt-ms-step-num { color:#bdcce0; }
 :root[data-kuffmath-theme="dark"] .kmt-ms-criterion { color:#d4e0ef; }
 :root[data-kuffmath-theme="dark"] .kmt-ms-working { background:#1d3049; }
-/* Selected controls need a different surface and high-contrast action text. */
-:root[data-kuffmath-theme="dark"] .verify-btn, :root[data-kuffmath-theme="dark"] .mini-pill.active { background:#2563af; color:#ffffff; border-color:#75bbff; }
-:root[data-kuffmath-theme="dark"] .verify-btn:hover:not(:disabled) { background:#1d4e8c; }
-:root[data-kuffmath-theme="dark"] [aria-current="page"], :root[data-kuffmath-theme="dark"] button[aria-pressed="true"], :root[data-kuffmath-theme="dark"] [role="tab"][aria-selected="true"] { box-shadow:inset 0 0 0 1px #75bbff; }
+/* Translucent surface utilities used across interactive labs & learning centre */
+:root[data-kuffmath-theme="dark"] [class~="bg-slate-50/50"],
+:root[data-kuffmath-theme="dark"] [class~="bg-slate-50/60"],
+:root[data-kuffmath-theme="dark"] [class~="bg-slate-50/80"],
+:root[data-kuffmath-theme="dark"] [class~="bg-slate-50/90"] { background-color:#15243b; }
+:root[data-kuffmath-theme="dark"] [class~="bg-slate-100/60"],
+:root[data-kuffmath-theme="dark"] [class~="bg-slate-100/70"],
+:root[data-kuffmath-theme="dark"] [class~="bg-slate-100/80"] { background-color:#1d3049; }
+:root[data-kuffmath-theme="dark"] [class~="bg-white/70"],
+:root[data-kuffmath-theme="dark"] [class~="bg-white/80"],
+:root[data-kuffmath-theme="dark"] [class~="bg-white/90"] { background-color:#17263c; }
+:root[data-kuffmath-theme="dark"] [class~="bg-sky-50/70"],
+:root[data-kuffmath-theme="dark"] [class~="bg-sky-50/80"],
+:root[data-kuffmath-theme="dark"] [class~="bg-sky-50/90"] { background-color:#153652; }
+:root[data-kuffmath-theme="dark"] [class~="bg-blue-50/70"],
+:root[data-kuffmath-theme="dark"] [class~="bg-blue-50/80"] { background-color:#1b365a; }
+:root[data-kuffmath-theme="dark"] [class~="bg-indigo-50/70"],
+:root[data-kuffmath-theme="dark"] [class~="bg-indigo-50/80"] { background-color:#2d3155; }
+:root[data-kuffmath-theme="dark"] [class~="bg-emerald-50/80"] { background-color:#133b35; }
+:root[data-kuffmath-theme="dark"] [class~="bg-amber-50/70"],
+:root[data-kuffmath-theme="dark"] [class~="bg-amber-50/80"] { background-color:#41301c; }
+:root[data-kuffmath-theme="dark"] [class~="bg-rose-50/70"],
+:root[data-kuffmath-theme="dark"] [class~="bg-violet-50/70"] { background-color:#372c50; }
+:root[data-kuffmath-theme="dark"] [class~="ring-sky-200"] { --tw-ring-color:#466f90; }
+:root[data-kuffmath-theme="dark"] [class~="ring-slate-200"] { --tw-ring-color:#40516a; }
+/* Selected controls need a clearly distinct surface and high-contrast action text. */
+:root[data-kuffmath-theme="dark"] .verify-btn,
+:root[data-kuffmath-theme="dark"] .mini-pill.active,
+:root[data-kuffmath-theme="dark"] .tab-btn.active { background:#1d4ed8; color:#ffffff; border-color:#60a5fa; }
+:root[data-kuffmath-theme="dark"] .verify-btn:hover:not(:disabled) { background:#1e40af; }
+:root[data-kuffmath-theme="dark"] [aria-current="page"],
+:root[data-kuffmath-theme="dark"] button[aria-pressed="true"],
+:root[data-kuffmath-theme="dark"] [role="tab"][aria-selected="true"] { background-color:#1d4ed8; color:#ffffff; border-color:#60a5fa; box-shadow:inset 0 0 0 1px #93c5fd; }
 /* BR1: cover the actual translucent solver success utility and the fixed inline ownership colour. */
 :root[data-kuffmath-theme="dark"] [class~="bg-emerald-50/70"] { background-color:#133b35; }
 :root[data-kuffmath-theme="dark"] .academy-parent-brand > div > span:last-child { color:#bdcce0 !important; }
@@ -317,6 +346,51 @@
 :root[data-kuffmath-theme="dark"] .min-h-screen > div > footer button { color:#93c5fd !important; }
 :root[data-kuffmath-theme="dark"] .min-h-screen > div > footer button:hover { color:#dbeafe !important; text-decoration:underline; }
 :root[data-kuffmath-theme="dark"] .min-h-screen > div > footer button:focus-visible { outline:2px solid #93c5fd; outline-offset:3px; }
-/* Keep scientific graph canvases in their original plotting palette until their colour scales are individually validated. */
+/* Theme-aware SVG diagram palette for Mechanics, Statistics, Integration & Geometry labs */
+:root {
+  --svg-bg: #f8fafc;
+  --svg-ramp: #e2e8f0;
+  --svg-ramp-stroke: #475569;
+  --svg-ink: #0f172a;
+  --svg-muted: #475569;
+  --svg-grid: #cbd5e1;
+  --svg-block-fill: #ffffff;
+  --svg-block-stroke: #0f172a;
+  --svg-red: #dc2626;
+  --svg-green: #047857;
+  --svg-blue: #1d4ed8;
+  --svg-amber: #b45309;
+  --svg-violet: #6d28d9;
+}
+:root[data-kuffmath-theme="dark"] {
+  --svg-bg: #0f172a;
+  --svg-ramp: #1e293b;
+  --svg-ramp-stroke: #64748b;
+  --svg-ink: #f1f5f9;
+  --svg-muted: #cbd5e1;
+  --svg-grid: #334155;
+  --svg-block-fill: #1e293b;
+  --svg-block-stroke: #e2e8f0;
+  --svg-red: #fb7185;
+  --svg-green: #34d399;
+  --svg-blue: #60a5fa;
+  --svg-amber: #fbbf24;
+  --svg-violet: #c084fc;
+}
+/* Ensure dark-ink scientific SVG charts remain high-contrast in dark mode */
+:root[data-kuffmath-theme="dark"] svg[role="img"] { background-color:#0f172a !important; border-color:#334155 !important; }
+:root[data-kuffmath-theme="dark"] svg[role="img"] text[fill="#0f172a"],
+:root[data-kuffmath-theme="dark"] svg[role="img"] text[fill="#1e293b"],
+:root[data-kuffmath-theme="dark"] svg[role="img"] text[fill="#334155"] { fill:#f1f5f9; }
+:root[data-kuffmath-theme="dark"] svg[role="img"] text[fill="#475569"],
+:root[data-kuffmath-theme="dark"] svg[role="img"] text[fill="#64748b"] { fill:#cbd5e1; }
+:root[data-kuffmath-theme="dark"] svg[role="img"] text[fill="#047857"] { fill:#34d399; }
+:root[data-kuffmath-theme="dark"] svg[role="img"] text[fill="#1d4ed8"] { fill:#60a5fa; }
+:root[data-kuffmath-theme="dark"] svg[role="img"] text[fill="#be123c"] { fill:#fb7185; }
+:root[data-kuffmath-theme="dark"] svg[role="img"] text[fill="#6d28d9"] { fill:#c084fc; }
+:root[data-kuffmath-theme="dark"] svg[role="img"] path[stroke="#0f172a"],
+:root[data-kuffmath-theme="dark"] svg[role="img"] line[stroke="#0f172a"],
+:root[data-kuffmath-theme="dark"] svg[role="img"] polyline[stroke="#0f172a"] { stroke:#e2e8f0; }
+:root[data-kuffmath-theme="dark"] svg[role="img"] circle[fill="#0f172a"] { fill:#e2e8f0; }
 }
 @media print { .academy-appearance { display:none !important; } }

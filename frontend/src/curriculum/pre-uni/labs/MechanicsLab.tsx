@@ -27,19 +27,19 @@ function ArrowMarkerDefs() {
   return (
     <defs>
       <marker id="vec-blue" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
-        <path d="M0,0 L0,6 L7,3 z" fill="#2563eb" />
+        <path d="M0,0 L0,6 L7,3 z" fill="var(--svg-blue, #2563eb)" />
       </marker>
       <marker id="vec-emerald" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
-        <path d="M0,0 L0,6 L7,3 z" fill="#059669" />
+        <path d="M0,0 L0,6 L7,3 z" fill="var(--svg-green, #059669)" />
       </marker>
       <marker id="vec-rose" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
-        <path d="M0,0 L0,6 L7,3 z" fill="#e11d48" />
+        <path d="M0,0 L0,6 L7,3 z" fill="var(--svg-red, #e11d48)" />
       </marker>
       <marker id="vec-amber" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
-        <path d="M0,0 L0,6 L7,3 z" fill="#d97706" />
+        <path d="M0,0 L0,6 L7,3 z" fill="var(--svg-amber, #d97706)" />
       </marker>
       <marker id="vec-violet" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
-        <path d="M0,0 L0,6 L7,3 z" fill="#7c3aed" />
+        <path d="M0,0 L0,6 L7,3 z" fill="var(--svg-violet, #7c3aed)" />
       </marker>
     </defs>
   );
@@ -637,6 +637,7 @@ export function MechanicsLab() {
                   <button
                     key={gOpt}
                     type="button"
+                    aria-pressed={gravity === gOpt}
                     onClick={() => setGravity(gOpt)}
                     className={`rounded-md px-1.5 py-0.5 transition ${
                       gravity === gOpt
@@ -679,6 +680,7 @@ export function MechanicsLab() {
               <button
                 key={tab.id}
                 type="button"
+                aria-pressed={scenario === tab.id}
                 onClick={() => {
                   setIsPlaying(false);
                   setShowHint(false);
@@ -740,6 +742,7 @@ export function MechanicsLab() {
               <div className="grid grid-cols-2 gap-1.5">
                 <button
                   type="button"
+                  aria-pressed={pulleyMode === "table_hanging"}
                   onClick={() => setPulleyMode("table_hanging")}
                   className={`rounded-lg border px-2 py-1.5 font-semibold ${
                     pulleyMode === "table_hanging"
@@ -751,6 +754,7 @@ export function MechanicsLab() {
                 </button>
                 <button
                   type="button"
+                  aria-pressed={pulleyMode === "atwood_vertical"}
                   onClick={() => setPulleyMode("atwood_vertical")}
                   className={`rounded-lg border px-2 py-1.5 font-semibold ${
                     pulleyMode === "atwood_vertical"
@@ -900,7 +904,7 @@ export function MechanicsLab() {
                   { label: "Friction Heat (|F_r·s|)", value: Math.abs(ip.friction_force_n * ip.displacement_at_t_m), color: "bg-amber-500" },
                 ]}
               />
-              <div className="rounded-xl border border-sky-200 bg-sky-50/70 px-3 py-2 text-xs font-medium text-sky-950">
+              <div className="rounded-xl border border-sky-200 bg-sky-50 px-3.5 py-2.5 text-[13px] font-medium text-sky-950">
                 {ip.motion_verdict}
               </div>
               <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
@@ -909,11 +913,11 @@ export function MechanicsLab() {
                 <StatBox label="v(t)" value={`${fmt(ip.velocity_at_t_ms, 2)} m/s`} />
                 <StatBox label="s(t)" value={`${fmt(ip.displacement_at_t_m, 2)} m`} />
               </div>
-              <div className="space-y-1.5 rounded-xl border border-slate-100 bg-slate-50/60 p-3 text-xs">
-                <MathDisplay latex={ipLatex.perp_equation_latex} />
-                <MathDisplay latex={ipLatex.friction_equation_latex} />
-                <MathDisplay latex={ipLatex.parallel_equation_latex} />
-                <MathDisplay latex={ip.kinematics_latex} />
+              <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-[13px] text-slate-900">
+                <div className="overflow-x-auto overflow-y-hidden py-0.5"><MathDisplay latex={ipLatex.perp_equation_latex} /></div>
+                <div className="overflow-x-auto overflow-y-hidden py-0.5"><MathDisplay latex={ipLatex.friction_equation_latex} /></div>
+                <div className="overflow-x-auto overflow-y-hidden py-0.5"><MathDisplay latex={ipLatex.parallel_equation_latex} /></div>
+                <div className="overflow-x-auto overflow-y-hidden py-0.5"><MathDisplay latex={ip.kinematics_latex} /></div>
               </div>
             </div>
           )}
@@ -921,7 +925,7 @@ export function MechanicsLab() {
           {scenario === "pulley_system" && (
             <div className="space-y-3">
               <PulleySystemSvg result={ps} />
-              <div className="rounded-xl border border-sky-200 bg-sky-50/70 px-3 py-2 text-xs font-medium text-sky-950">
+              <div className="rounded-xl border border-sky-200 bg-sky-50 px-3.5 py-2.5 text-[13px] font-medium text-sky-950">
                 {ps.motion_verdict}
               </div>
               <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
@@ -930,11 +934,11 @@ export function MechanicsLab() {
                 <StatBox label="Speed v(t)" value={`${fmt(ps.velocity_at_t_ms)} m/s`} />
                 <StatBox label="Travel s(t)" value={`${fmt(ps.displacement_at_t_m)} m`} />
               </div>
-              <div className="space-y-1.5 rounded-xl border border-slate-100 bg-slate-50/60 p-3 text-xs">
-                <MathDisplay latex={psLatex.eq_m1_latex} />
-                <MathDisplay latex={psLatex.eq_m2_latex} />
-                <MathDisplay latex={psLatex.system_solution_latex} />
-                <MathDisplay latex={psLatex.pulley_force_latex} />
+              <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-[13px] text-slate-900">
+                <div className="overflow-x-auto overflow-y-hidden py-0.5"><MathDisplay latex={psLatex.eq_m1_latex} /></div>
+                <div className="overflow-x-auto overflow-y-hidden py-0.5"><MathDisplay latex={psLatex.eq_m2_latex} /></div>
+                <div className="overflow-x-auto overflow-y-hidden py-0.5"><MathDisplay latex={psLatex.system_solution_latex} /></div>
+                <div className="overflow-x-auto overflow-y-hidden py-0.5"><MathDisplay latex={psLatex.pulley_force_latex} /></div>
               </div>
             </div>
           )}
@@ -948,10 +952,10 @@ export function MechanicsLab() {
                 <StatBox label="Range R" value={`${fmt(pj.range_m, 1)} m`} />
                 <StatBox label="Max Height H" value={`${fmt(pj.max_height_m, 1)} m`} />
               </div>
-              <div className="space-y-1.5 rounded-xl border border-slate-100 bg-slate-50/60 p-3 text-xs">
-                <MathDisplay latex={pjLatex.parametric_latex} />
-                <MathDisplay latex={pjLatex.trajectory_latex} />
-                <MathDisplay latex={pjLatex.key_metrics_latex} />
+              <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-[13px] text-slate-900">
+                <div className="overflow-x-auto overflow-y-hidden py-0.5"><MathDisplay latex={pjLatex.parametric_latex} /></div>
+                <div className="overflow-x-auto overflow-y-hidden py-0.5"><MathDisplay latex={pjLatex.trajectory_latex} /></div>
+                <div className="overflow-x-auto overflow-y-hidden py-0.5"><MathDisplay latex={pjLatex.key_metrics_latex} /></div>
               </div>
             </div>
           )}
@@ -965,9 +969,9 @@ export function MechanicsLab() {
                 <StatBox label="Total Distance" value={`${fmt(kinDist)} m`} />
                 <StatBox label="Turning Time" value={kinTurn === null ? "None" : `${fmt(kinTurn)} s`} />
               </div>
-              <div className="space-y-1.5 rounded-xl border border-slate-100 bg-slate-50/60 p-3 text-xs">
-                <MathDisplay latex={`v(t) = u + at = ${fmt(kinU, 1)} + (${fmt(kinA, 1)})(${fmt(evalTimeS, 2)}) = ${fmt(kinV)}\\,\\text{m s}^{-1}`} />
-                <MathDisplay latex={`s(t) = ut + \\tfrac{1}{2}at^2 = ${fmt(kinS)}\\,\\text{m},\\quad \\text{Distance} = \\int_0^t |v(\\tau)|\\,d\\tau = ${fmt(kinDist)}\\,\\text{m}`} />
+              <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-[13px] text-slate-900">
+                <div className="overflow-x-auto overflow-y-hidden py-0.5"><MathDisplay latex={`v(t) = u + at = ${fmt(kinU, 1)} + (${fmt(kinA, 1)})(${fmt(evalTimeS, 2)}) = ${fmt(kinV)}\\,\\text{m s}^{-1}`} /></div>
+                <div className="overflow-x-auto overflow-y-hidden py-0.5"><MathDisplay latex={`s(t) = ut + \\tfrac{1}{2}at^2 = ${fmt(kinS)}\\,\\text{m},\\quad \\text{Distance} = \\int_0^t |v(\\tau)|\\,d\\tau = ${fmt(kinDist)}\\,\\text{m}`} /></div>
               </div>
             </div>
           )}
@@ -997,9 +1001,9 @@ export function MechanicsLab() {
                 <StatBox label="v₂ after" value={`${fmt(colV2)} m/s`} />
                 <StatBox label="KE Lost" value={`${fmt(colKELoss)} J`} />
               </div>
-              <div className="space-y-1.5 rounded-xl border border-slate-100 bg-slate-50/60 p-3 text-xs">
-                <MathDisplay latex={`m_1 u_1 + m_2 u_2 = m_1 v_1 + m_2 v_2 \\implies ${fmt(colPBefore)} = ${fmt(colM1 * colV1 + colM2 * colV2)}\\,\\text{kg m s}^{-1}`} />
-                <MathDisplay latex={`e = \\frac{v_2 - v_1}{u_1 - u_2} = ${fmt(colE, 2)} \\implies v_1 = ${fmt(colV1)}\\,\\text{m s}^{-1},\\quad v_2 = ${fmt(colV2)}\\,\\text{m s}^{-1}`} />
+              <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-[13px] text-slate-900">
+                <div className="overflow-x-auto overflow-y-hidden py-0.5"><MathDisplay latex={`m_1 u_1 + m_2 u_2 = m_1 v_1 + m_2 v_2 \\implies ${fmt(colPBefore)} = ${fmt(colM1 * colV1 + colM2 * colV2)}\\,\\text{kg m s}^{-1}`} /></div>
+                <div className="overflow-x-auto overflow-y-hidden py-0.5"><MathDisplay latex={`e = \\frac{v_2 - v_1}{u_1 - u_2} = ${fmt(colE, 2)} \\implies v_1 = ${fmt(colV1)}\\,\\text{m s}^{-1},\\quad v_2 = ${fmt(colV2)}\\,\\text{m s}^{-1}`} /></div>
               </div>
             </div>
           )}
@@ -1027,38 +1031,38 @@ export function MechanicsLab() {
                 <StatBox label="Acceleration a" value={`${fmt(wepAcc, 2)} m/s²`} />
                 <StatBox label="Max Speed v_max" value={`${fmt(wepVMax, 1)} m/s`} />
               </div>
-              <div className="space-y-1.5 rounded-xl border border-slate-100 bg-slate-50/60 p-3 text-xs">
-                <MathDisplay latex={`F = \\frac{P}{v} = \\frac{${wepPowerW}}{${fmt(wepSpeed, 1)}} = ${fmt(wepDrivingF, 1)}\\,\\text{N}`} />
-                <MathDisplay latex={`F - R_f - mg\\sin\\theta = ma \\implies a = ${fmt(wepAcc, 2)}\\,\\text{m s}^{-2},\\quad v_{\\max} = \\frac{P}{R_f + mg\\sin\\theta} = ${fmt(wepVMax, 1)}\\,\\text{m s}^{-1}`} />
+              <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-[13px] text-slate-900">
+                <div className="overflow-x-auto overflow-y-hidden py-0.5"><MathDisplay latex={`F = \\frac{P}{v} = \\frac{${wepPowerW}}{${fmt(wepSpeed, 1)}} = ${fmt(wepDrivingF, 1)}\\,\\text{N}`} /></div>
+                <div className="overflow-x-auto overflow-y-hidden py-0.5"><MathDisplay latex={`F - R_f - mg\\sin\\theta = ma \\implies a = ${fmt(wepAcc, 2)}\\,\\text{m s}^{-2},\\quad v_{\\max} = \\frac{P}{R_f + mg\\sin\\theta} = ${fmt(wepVMax, 1)}\\,\\text{m s}^{-1}`} /></div>
               </div>
             </div>
           )}
 
           {/* Guided Explore & Discover Challenge */}
           {activeChallenge && (
-            <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-3 text-xs">
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-[13px]">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 font-bold text-slate-900">
-                  <Target size={14} className="text-sky-600" />
+                  <Target size={15} className="text-sky-600" />
                   Explore &amp; Discover: {activeChallenge.title}
                 </span>
                 {challengePassed ? (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 font-bold text-emerald-800">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-800">
                     <CheckCircle2 size={13} /> Verified!
                   </span>
                 ) : (
                   <button
                     type="button"
                     onClick={() => setShowHint((h) => !h)}
-                    className="rounded-lg border border-slate-200 bg-white px-2 py-0.5 font-semibold text-slate-600 hover:bg-slate-100"
+                    className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100"
                   >
                     {showHint ? "Hide Hint" : "Need a Hint?"}
                   </button>
                 )}
               </div>
-              <p className="mt-1 text-slate-600">{activeChallenge.prompt}</p>
+              <p className="mt-1.5 text-slate-700">{activeChallenge.prompt}</p>
               {showHint && !challengePassed && (
-                <p className="mt-1 font-medium text-sky-800">Hint: {activeChallenge.hint}</p>
+                <p className="mt-1.5 font-medium text-sky-700">Hint: {activeChallenge.hint}</p>
               )}
             </div>
           )}
@@ -1153,13 +1157,13 @@ function InclinedPlaneSvg({
   const theta = (result.incline_deg * Math.PI) / 180;
   const alpha = (result.pull_angle_deg * Math.PI) / 180;
   const x0 = 42;
-  const y0 = 225;
+  const y0 = 232;
   const rampLen = 252;
   const x1 = x0 + rampLen * Math.cos(theta);
   const y1 = y0 - rampLen * Math.sin(theta);
 
   // Live block slide fraction along the ramp from s(t)
-  const slideOffset = Math.max(-0.38, Math.min(0.38, result.displacement_at_t_m * 0.045));
+  const slideOffset = Math.max(-0.34, Math.min(0.32, result.displacement_at_t_m * 0.04));
   const frac = 0.5 + slideOffset;
   const baseX = x0 + frac * rampLen * Math.cos(theta);
   const baseY = y0 - frac * rampLen * Math.sin(theta);
@@ -1168,26 +1172,49 @@ function InclinedPlaneSvg({
   const tx = Math.cos(theta);
   const ty = -Math.sin(theta);
 
-  const bx = baseX + 18 * nx;
-  const by = baseY + 18 * ny;
+  const bx = baseX + 17 * nx;
+  const by = baseY + 17 * ny;
 
-  const rLen = Math.min(66, Math.max(14, result.normal_reaction_n * 0.9));
-  const wLen = Math.min(68, Math.max(24, result.weight_n * 0.8));
-  const pLen = Math.min(72, Math.max(0, result.pull_force_n * 0.7));
-  const fLen = Math.min(60, Math.abs(result.friction_force_n) * 1.2);
-  const vLen = Math.max(-55, Math.min(55, result.velocity_at_t_ms * 4.5));
+  const rLen = Math.min(54, Math.max(18, result.normal_reaction_n * 0.8));
+  const wLen = Math.min(58, Math.max(26, result.weight_n * 0.72));
+  const pLen = Math.min(60, Math.max(0, result.pull_force_n * 0.62));
+  const fLen = Math.abs(result.friction_force_n) > 0.2 ? Math.min(54, Math.max(24, Math.abs(result.friction_force_n) * 1.4)) : 0;
+  const vLen = Math.max(-48, Math.min(48, result.velocity_at_t_ms * 4.2));
 
+  // Anchor vectors cleanly at block perimeter so arrows never obscure the mass text
+  const topX = bx + 16 * nx;
+  const topY = by + 16 * ny;
+  const frontX = bx + 22 * tx;
+  const frontY = by + 22 * ty;
   const pullDirAngle = theta + alpha;
-  const pxEnd = bx + pLen * Math.cos(pullDirAngle);
-  const pyEnd = by - pLen * Math.sin(pullDirAngle);
+  const pxEnd = frontX + pLen * Math.cos(pullDirAngle);
+  const pyEnd = frontY - pLen * Math.sin(pullDirAngle);
   const fSign = result.friction_force_n >= 0 ? 1 : -1;
 
   return (
-    <svg viewBox="0 0 360 260" className="h-64 w-full rounded-xl bg-slate-50/70">
+    <svg
+      viewBox="0 0 380 264"
+      className="h-64 w-full rounded-xl border border-slate-200"
+      style={{ background: "var(--svg-bg)" }}
+    >
       <ArrowMarkerDefs />
-      <line x1={x0} y1={y0} x2={325} y2={y0} stroke="#94a3b8" strokeWidth="2" />
-      <polygon points={`${x0},${y0} ${x1},${y1} ${x1},${y0}`} fill="#e2e8f0" stroke="#475569" strokeWidth="2" />
-      <text x={x0 + 36} y={y0 - 6} fontSize="11" fill="#334155" fontWeight="600">
+      {/* Force Legend */}
+      <g fontSize="9.5" fontWeight="700">
+        <text x={12} y={18} fill="var(--svg-blue)">■ P pull</text>
+        <text x={58} y={18} fill="var(--svg-green)">■ R normal</text>
+        <text x={118} y={18} fill="var(--svg-red)">■ mg weight</text>
+        <text x={182} y={18} fill="var(--svg-amber)">■ Fᵣ friction</text>
+        <text x={246} y={18} fill="var(--svg-violet)">■ v(t) velocity</text>
+      </g>
+
+      <line x1={x0 - 12} y1={y0} x2={346} y2={y0} stroke="var(--svg-ramp-stroke)" strokeWidth="2" />
+      <polygon
+        points={`${x0},${y0} ${x1},${y1} ${x1},${y0}`}
+        fill="var(--svg-ramp)"
+        stroke="var(--svg-ramp-stroke)"
+        strokeWidth="2"
+      />
+      <text x={x0 + 38} y={y0 - 7} fontSize="11" fill="var(--svg-ink)" fontWeight="700">
         θ = {result.incline_deg.toFixed(0)}°
       </text>
 
@@ -1196,64 +1223,155 @@ function InclinedPlaneSvg({
         cx={x0 + 0.5 * rampLen * Math.cos(theta)}
         cy={y0 - 0.5 * rampLen * Math.sin(theta)}
         r={3}
-        fill="#64748b"
+        fill="var(--svg-muted)"
       />
 
-      <g transform={`translate(${bx}, ${by}) rotate(${-result.incline_deg})`}>
-        <rect x={-22} y={-16} width={44} height={32} rx={4} fill="#ffffff" stroke="#0f172a" strokeWidth="2" />
-        <text x={0} y={4} textAnchor="middle" fontSize="10" fontWeight="700" fill="#0f172a">
-          {result.mass_kg}kg
-        </text>
-      </g>
-
-      {/* Weight */}
-      <line x1={bx} y1={by} x2={bx} y2={by + wLen} stroke="#e11d48" strokeWidth="2.3" markerEnd="url(#vec-rose)" />
-      <text x={bx + 6} y={by + wLen - 2} fontSize="11" fontWeight="700" fill="#be123c">mg</text>
-
+      {/* Soft weight components behind block */}
       {showComponents && result.incline_deg > 0 && (
         <>
-          <line x1={bx} y1={by} x2={bx - wLen * Math.cos(theta) * nx} y2={by - wLen * Math.cos(theta) * ny} stroke="#fb7185" strokeWidth="1.5" strokeDasharray="4 3" />
-          <line x1={bx} y1={by} x2={bx - wLen * Math.sin(theta) * tx} y2={by - wLen * Math.sin(theta) * ty} stroke="#fb7185" strokeWidth="1.5" strokeDasharray="4 3" />
+          <line
+            x1={bx}
+            y1={by}
+            x2={bx - wLen * Math.cos(theta) * nx}
+            y2={by - wLen * Math.cos(theta) * ny}
+            stroke="var(--svg-red)"
+            strokeOpacity={0.55}
+            strokeWidth="1.5"
+            strokeDasharray="4 3"
+          />
+          <line
+            x1={bx}
+            y1={by}
+            x2={bx - wLen * Math.sin(theta) * tx}
+            y2={by - wLen * Math.sin(theta) * ty}
+            stroke="var(--svg-red)"
+            strokeOpacity={0.55}
+            strokeWidth="1.5"
+            strokeDasharray="4 3"
+          />
         </>
       )}
 
+      {/* Weight mg starting below block */}
+      <line
+        x1={bx}
+        y1={by + 16}
+        x2={bx}
+        y2={by + 16 + wLen}
+        stroke="var(--svg-red)"
+        strokeWidth="2.3"
+        markerEnd="url(#vec-rose)"
+      />
+      <text x={bx + 7} y={by + 14 + wLen} fontSize="11" fontWeight="700" fill="var(--svg-red)">
+        mg
+      </text>
+
+      {/* Normal reaction R starting from top face */}
       {result.normal_reaction_n > 0.1 && (
         <>
-          <line x1={bx} y1={by} x2={bx + rLen * nx} y2={by + rLen * ny} stroke="#059669" strokeWidth="2.3" markerEnd="url(#vec-emerald)" />
-          <text x={bx + (rLen + 10) * nx - 6} y={by + (rLen + 10) * ny} fontSize="11" fontWeight="700" fill="#047857">R</text>
+          <line
+            x1={topX}
+            y1={topY}
+            x2={topX + rLen * nx}
+            y2={topY + rLen * ny}
+            stroke="var(--svg-green)"
+            strokeWidth="2.3"
+            markerEnd="url(#vec-emerald)"
+          />
+          <text
+            x={topX + (rLen + 11) * nx - 6}
+            y={topY + (rLen + 11) * ny + 2}
+            fontSize="11"
+            fontWeight="700"
+            fill="var(--svg-green)"
+          >
+            R
+          </text>
         </>
       )}
 
+      {/* Applied pull force P starting from front edge */}
       {result.pull_force_n > 0.5 && (
         <>
-          <line x1={bx} y1={by} x2={pxEnd} y2={pyEnd} stroke="#2563eb" strokeWidth="2.3" markerEnd="url(#vec-blue)" />
-          <text x={pxEnd + 5} y={pyEnd - 4} fontSize="10.5" fontWeight="700" fill="#1d4ed8">P</text>
+          <line
+            x1={frontX}
+            y1={frontY}
+            x2={pxEnd}
+            y2={pyEnd}
+            stroke="var(--svg-blue)"
+            strokeWidth="2.3"
+            markerEnd="url(#vec-blue)"
+          />
+          <text x={pxEnd + 6} y={pyEnd + 3} fontSize="11" fontWeight="700" fill="var(--svg-blue)">
+            P
+          </text>
         </>
       )}
 
+      {/* Friction F_r along ramp contact surface */}
       {fLen > 3 && (
         <>
-          <line x1={baseX} y1={baseY} x2={baseX + fSign * fLen * tx} y2={baseY + fSign * fLen * ty} stroke="#d97706" strokeWidth="2.3" markerEnd="url(#vec-amber)" />
-          <text x={baseX + fSign * (fLen + 10) * tx} y={baseY + fSign * (fLen + 10) * ty + 11} fontSize="10.5" fontWeight="700" fill="#b45309">Fᵣ</text>
+          <line
+            x1={baseX}
+            y1={baseY}
+            x2={baseX + fSign * fLen * tx}
+            y2={baseY + fSign * fLen * ty}
+            stroke="var(--svg-amber)"
+            strokeWidth="2.4"
+            markerEnd="url(#vec-amber)"
+          />
+          <text
+            x={baseX + fSign * (fLen + 14) * tx - 6}
+            y={baseY + fSign * (fLen + 14) * ty + 4}
+            fontSize="11"
+            fontWeight="700"
+            fill="var(--svg-amber)"
+          >
+            Fᵣ
+          </text>
         </>
       )}
 
+      {/* Velocity vector cleanly above block */}
       {Math.abs(vLen) > 5 && (
         <>
           <line
-            x1={bx + 26 * nx}
-            y1={by + 26 * ny}
-            x2={bx + 26 * nx + vLen * tx}
-            y2={by + 26 * ny + vLen * ty}
-            stroke="#7c3aed"
+            x1={bx + 36 * nx}
+            y1={by + 36 * ny}
+            x2={bx + 36 * nx + vLen * tx}
+            y2={by + 36 * ny + vLen * ty}
+            stroke="var(--svg-violet)"
             strokeWidth="2.2"
             markerEnd="url(#vec-violet)"
           />
-          <text x={bx + 28 * nx + vLen * tx + 4} y={by + 28 * ny + vLen * ty - 3} fontSize="10" fontWeight="700" fill="#6d28d9">
+          <text
+            x={bx + 38 * nx + vLen * tx + (vLen >= 0 ? 6 : -26)}
+            y={by + 38 * ny + vLen * ty + 3}
+            fontSize="10.5"
+            fontWeight="700"
+            fill="var(--svg-violet)"
+          >
             v(t)
           </text>
         </>
       )}
+
+      {/* Block drawn last so mass label is 100% unobstructed */}
+      <g transform={`translate(${bx}, ${by}) rotate(${-result.incline_deg})`}>
+        <rect
+          x={-23}
+          y={-16}
+          width={46}
+          height={32}
+          rx={5}
+          fill="var(--svg-block-fill)"
+          stroke="var(--svg-block-stroke)"
+          strokeWidth="2"
+        />
+        <text x={0} y={4} textAnchor="middle" fontSize="10.5" fontWeight="700" fill="var(--svg-ink)">
+          {result.mass_kg} kg
+        </text>
+      </g>
     </svg>
   );
 }
@@ -1267,31 +1385,35 @@ function PulleySystemSvg({ result }: { result: PulleySystemResult }) {
     const y1 = 152 - shiftPx;
     const y2 = 152 + shiftPx;
     return (
-      <svg viewBox="0 0 360 260" className="h-64 w-full rounded-xl bg-slate-50/70">
+      <svg
+        viewBox="0 0 360 260"
+        className="h-64 w-full rounded-xl border border-slate-200"
+        style={{ background: "var(--svg-bg)" }}
+      >
         <ArrowMarkerDefs />
-        <line x1={120} y1={22} x2={240} y2={22} stroke="#334155" strokeWidth="4" />
-        <line x1={180} y1={22} x2={180} y2={58} stroke="#475569" strokeWidth="3" />
+        <line x1={120} y1={22} x2={240} y2={22} stroke="var(--svg-ramp-stroke)" strokeWidth="4" />
+        <line x1={180} y1={22} x2={180} y2={58} stroke="var(--svg-ramp-stroke)" strokeWidth="3" />
         <g transform={`translate(180, 58) rotate(${spokeAngle})`}>
-          <circle cx={0} cy={0} r={22} fill="#e2e8f0" stroke="#0f172a" strokeWidth="2.5" />
-          <line x1={-18} y1={0} x2={18} y2={0} stroke="#64748b" strokeWidth="1.6" />
-          <line x1={0} y1={-18} x2={0} y2={18} stroke="#64748b" strokeWidth="1.6" />
+          <circle cx={0} cy={0} r={22} fill="var(--svg-ramp)" stroke="var(--svg-block-stroke)" strokeWidth="2.5" />
+          <line x1={-18} y1={0} x2={18} y2={0} stroke="var(--svg-muted)" strokeWidth="1.6" />
+          <line x1={0} y1={-18} x2={0} y2={18} stroke="var(--svg-muted)" strokeWidth="1.6" />
         </g>
-        <line x1={158} y1={58} x2={158} y2={y1} stroke="#0f172a" strokeWidth="2" />
-        <line x1={202} y1={58} x2={202} y2={y2} stroke="#0f172a" strokeWidth="2" />
+        <line x1={158} y1={58} x2={158} y2={y1} stroke="var(--svg-ink)" strokeWidth="2" />
+        <line x1={202} y1={58} x2={202} y2={y2} stroke="var(--svg-ink)" strokeWidth="2" />
 
-        <rect x={136} y={y1} width={44} height={32} rx={4} fill="#fff" stroke="#0f172a" strokeWidth="2" />
-        <text x={158} y={y1 + 20} textAnchor="middle" fontSize="10" fontWeight="700">m₁ {result.mass1_kg}kg</text>
-        <line x1={158} y1={y1} x2={158} y2={y1 - 34} stroke="#059669" strokeWidth="2.2" markerEnd="url(#vec-emerald)" />
-        <text x={143} y={y1 - 24} fontSize="11" fontWeight="700" fill="#047857">T</text>
-        <line x1={158} y1={y1 + 32} x2={158} y2={y1 + 64} stroke="#e11d48" strokeWidth="2.2" markerEnd="url(#vec-rose)" />
-        <text x={130} y={y1 + 60} fontSize="10" fontWeight="700" fill="#be123c">m₁g</text>
+        <rect x={134} y={y1} width={48} height={32} rx={5} fill="var(--svg-block-fill)" stroke="var(--svg-block-stroke)" strokeWidth="2" />
+        <text x={158} y={y1 + 20} textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--svg-ink)">m₁ {result.mass1_kg}kg</text>
+        <line x1={158} y1={y1} x2={158} y2={y1 - 34} stroke="var(--svg-green)" strokeWidth="2.2" markerEnd="url(#vec-emerald)" />
+        <text x={141} y={y1 - 24} fontSize="11" fontWeight="700" fill="var(--svg-green)">T</text>
+        <line x1={158} y1={y1 + 32} x2={158} y2={y1 + 64} stroke="var(--svg-red)" strokeWidth="2.2" markerEnd="url(#vec-rose)" />
+        <text x={126} y={y1 + 60} fontSize="10.5" fontWeight="700" fill="var(--svg-red)">m₁g</text>
 
-        <rect x={180} y={y2} width={44} height={32} rx={4} fill="#fff" stroke="#0f172a" strokeWidth="2" />
-        <text x={202} y={y2 + 20} textAnchor="middle" fontSize="10" fontWeight="700">m₂ {result.mass2_kg}kg</text>
-        <line x1={202} y1={y2} x2={202} y2={y2 - 34} stroke="#059669" strokeWidth="2.2" markerEnd="url(#vec-emerald)" />
-        <text x={210} y={y2 - 24} fontSize="11" fontWeight="700" fill="#047857">T</text>
-        <line x1={202} y1={y2 + 32} x2={202} y2={y2 + 64} stroke="#e11d48" strokeWidth="2.2" markerEnd="url(#vec-rose)" />
-        <text x={210} y={y2 + 60} fontSize="10" fontWeight="700" fill="#be123c">m₂g</text>
+        <rect x={178} y={y2} width={48} height={32} rx={5} fill="var(--svg-block-fill)" stroke="var(--svg-block-stroke)" strokeWidth="2" />
+        <text x={202} y={y2 + 20} textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--svg-ink)">m₂ {result.mass2_kg}kg</text>
+        <line x1={202} y1={y2} x2={202} y2={y2 - 34} stroke="var(--svg-green)" strokeWidth="2.2" markerEnd="url(#vec-emerald)" />
+        <text x={212} y={y2 - 24} fontSize="11" fontWeight="700" fill="var(--svg-green)">T</text>
+        <line x1={202} y1={y2 + 32} x2={202} y2={y2 + 64} stroke="var(--svg-red)" strokeWidth="2.2" markerEnd="url(#vec-rose)" />
+        <text x={212} y={y2 + 60} fontSize="10.5" fontWeight="700" fill="var(--svg-red)">m₂g</text>
       </svg>
     );
   }
@@ -1312,58 +1434,62 @@ function PulleySystemSvg({ result }: { result: PulleySystemResult }) {
   const fSign = result.friction_force_n >= 0 ? 1 : -1;
 
   return (
-    <svg viewBox="0 0 360 260" className="h-64 w-full rounded-xl bg-slate-50/70">
+    <svg
+      viewBox="0 0 360 260"
+      className="h-64 w-full rounded-xl border border-slate-200"
+      style={{ background: "var(--svg-bg)" }}
+    >
       <ArrowMarkerDefs />
-      <polygon points={`${sx},${sy} ${px},${py} ${px},238 ${sx},238`} fill="#e2e8f0" stroke="#475569" strokeWidth="2" />
+      <polygon points={`${sx},${sy} ${px},${py} ${px},238 ${sx},238`} fill="var(--svg-ramp)" stroke="var(--svg-ramp-stroke)" strokeWidth="2" />
       <g transform={`translate(${px + 8}, ${py - 6}) rotate(${spokeAngle})`}>
-        <circle cx={0} cy={0} r={12} fill="#cbd5e1" stroke="#0f172a" strokeWidth="2" />
-        <line x1={-9} y1={0} x2={9} y2={0} stroke="#475569" strokeWidth="1.5" />
-        <line x1={0} y1={-9} x2={0} y2={9} stroke="#475569" strokeWidth="1.5" />
+        <circle cx={0} cy={0} r={12} fill="var(--svg-ramp)" stroke="var(--svg-block-stroke)" strokeWidth="2" />
+        <line x1={-9} y1={0} x2={9} y2={0} stroke="var(--svg-muted)" strokeWidth="1.5" />
+        <line x1={0} y1={-9} x2={0} y2={9} stroke="var(--svg-muted)" strokeWidth="1.5" />
       </g>
 
-      <line x1={bx} y1={by} x2={px + 4} y2={py - 16} stroke="#0f172a" strokeWidth="2" />
-      <line x1={px + 20} y1={py - 6} x2={px + 20} y2={m2Y} stroke="#0f172a" strokeWidth="2" />
-
-      <g transform={`translate(${bx}, ${by}) rotate(${-result.incline_deg})`}>
-        <rect x={-20} y={-14} width={40} height={28} rx={4} fill="#fff" stroke="#0f172a" strokeWidth="2" />
-        <text x={0} y={4} textAnchor="middle" fontSize="10" fontWeight="700">m₁ {result.mass1_kg}kg</text>
-      </g>
+      <line x1={bx} y1={by} x2={px + 4} y2={py - 16} stroke="var(--svg-ink)" strokeWidth="2" />
+      <line x1={px + 20} y1={py - 6} x2={px + 20} y2={m2Y} stroke="var(--svg-ink)" strokeWidth="2" />
 
       {/* Normal reaction R and friction F_r on slope block */}
-      <line x1={bx} y1={by} x2={bx + 36 * nx} y2={by + 36 * ny} stroke="#2563eb" strokeWidth="2" markerEnd="url(#vec-blue)" />
-      <text x={bx + 43 * nx - 4} y={by + 43 * ny} fontSize="10" fontWeight="700" fill="#1d4ed8">R</text>
+      <line x1={bx + 14 * nx} y1={by + 14 * ny} x2={bx + 48 * nx} y2={by + 48 * ny} stroke="var(--svg-blue)" strokeWidth="2.1" markerEnd="url(#vec-blue)" />
+      <text x={bx + 56 * nx - 4} y={by + 56 * ny + 2} fontSize="10.5" fontWeight="700" fill="var(--svg-blue)">R</text>
       {Math.abs(result.friction_force_n) > 0.2 && (
         <>
           <line
-            x1={bx - 12 * nx}
-            y1={by - 12 * ny}
-            x2={bx - 12 * nx + fSign * 34 * Math.cos(theta)}
-            y2={by - 12 * ny - fSign * 34 * Math.sin(theta)}
-            stroke="#d97706"
-            strokeWidth="2.1"
+            x1={bx - 13 * nx}
+            y1={by - 13 * ny}
+            x2={bx - 13 * nx + fSign * 34 * Math.cos(theta)}
+            y2={by - 13 * ny - fSign * 34 * Math.sin(theta)}
+            stroke="var(--svg-amber)"
+            strokeWidth="2.2"
             markerEnd="url(#vec-amber)"
           />
           <text
-            x={bx - 12 * nx + fSign * 40 * Math.cos(theta)}
-            y={by - 12 * ny - fSign * 40 * Math.sin(theta) + 10}
-            fontSize="10"
+            x={bx - 13 * nx + fSign * 42 * Math.cos(theta)}
+            y={by - 13 * ny - fSign * 42 * Math.sin(theta) + 10}
+            fontSize="10.5"
             fontWeight="700"
-            fill="#b45309"
+            fill="var(--svg-amber)"
           >
             Fᵣ
           </text>
         </>
       )}
 
-      <line x1={bx} y1={by} x2={bx + 40 * Math.cos(theta)} y2={by - 40 * Math.sin(theta)} stroke="#059669" strokeWidth="2.2" markerEnd="url(#vec-emerald)" />
-      <text x={bx + 44 * Math.cos(theta)} y={by - 44 * Math.sin(theta) - 4} fontSize="11" fontWeight="700" fill="#047857">T</text>
+      <line x1={bx + 20 * Math.cos(theta)} y1={by - 20 * Math.sin(theta)} x2={bx + 54 * Math.cos(theta)} y2={by - 54 * Math.sin(theta)} stroke="var(--svg-green)" strokeWidth="2.2" markerEnd="url(#vec-emerald)" />
+      <text x={bx + 56 * Math.cos(theta)} y={by - 56 * Math.sin(theta) - 5} fontSize="11" fontWeight="700" fill="var(--svg-green)">T</text>
 
-      <rect x={px} y={m2Y} width={40} height={30} rx={4} fill="#fff" stroke="#0f172a" strokeWidth="2" />
-      <text x={px + 20} y={m2Y + 19} textAnchor="middle" fontSize="10" fontWeight="700">m₂ {result.mass2_kg}kg</text>
-      <line x1={px + 20} y1={m2Y} x2={px + 20} y2={m2Y - 34} stroke="#059669" strokeWidth="2.2" markerEnd="url(#vec-emerald)" />
-      <text x={px + 27} y={m2Y - 24} fontSize="11" fontWeight="700" fill="#047857">T</text>
-      <line x1={px + 20} y1={m2Y + 30} x2={px + 20} y2={m2Y + 62} stroke="#e11d48" strokeWidth="2.2" markerEnd="url(#vec-rose)" />
-      <text x={px + 27} y={m2Y + 58} fontSize="10" fontWeight="700" fill="#be123c">m₂g</text>
+      <g transform={`translate(${bx}, ${by}) rotate(${-result.incline_deg})`}>
+        <rect x={-22} y={-14} width={44} height={28} rx={4} fill="var(--svg-block-fill)" stroke="var(--svg-block-stroke)" strokeWidth="2" />
+        <text x={0} y={4} textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--svg-ink)">m₁ {result.mass1_kg}kg</text>
+      </g>
+
+      <rect x={px - 2} y={m2Y} width={44} height={30} rx={4} fill="var(--svg-block-fill)" stroke="var(--svg-block-stroke)" strokeWidth="2" />
+      <text x={px + 20} y={m2Y + 19} textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--svg-ink)">m₂ {result.mass2_kg}kg</text>
+      <line x1={px + 20} y1={m2Y} x2={px + 20} y2={m2Y - 34} stroke="var(--svg-green)" strokeWidth="2.2" markerEnd="url(#vec-emerald)" />
+      <text x={px + 28} y={m2Y - 24} fontSize="11" fontWeight="700" fill="var(--svg-green)">T</text>
+      <line x1={px + 20} y1={m2Y + 30} x2={px + 20} y2={m2Y + 62} stroke="var(--svg-red)" strokeWidth="2.2" markerEnd="url(#vec-rose)" />
+      <text x={px + 28} y={m2Y + 58} fontSize="10.5" fontWeight="700" fill="var(--svg-red)">m₂g</text>
     </svg>
   );
 }
@@ -1399,33 +1525,36 @@ function ProjectileSvg({
   const vyEnd = curY - result.vy_at_t_ms * vScale;
 
   return (
-    <svg viewBox="0 0 360 260" className="h-64 w-full rounded-xl bg-slate-50/70">
+    <svg
+      viewBox="0 0 360 260"
+      className="h-64 w-full rounded-xl border border-slate-200"
+      style={{ background: "var(--svg-bg)" }}
+    >
       <ArrowMarkerDefs />
-      <line x1={padL} y1={padT + h} x2={padL + w} y2={padT + h} stroke="#64748b" strokeWidth="1.8" />
-      <line x1={padL} y1={padT} x2={padL} y2={padT + h} stroke="#64748b" strokeWidth="1.8" />
+      <line x1={padL} y1={padT + h} x2={padL + w} y2={padT + h} stroke="var(--svg-ramp-stroke)" strokeWidth="1.8" />
+      <line x1={padL} y1={padT} x2={padL} y2={padT + h} stroke="var(--svg-ramp-stroke)" strokeWidth="1.8" />
 
-      <polyline fill="none" stroke="#94a3b8" strokeWidth="1.8" strokeDasharray="4 4" points={fullPts} />
-      <polyline fill="none" stroke="#0f172a" strokeWidth="2.5" points={flownPts} />
+      <polyline fill="none" stroke="var(--svg-muted)" strokeOpacity={0.55} strokeWidth="1.8" strokeDasharray="4 4" points={fullPts} />
+      <polyline fill="none" stroke="var(--svg-ink)" strokeWidth="2.5" points={flownPts} />
 
       {showComponents && (
         <>
-          <line x1={curX} y1={curY} x2={vxEnd} y2={curY} stroke="#059669" strokeWidth="1.8" markerEnd="url(#vec-emerald)" />
-          <text x={vxEnd + 3} y={curY + 11} fontSize="9.5" fontWeight="700" fill="#047857">vₓ={fmt(result.vx_at_t_ms, 1)}</text>
-          <line x1={curX} y1={curY} x2={curX} y2={vyEnd} stroke="#e11d48" strokeWidth="1.8" markerEnd="url(#vec-rose)" />
-          <text x={curX - 36} y={vyEnd + 3} fontSize="9.5" fontWeight="700" fill="#be123c">vᵧ={fmt(result.vy_at_t_ms, 1)}</text>
+          <line x1={curX} y1={curY} x2={vxEnd} y2={curY} stroke="var(--svg-green)" strokeWidth="1.9" markerEnd="url(#vec-emerald)" />
+          <text x={vxEnd + 4} y={curY + 12} fontSize="9.5" fontWeight="700" fill="var(--svg-green)">vₓ={fmt(result.vx_at_t_ms, 1)}</text>
+          <line x1={curX} y1={curY} x2={curX} y2={vyEnd} stroke="var(--svg-red)" strokeWidth="1.9" markerEnd="url(#vec-rose)" />
+          <text x={Math.max(padL + 2, curX - 42)} y={vyEnd + 3} fontSize="9.5" fontWeight="700" fill="var(--svg-red)">vᵧ={fmt(result.vy_at_t_ms, 1)}</text>
         </>
       )}
 
-      <line x1={curX} y1={curY} x2={vxEnd} y2={vyEnd} stroke="#2563eb" strokeWidth="2.2" markerEnd="url(#vec-blue)" />
-      <circle cx={curX} cy={curY} r={5.5} fill="#2563eb" stroke="#ffffff" strokeWidth="1.5" />
-      <text x={padL + w - 52} y={padT + h + 18} fontSize="10" fill="#475569">x ({fmt(result.range_m, 1)} m)</text>
-      <text x={6} y={padT + 10} fontSize="10" fill="#475569">y ({fmt(result.max_height_m, 1)} m)</text>
+      <line x1={curX} y1={curY} x2={vxEnd} y2={vyEnd} stroke="var(--svg-blue)" strokeWidth="2.2" markerEnd="url(#vec-blue)" />
+      <circle cx={curX} cy={curY} r={5.5} fill="var(--svg-blue)" stroke="var(--svg-block-fill)" strokeWidth="1.5" />
+      <text x={padL + w - 62} y={padT + h + 18} fontSize="10" fontWeight="600" fill="var(--svg-muted)">x ({fmt(result.range_m, 1)} m)</text>
+      <text x={6} y={padT + 10} fontSize="10" fontWeight="600" fill="var(--svg-muted)">y ({fmt(result.max_height_m, 1)} m)</text>
     </svg>
   );
 }
 
 function Kinematics1DSvg({ u, a, tNow, tMax }: { u: number; a: number; tNow: number; tMax: number }) {
-  // Compute displacement bounds over [0, tMax]
   let minS = 0;
   let maxS = 0;
   for (let i = 0; i <= 40; i++) {
@@ -1441,7 +1570,6 @@ function Kinematics1DSvg({ u, a, tNow, tMax }: { u: number; a: number; tNow: num
   const curS = u * tNow + 0.5 * a * tNow * tNow;
   const curV = u + a * tNow;
 
-  // Synced v-t and s-t mini plots below track
   const vMax = Math.max(Math.abs(u), Math.abs(u + a * tMax), 4) * 1.15;
   const gx = (t: number) => 36 + (t / tMax) * 130;
   const gvy = (v: number) => 112 + ((vMax - v) / (2 * vMax)) * 116;
@@ -1455,50 +1583,51 @@ function Kinematics1DSvg({ u, a, tNow, tMax }: { u: number; a: number; tNow: num
   }
 
   return (
-    <svg viewBox="0 0 360 260" className="h-64 w-full rounded-xl bg-slate-50/70">
+    <svg
+      viewBox="0 0 360 260"
+      className="h-64 w-full rounded-xl border border-slate-200"
+      style={{ background: "var(--svg-bg)" }}
+    >
       <ArrowMarkerDefs />
-      {/* 1D Track */}
-      <text x={14} y={18} fontSize="10" fontWeight="700" fill="#334155">1D Motion Track (strobe dots every 0.5 s)</text>
-      <line x1={24} y1={66} x2={336} y2={66} stroke="#94a3b8" strokeWidth="2.5" />
-      <line x1={trackX(0)} y1={28} x2={trackX(0)} y2={74} stroke="#64748b" strokeDasharray="3 3" strokeWidth="1.2" />
-      <text x={trackX(0)} y={84} textAnchor="middle" fontSize="9.5" fill="#475569">s = 0</text>
+      <text x={14} y={18} fontSize="10" fontWeight="700" fill="var(--svg-ink)">1D Motion Track (strobe dots every 0.5 s)</text>
+      <line x1={24} y1={66} x2={336} y2={66} stroke="var(--svg-ramp-stroke)" strokeWidth="2.5" />
+      <line x1={trackX(0)} y1={28} x2={trackX(0)} y2={74} stroke="var(--svg-muted)" strokeDasharray="3 3" strokeWidth="1.2" />
+      <text x={trackX(0)} y={84} textAnchor="middle" fontSize="9.5" fill="var(--svg-muted)">s = 0</text>
       {Array.from({ length: Math.floor(tNow / 0.5) + 1 }, (_, k) => {
         const ts = k * 0.5;
         const sv = u * ts + 0.5 * a * ts * ts;
-        return <circle key={k} cx={trackX(sv)} cy={60} r={2.5} fill="#0f172a" opacity={0.45} />;
+        return <circle key={k} cx={trackX(sv)} cy={60} r={2.5} fill="var(--svg-ink)" opacity={0.55} />;
       })}
-      <rect x={trackX(curS) - 12} y={48} width={24} height={14} rx={4} fill="#0284c7" stroke="#0f172a" strokeWidth="1.5" />
+      <rect x={trackX(curS) - 12} y={48} width={24} height={14} rx={4} fill="var(--svg-blue)" stroke="var(--svg-block-stroke)" strokeWidth="1.5" />
       {Math.abs(curV) > 0.3 && (
         <line
           x1={trackX(curS)}
           y1={40}
           x2={trackX(curS) + Math.max(-45, Math.min(45, curV * 4))}
           y2={40}
-          stroke="#059669"
+          stroke="var(--svg-green)"
           strokeWidth="2.2"
           markerEnd="url(#vec-emerald)"
         />
       )}
 
-      {/* Left Plot: v-t with signed area */}
-      <text x={101} y={104} textAnchor="middle" fontSize="10" fontWeight="700" fill="#0f172a">v–t (Signed Area = Δs)</text>
-      <line x1={36} y1={gvy(0)} x2={166} y2={gvy(0)} stroke="#64748b" strokeWidth="1.2" />
-      <line x1={36} y1={112} x2={36} y2={228} stroke="#64748b" strokeWidth="1.2" />
+      <text x={101} y={104} textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--svg-ink)">v–t (Signed Area = Δs)</text>
+      <line x1={36} y1={gvy(0)} x2={166} y2={gvy(0)} stroke="var(--svg-ramp-stroke)" strokeWidth="1.2" />
+      <line x1={36} y1={112} x2={36} y2={228} stroke="var(--svg-ramp-stroke)" strokeWidth="1.2" />
       <polygon
         points={`${gx(0)},${gvy(0)} ${gx(0)},${gvy(u)} ${gx(tNow)},${gvy(curV)} ${gx(tNow)},${gvy(0)}`}
-        fill={curV + u >= 0 ? "rgba(16,185,129,0.28)" : "rgba(245,158,11,0.35)"}
+        fill={curV + u >= 0 ? "rgba(52,211,153,0.28)" : "rgba(251,191,36,0.32)"}
       />
-      <line x1={gx(0)} y1={gvy(u)} x2={gx(tNow)} y2={gvy(curV)} stroke="#0284c7" strokeWidth="2.4" />
-      <circle cx={gx(tNow)} cy={gvy(curV)} r={4} fill="#0284c7" />
-      <text x={101} y={246} textAnchor="middle" fontSize="9.5" fill="#475569">t (0 – {tMax} s)</text>
+      <line x1={gx(0)} y1={gvy(u)} x2={gx(tNow)} y2={gvy(curV)} stroke="var(--svg-blue)" strokeWidth="2.4" />
+      <circle cx={gx(tNow)} cy={gvy(curV)} r={4} fill="var(--svg-blue)" />
+      <text x={101} y={246} textAnchor="middle" fontSize="9.5" fill="var(--svg-muted)">t (0 – {tMax} s)</text>
 
-      {/* Right Plot: s-t parabola */}
-      <text x={271} y={104} textAnchor="middle" fontSize="10" fontWeight="700" fill="#0f172a">s–t (Gradient = v)</text>
-      <line x1={206} y1={ssy(0)} x2={336} y2={ssy(0)} stroke="#64748b" strokeWidth="1.2" />
-      <line x1={206} y1={112} x2={206} y2={228} stroke="#64748b" strokeWidth="1.2" />
-      <polyline fill="none" stroke="#0f172a" strokeWidth="2.4" points={sPts.join(" ")} />
-      <circle cx={sx2(tNow)} cy={ssy(curS)} r={4} fill="#059669" />
-      <text x={271} y={246} textAnchor="middle" fontSize="9.5" fill="#475569">t (0 – {tMax} s)</text>
+      <text x={271} y={104} textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--svg-ink)">s–t (Gradient = v)</text>
+      <line x1={206} y1={ssy(0)} x2={336} y2={ssy(0)} stroke="var(--svg-ramp-stroke)" strokeWidth="1.2" />
+      <line x1={206} y1={112} x2={206} y2={228} stroke="var(--svg-ramp-stroke)" strokeWidth="1.2" />
+      <polyline fill="none" stroke="var(--svg-ink)" strokeWidth="2.4" points={sPts.join(" ")} />
+      <circle cx={sx2(tNow)} cy={ssy(curS)} r={4} fill="var(--svg-green)" />
+      <text x={271} y={246} textAnchor="middle" fontSize="9.5" fill="var(--svg-muted)">t (0 – {tMax} s)</text>
     </svg>
   );
 }
@@ -1536,40 +1665,44 @@ function Collisions1DSvg({
   const curV2 = collided ? v2 : u2;
 
   return (
-    <svg viewBox="0 0 360 220" className="h-56 w-full rounded-xl bg-slate-50/70">
+    <svg
+      viewBox="0 0 360 220"
+      className="h-56 w-full rounded-xl border border-slate-200"
+      style={{ background: "var(--svg-bg)" }}
+    >
       <ArrowMarkerDefs />
-      <text x={180} y={24} textAnchor="middle" fontSize="11" fontWeight="700" fill={collided ? "#047857" : "#0f172a"}>
+      <text x={180} y={24} textAnchor="middle" fontSize="11" fontWeight="700" fill={collided ? "var(--svg-green)" : "var(--svg-ink)"}>
         {collided ? "POST-COLLISION (Momentum conserved)" : "PRE-COLLISION (Approaching impact)"}
       </text>
-      <line x1={20} y1={154} x2={340} y2={154} stroke="#64748b" strokeWidth="3" />
-      <line x1={impactX} y1={52} x2={impactX} y2={166} stroke="#cbd5e1" strokeDasharray="4 3" strokeWidth="1.4" />
+      <line x1={20} y1={154} x2={340} y2={154} stroke="var(--svg-ramp-stroke)" strokeWidth="3" />
+      <line x1={impactX} y1={52} x2={impactX} y2={166} stroke="var(--svg-grid)" strokeDasharray="4 3" strokeWidth="1.4" />
 
       {/* Cart 1 */}
-      <rect x={x1 - 24} y={114} width={48} height={34} rx={6} fill="#2563eb" stroke="#0f172a" strokeWidth="2" />
+      <rect x={x1 - 24} y={114} width={48} height={34} rx={6} fill="#2563eb" stroke="var(--svg-block-stroke)" strokeWidth="2" />
       <text x={x1} y={135} textAnchor="middle" fontSize="10.5" fontWeight="700" fill="#ffffff">{m1} kg</text>
-      <circle cx={x1 - 12} cy={150} r={4.5} fill="#0f172a" />
-      <circle cx={x1 + 12} cy={150} r={4.5} fill="#0f172a" />
+      <circle cx={x1 - 12} cy={150} r={4.5} fill="var(--svg-ink)" />
+      <circle cx={x1 + 12} cy={150} r={4.5} fill="var(--svg-ink)" />
       {Math.abs(curV1) > 0.15 && (
         <>
-          <line x1={x1} y1={96} x2={x1 + Math.max(-55, Math.min(55, curV1 * 6.5))} y2={96} stroke="#2563eb" strokeWidth="2.4" markerEnd="url(#vec-blue)" />
-          <text x={x1} y={84} textAnchor="middle" fontSize="10" fontWeight="700" fill="#1d4ed8">{fmt(curV1)} m/s</text>
+          <line x1={x1} y1={96} x2={x1 + Math.max(-55, Math.min(55, curV1 * 6.5))} y2={96} stroke="var(--svg-blue)" strokeWidth="2.4" markerEnd="url(#vec-blue)" />
+          <text x={x1} y={84} textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--svg-blue)">{fmt(curV1)} m/s</text>
         </>
       )}
 
       {/* Cart 2 */}
-      <rect x={x2 - 24} y={114} width={48} height={34} rx={6} fill="#059669" stroke="#0f172a" strokeWidth="2" />
+      <rect x={x2 - 24} y={114} width={48} height={34} rx={6} fill="#059669" stroke="var(--svg-block-stroke)" strokeWidth="2" />
       <text x={x2} y={135} textAnchor="middle" fontSize="10.5" fontWeight="700" fill="#ffffff">{m2} kg</text>
-      <circle cx={x2 - 12} cy={150} r={4.5} fill="#0f172a" />
-      <circle cx={x2 + 12} cy={150} r={4.5} fill="#0f172a" />
+      <circle cx={x2 - 12} cy={150} r={4.5} fill="var(--svg-ink)" />
+      <circle cx={x2 + 12} cy={150} r={4.5} fill="var(--svg-ink)" />
       {Math.abs(curV2) > 0.15 && (
         <>
-          <line x1={x2} y1={96} x2={x2 + Math.max(-55, Math.min(55, curV2 * 6.5))} y2={96} stroke="#059669" strokeWidth="2.4" markerEnd="url(#vec-emerald)" />
-          <text x={x2} y={84} textAnchor="middle" fontSize="10" fontWeight="700" fill="#047857">{fmt(curV2)} m/s</text>
+          <line x1={x2} y1={96} x2={x2 + Math.max(-55, Math.min(55, curV2 * 6.5))} y2={96} stroke="var(--svg-green)" strokeWidth="2.4" markerEnd="url(#vec-emerald)" />
+          <text x={x2} y={84} textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--svg-green)">{fmt(curV2)} m/s</text>
         </>
       )}
 
       {Math.abs(tNow - tImpact) < 0.18 && (
-        <text x={impactX} y={64} textAnchor="middle" fontSize="12" fontWeight="800" fill="#e11d48">⚡ IMPULSE J</text>
+        <text x={impactX} y={64} textAnchor="middle" fontSize="12" fontWeight="800" fill="var(--svg-red)">⚡ IMPULSE J</text>
       )}
     </svg>
   );
@@ -1608,24 +1741,28 @@ function WorkEnergyPowerSvg({
   const rLen = Math.min(72, Math.max(14, (resistF + weightSlope) * fScale));
 
   return (
-    <svg viewBox="0 0 360 220" className="h-56 w-full rounded-xl bg-slate-50/70">
+    <svg
+      viewBox="0 0 360 220"
+      className="h-56 w-full rounded-xl border border-slate-200"
+      style={{ background: "var(--svg-bg)" }}
+    >
       <ArrowMarkerDefs />
-      <line x1={x0} y1={y0} x2={334} y2={y0} stroke="#94a3b8" strokeWidth="2" />
-      <polygon points={`${x0},${y0} ${x1},${y1} ${x1},${y0}`} fill="#e2e8f0" stroke="#475569" strokeWidth="2" />
-      <text x={x0 + 42} y={y0 - 6} fontSize="10.5" fontWeight="600" fill="#334155">θ = {slopeDeg}°</text>
+      <line x1={x0} y1={y0} x2={334} y2={y0} stroke="var(--svg-ramp-stroke)" strokeWidth="2" />
+      <polygon points={`${x0},${y0} ${x1},${y1} ${x1},${y0}`} fill="var(--svg-ramp)" stroke="var(--svg-ramp-stroke)" strokeWidth="2" />
+      <text x={x0 + 42} y={y0 - 6} fontSize="10.5" fontWeight="700" fill="var(--svg-ink)">θ = {slopeDeg}°</text>
+
+      <line x1={cx + 26 * tx} y1={cy + 26 * ty} x2={cx + (26 + dLen) * tx} y2={cy + (26 + dLen) * ty} stroke="var(--svg-blue)" strokeWidth="2.5" markerEnd="url(#vec-blue)" />
+      <text x={cx + (32 + dLen) * tx} y={cy + (32 + dLen) * ty - 5} fontSize="10.5" fontWeight="700" fill="var(--svg-blue)">F = P/v</text>
+
+      <line x1={cx - 26 * tx} y1={cy - 26 * ty} x2={cx - (26 + rLen) * tx} y2={cy - (26 + rLen) * ty} stroke="var(--svg-red)" strokeWidth="2.5" markerEnd="url(#vec-rose)" />
+      <text x={Math.max(14, cx - (48 + rLen) * tx)} y={cy - (22 + rLen) * ty + 16} fontSize="10" fontWeight="700" fill="var(--svg-red)">R_f + mg sin θ</text>
 
       <g transform={`translate(${cx}, ${cy}) rotate(${-slopeDeg})`}>
-        <rect x={-26} y={-14} width={52} height={22} rx={6} fill="#0f172a" />
+        <rect x={-26} y={-14} width={52} height={22} rx={6} fill="#334155" stroke="var(--svg-block-stroke)" strokeWidth="1.5" />
         <rect x={-14} y={-22} width={28} height={11} rx={4} fill="#38bdf8" />
-        <circle cx={-14} cy={10} r={5.5} fill="#334155" />
-        <circle cx={14} cy={10} r={5.5} fill="#334155" />
+        <circle cx={-14} cy={10} r={5.5} fill="var(--svg-ink)" />
+        <circle cx={14} cy={10} r={5.5} fill="var(--svg-ink)" />
       </g>
-
-      <line x1={cx} y1={cy} x2={cx + dLen * tx} y2={cy + dLen * ty} stroke="#2563eb" strokeWidth="2.5" markerEnd="url(#vec-blue)" />
-      <text x={cx + (dLen + 6) * tx} y={cy + (dLen + 6) * ty - 4} fontSize="10" fontWeight="700" fill="#1d4ed8">F = P/v</text>
-
-      <line x1={cx} y1={cy} x2={cx - rLen * tx} y2={cy - rLen * ty} stroke="#e11d48" strokeWidth="2.5" markerEnd="url(#vec-rose)" />
-      <text x={cx - (rLen + 36) * tx} y={cy - (rLen + 10) * ty + 14} fontSize="10" fontWeight="700" fill="#be123c">R_f + mg sin θ</text>
     </svg>
   );
 }
