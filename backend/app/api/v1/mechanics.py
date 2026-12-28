@@ -39,8 +39,9 @@ class MechanicsAnalyzeRequest(BaseModel, extra="forbid", allow_inf_nan=False):
     launch_speed: float = Field(default=25.0, ge=1.0, le=100.0)
     launch_angle_deg: float = Field(default=40.0, ge=0.0, le=89.0)
     initial_height: float = Field(default=0.0, ge=0.0, le=100.0)
-    # Shared evaluation time (seconds)
+    # Shared evaluation time (seconds) and gravitational acceleration
     eval_time_s: float = Field(default=1.5, ge=0.0, le=20.0)
+    gravity: float = Field(default=G_VAL, ge=1.0, le=30.0)
 
 
 class InclinedPlaneResult(BaseModel):
@@ -137,11 +138,12 @@ def _solve_inclined_plane(req: MechanicsAnalyzeRequest) -> InclinedPlaneResult:
     mu = req.mu
     p_force = req.pull_force_n
     t = req.eval_time_s
+    g = req.gravity
 
     theta = math.radians(theta_deg)
     alpha = math.radians(alpha_deg)
 
-    weight = m * G_VAL
+    weight = m * g
     w_par = weight * math.sin(theta)
     w_perp = weight * math.cos(theta)
     p_par = p_force * math.cos(alpha)
@@ -160,7 +162,7 @@ def _solve_inclined_plane(req: MechanicsAnalyzeRequest) -> InclinedPlaneResult:
             f"mg cos({theta_deg:.0f}°) = {_fmt(w_perp)} N, so R = 0 N."
         )
         perp_ltx = (
-            rf"R = \max\left(0,\, {_fmt(m)}(9.8)\cos {theta_deg:.0f}^\circ - "
+            rf"R = \max\left(0,\, {_fmt(m)}({_fmt(g, 2)})\cos {theta_deg:.0f}^\circ - "
             rf"{_fmt(p_force)}\sin {alpha_deg:.0f}^\circ\right) = 0\,\text{{N}}"
         )
         par_ltx = (
@@ -266,25 +268,26 @@ def _solve_pulley_system(req: MechanicsAnalyzeRequest) -> PulleySystemResult:
     theta_deg = req.incline_deg
     mu = req.mu
     t = req.eval_time_s
+    g = req.gravity
 
     if req.pulley_mode == "atwood_vertical":
         normal = 0.0
         f_max = 0.0
         f_fric = 0.0
-        acc = ((m2 - m1) * G_VAL) / (m1 + m2)
-        tension = (2.0 * m1 * m2 * G_VAL) / (m1 + m2)
+        acc = ((m2 - m1) * g) / (m1 + m2)
+        tension = (2.0 * m1 * m2 * g) / (m1 + m2)
         pulley_force = 2.0 * tension
 
         if acc > 1e-6:
             state: MotionStateId = "descending_m2"
             verdict = f"m₂ ({_fmt(m2, 1)} kg) > m₁ ({_fmt(m1, 1)} kg): m₂ accelerates downward at {_fmt(acc, 3)} m s⁻²."
-            eq_m1 = rf"T - m_1 g = m_1 a \implies T - {_fmt(m1 * G_VAL)} = {_fmt(m1)}a"
-            eq_m2 = rf"m_2 g - T = m_2 a \implies {_fmt(m2 * G_VAL)} - T = {_fmt(m2)}a"
+            eq_m1 = rf"T - m_1 g = m_1 a \implies T - {_fmt(m1 * g)} = {_fmt(m1)}a"
+            eq_m2 = rf"m_2 g - T = m_2 a \implies {_fmt(m2 * g)} - T = {_fmt(m2)}a"
         elif acc < -1e-6:
             state = "ascending_m2"
             verdict = f"m₁ ({_fmt(m1, 1)} kg) > m₂ ({_fmt(m2, 1)} kg): m₁ descends and m₂ ascends at {_fmt(abs(acc), 3)} m s⁻²."
-            eq_m1 = rf"m_1 g - T = m_1 |a| \implies {_fmt(m1 * G_VAL)} - T = {_fmt(m1)}|a|"
-            eq_m2 = rf"T - m_2 g = m_2 |a| \implies T - {_fmt(m2 * G_VAL)} = {_fmt(m2)}|a|"
+            eq_m1 = rf"m_1 g - T = m_1 |a| \implies {_fmt(m1 * g)} - T = {_fmt(m1)}|a|"
+            eq_m2 = rf"T - m_2 g = m_2 |a| \implies T - {_fmt(m2 * g)} = {_fmt(m2)}|a|"
         else:
             state = "equilibrium"
             verdict = f"Balanced Atwood system: m₁ = m₂ = {_fmt(m1, 1)} kg, so a = 0 and T = {_fmt(tension)} N."
@@ -298,16 +301,16 @@ def _solve_pulley_system(req: MechanicsAnalyzeRequest) -> PulleySystemResult:
         pulley_ltx = rf"F_{{\text{{pulley}}}} = 2T = {_fmt(pulley_force)}\,\text{{N}}\;\text{{(vertically downward)}}"
     else:
         theta = math.radians(theta_deg)
-        normal = m1 * G_VAL * math.cos(theta)
+        normal = m1 * g * math.cos(theta)
         f_max = mu * normal
-        w1_par = m1 * G_VAL * math.sin(theta)
-        w2 = m2 * G_VAL
+        w1_par = m1 * g * math.sin(theta)
+        w2 = m2 * g
         f_drive = w2 - w1_par
 
         if f_drive > f_max + 1e-6:
             f_fric = -f_max
             acc = (f_drive - f_max) / (m1 + m2)
-            tension = m2 * (G_VAL - acc)
+            tension = m2 * (g - acc)
             state = "descending_m2"
             verdict = (
                 f"m₂ descends at {_fmt(acc, 3)} m s⁻² while m₁ slides up the "
@@ -321,7 +324,7 @@ def _solve_pulley_system(req: MechanicsAnalyzeRequest) -> PulleySystemResult:
         elif f_drive < -f_max - 1e-6:
             f_fric = f_max
             acc = (f_drive + f_max) / (m1 + m2)
-            tension = m2 * (G_VAL - acc)
+            tension = m2 * (g - acc)
             state = "ascending_m2"
             verdict = (
                 f"m₁ slides down the {theta_deg:.0f}° slope at {_fmt(abs(acc), 3)} m s⁻², "
@@ -387,34 +390,35 @@ def _solve_projectile_2d(req: MechanicsAnalyzeRequest) -> ProjectileResult:
     u = req.launch_speed
     theta_deg = req.launch_angle_deg
     h0 = req.initial_height
+    g = req.gravity
     theta = math.radians(theta_deg)
 
     ux = u * math.cos(theta)
     uy = u * math.sin(theta)
 
-    discriminant = max(0.0, uy ** 2 + 2.0 * G_VAL * h0)
-    t_flight = (uy + math.sqrt(discriminant)) / G_VAL
+    discriminant = max(0.0, uy ** 2 + 2.0 * g * h0)
+    t_flight = (uy + math.sqrt(discriminant)) / g
     horiz_range = ux * t_flight
-    t_peak = uy / G_VAL
-    max_height = h0 + (uy ** 2) / (2.0 * G_VAL)
+    t_peak = uy / g
+    max_height = h0 + (uy ** 2) / (2.0 * g)
 
     t_clamped = min(max(0.0, req.eval_time_s), t_flight)
     x_t = ux * t_clamped
-    y_t = max(0.0, h0 + uy * t_clamped - 0.5 * G_VAL * (t_clamped ** 2))
+    y_t = max(0.0, h0 + uy * t_clamped - 0.5 * g * (t_clamped ** 2))
     vx_t = ux
-    vy_t = uy - G_VAL * t_clamped
+    vy_t = uy - g * t_clamped
     speed_t = math.hypot(vx_t, vy_t)
     vel_angle_deg = math.degrees(math.atan2(vy_t, vx_t))
 
     x_sym = sp.Symbol("x", real=True)
     tan_val = sp.Float(math.tan(theta), 4)
-    quad_coeff = sp.Float(G_VAL / (2.0 * (ux ** 2)), 5)
+    quad_coeff = sp.Float(g / (2.0 * (ux ** 2)), 5)
     y_expr = sp.Float(h0, 4) + tan_val * x_sym - quad_coeff * (x_sym ** 2)
     traj_ltx = rf"y = {sp.latex(sp.nsimplify(y_expr, tolerance=1e-4) if theta_deg in (0.0, 30.0, 45.0, 60.0) else y_expr)}"
 
     param_ltx = (
         rf"x(t) = ({_fmt(u, 1)}\cos {theta_deg:.0f}^\circ)\,t = {_fmt(ux)}t, \quad "
-        rf"y(t) = {_fmt(h0, 1)} + ({_fmt(u, 1)}\sin {theta_deg:.0f}^\circ)\,t - 4.9t^2"
+        rf"y(t) = {_fmt(h0, 1)} + ({_fmt(u, 1)}\sin {theta_deg:.0f}^\circ)\,t - {_fmt(0.5 * g, 2)}t^2"
     )
     metrics_ltx = (
         rf"T = {_fmt(t_flight, 3)}\,\text{{s}}, \quad "
@@ -427,7 +431,7 @@ def _solve_projectile_2d(req: MechanicsAnalyzeRequest) -> ProjectileResult:
     for idx in range(n_samples + 1):
         ts = (t_flight * idx) / n_samples if t_flight > 0 else 0.0
         px = ux * ts
-        py = max(0.0, h0 + uy * ts - 0.5 * G_VAL * (ts ** 2))
+        py = max(0.0, h0 + uy * ts - 0.5 * g * (ts ** 2))
         points.append([round(px, 3), round(py, 3)])
 
     return ProjectileResult(
@@ -467,17 +471,17 @@ def _analyze_mechanics(payload: MechanicsAnalyzeRequest) -> MechanicsAnalyzeResp
     if payload.scenario_id == "inclined_plane":
         return MechanicsAnalyzeResponse(
             scenario_id="inclined_plane",
-            g_ms2=G_VAL,
+            g_ms2=payload.gravity,
             inclined_plane=_solve_inclined_plane(payload),
         )
     if payload.scenario_id == "pulley_system":
         return MechanicsAnalyzeResponse(
             scenario_id="pulley_system",
-            g_ms2=G_VAL,
+            g_ms2=payload.gravity,
             pulley_system=_solve_pulley_system(payload),
         )
     return MechanicsAnalyzeResponse(
         scenario_id="projectile_2d",
-        g_ms2=G_VAL,
+        g_ms2=payload.gravity,
         projectile_2d=_solve_projectile_2d(payload),
     )

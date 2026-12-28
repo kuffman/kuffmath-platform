@@ -355,6 +355,7 @@ export interface MechanicsAnalyzeRequest {
   launch_angle_deg?: number;
   initial_height?: number;
   eval_time_s?: number;
+  gravity?: number;
 }
 
 export interface InclinedPlaneResult {

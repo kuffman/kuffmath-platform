@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Mafs, Coordinates, Plot, Point, Line, Circle } from "mafs";
 import { RotateCcw, CheckCircle2, Target } from "lucide-react";
 import { MathDisplay } from "@/engine/math/MathDisplay";
@@ -92,27 +92,50 @@ export function UnitCircleLab() {
   );
 
   const activeChallenge = TRIG_CHALLENGES[challengeIdx];
+  const [isPlaying, setIsPlaying] = useState(false);
+
+  useEffect(() => {
+    if (!isPlaying) return;
+    const id = window.setInterval(() => {
+      setAngleDeg((prev) => (prev + 2) % 360);
+    }, 45);
+    return () => window.clearInterval(id);
+  }, [isPlaying]);
+
   const isChallengeSolved = angleDeg === activeChallenge.targetDeg;
 
   const selectChallenge = (idx: number) => {
+    setIsPlaying(false);
     setChallengeIdx(idx);
     setShowHint(false);
     setAngleDeg(0);
   };
 
   return (
-    <section className="lab-containe">
+    <section className="lab-container">
       <div className="workspace-card">
-        <div className="card-heade">
+        <div className="card-header">
           <span className="module-badge">Module 4 • Interactive 2D Lab</span>
-          <button
-            type="button"
-            className="hint-toggle-btn"
-            onClick={() => setAngleDeg(30)}
-          >
-            <RotateCcw size={14} />
-            Reset to π/6
-          </button>
+          <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+            <button
+              type="button"
+              className="hint-toggle-btn"
+              onClick={() => setIsPlaying((p) => !p)}
+            >
+              {isPlaying ? "⏸ Pause Sweep" : "▶ Play Sweep"}
+            </button>
+            <button
+              type="button"
+              className="hint-toggle-btn"
+              onClick={() => {
+                setIsPlaying(false);
+                setAngleDeg(30);
+              }}
+            >
+              <RotateCcw size={14} />
+              Reset to π/6
+            </button>
+          </div>
         </div>
 
         <h2 className="problem-title">Unit Circle &amp; Trigonometric Wave Unwrapper</h2>
@@ -124,13 +147,16 @@ export function UnitCircleLab() {
         </p>
 
         {/* Special Angle Quick-Snap Bar */}
-        <div className="special-angles-ba" role="group" aria-label="Special radian angles">
+        <div className="special-angles-bar" role="group" aria-label="Special radian angles">
           {SPECIAL_ANGLES.map((item) => (
             <button
               key={item.deg}
               type="button"
               className={`angle-pill ${angleDeg === item.deg ? "active" : ""}`}
-              onClick={() => setAngleDeg(item.deg)}
+              onClick={() => {
+                setIsPlaying(false);
+                setAngleDeg(item.deg);
+              }}
             >
               <MathDisplay latex={item.labelLatex} />
             </button>
@@ -190,22 +216,25 @@ export function UnitCircleLab() {
         </div>
 
         {/* Angle Slider & Wave Toggles */}
-        <div className="trig-controls-ba">
+        <div className="trig-controls-bar">
           <div className="angle-slider-box">
-            <div className="slider-heade">
-              <label htmlFor="theta-slide">
+            <div className="slider-header">
+              <label htmlFor="theta-slider">
                 Sweep Angle <strong>θ</strong> (0° to 360°)
               </label>
               <span className="slider-val">{angleDeg}°</span>
             </div>
             <input
-              id="theta-slide"
+              id="theta-slider"
               type="range"
               min={0}
               max={360}
               step={5}
               value={angleDeg}
-              onChange={(e) => setAngleDeg(parseInt(e.target.value, 10))}
+              onChange={(e) => {
+                setIsPlaying(false);
+                setAngleDeg(parseInt(e.target.value, 10));
+              }}
             />
           </div>
 
@@ -240,7 +269,7 @@ export function UnitCircleLab() {
         {/* Dual Synchronized Mafs Canvases */}
         <div className="dual-mafs-grid">
           <div className="mafs-frame">
-            <div className="canvas-banne">Unit Circle: P(cos θ, sin θ)</div>
+            <div className="canvas-banner">Unit Circle: P(cos θ, sin θ)</div>
             <Mafs viewBox={{ x: [-1.45, 1.45], y: [-1.45, 1.45] }} preserveAspectRatio="contain" height={340}>
               <Coordinates.Cartesian subdivisions={2} />
               <Circle center={[0, 0]} radius={1} color="#64748b" />
@@ -274,7 +303,7 @@ export function UnitCircleLab() {
           </div>
 
           <div className="mafs-frame">
-            <div className="canvas-banne">Unwrapped Waves over [0, 2π]</div>
+            <div className="canvas-banner">Unwrapped Waves over [0, 2π]</div>
             <Mafs viewBox={{ x: [-0.3, 6.6], y: [-2.2, 2.2] }} preserveAspectRatio={false} height={340}>
               <Coordinates.Cartesian subdivisions={2} />
 
@@ -318,12 +347,12 @@ export function UnitCircleLab() {
 
         {/* Interactive Trig Quadrant Challenge */}
         <div className="challenge-box">
-          <div className="challenge-heade">
+          <div className="challenge-header">
             <div className="challenge-title-row">
               <Target size={18} />
               <strong>{activeChallenge.title}</strong>
             </div>
-            <div className="challenge-switche">
+            <div className="challenge-switcher">
               {TRIG_CHALLENGES.map((ch, idx) => (
                 <button
                   key={ch.title}
@@ -351,7 +380,7 @@ export function UnitCircleLab() {
               </div>
             </div>
           ) : (
-            <div className="challenge-foote">
+            <div className="challenge-footer">
               <button
                 type="button"
                 className="hint-toggle-btn"
