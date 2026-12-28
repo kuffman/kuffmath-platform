@@ -126,15 +126,18 @@ export function DifferentialEquationsLab() {
 
   useEffect(() => {
     let cancelled = false;
-    analyzeOdeAndField(odeId, x0, y0, fieldId)
-      .then((res) => {
-        if (!cancelled) setAnalysis(res);
-      })
-      .catch(() => {
-        if (!cancelled) setAnalysis(null);
-      });
+    const timer = window.setTimeout(() => {
+      analyzeOdeAndField(odeId, x0, y0, fieldId)
+        .then((res) => {
+          if (!cancelled) setAnalysis(res);
+        })
+        .catch(() => {
+          if (!cancelled) setAnalysis(null);
+        });
+    }, 150);
     return () => {
       cancelled = true;
+      window.clearTimeout(timer);
     };
   }, [odeId, x0, y0, fieldId]);
 

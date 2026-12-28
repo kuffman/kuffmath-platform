@@ -130,19 +130,22 @@ export function LinearAlgebra3DLab() {
   // Query SymPy CAS whenever the 3x3 matrix changes
   useEffect(() => {
     let cancelled = false;
-    setAnalyzing(true);
-    analyzeMatrix3x3(matrix)
-      .then((res) => {
-        if (!cancelled) setAnalysis(res);
-      })
-      .catch(() => {
-        if (!cancelled) setAnalysis(null);
-      })
-      .finally(() => {
-        if (!cancelled) setAnalyzing(false);
-      });
+    const timer = window.setTimeout(() => {
+      setAnalyzing(true);
+      analyzeMatrix3x3(matrix)
+        .then((res) => {
+          if (!cancelled) setAnalysis(res);
+        })
+        .catch(() => {
+          if (!cancelled) setAnalysis(null);
+        })
+        .finally(() => {
+          if (!cancelled) setAnalyzing(false);
+        });
+    }, 150);
     return () => {
       cancelled = true;
+      window.clearTimeout(timer);
     };
   }, [matrix]);
 

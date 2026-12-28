@@ -101,15 +101,18 @@ export function Multivariable3DLab() {
 
   useEffect(() => {
     let cancelled = false;
-    analyzeMultivarSurface(surfaceId, x0, y0)
-      .then((res) => {
-        if (!cancelled) setAnalysis(res);
-      })
-      .catch(() => {
-        if (!cancelled) setAnalysis(null);
-      });
+    const timer = window.setTimeout(() => {
+      analyzeMultivarSurface(surfaceId, x0, y0)
+        .then((res) => {
+          if (!cancelled) setAnalysis(res);
+        })
+        .catch(() => {
+          if (!cancelled) setAnalysis(null);
+        });
+    }, 150);
     return () => {
       cancelled = true;
+      window.clearTimeout(timer);
     };
   }, [surfaceId, x0, y0]);
 

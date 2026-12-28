@@ -144,11 +144,20 @@ async function casFetch(path: string, init?: RequestInit): Promise<Response> {
     } else if (!health && !localAutoAccess) {
       headers.set("Authorization", "Bearer " + token);
     }
-    // One same-origin attempt. Server default budget is 10s startup + 3s work.
-    operation = fetch(health ? path : "/api/v1" + path, {
-      ...init, headers, credentials: isDesktopOrigin() ? "same-origin" : "omit", redirect: "error", cache: "no-store",
-      signal: AbortSignal.timeout(health ? 5000 : 20000),
-    }).then(async response => {
+    const doFetchWithRetry = async (attempt = 0): Promise<Response> => {
+      const response = await fetch(health ? path : "/api/v1" + path, {
+        ...init, headers, credentials: isDesktopOrigin() ? "same-origin" : "omit", redirect: "error", cache: "no-store",
+        signal: AbortSignal.timeout(health ? 5000 : 20000),
+      });
+      if (response.status === 503 && !health && attempt < 3) {
+        const delayMs = [220, 480, 900][attempt] ?? 900;
+        await new Promise((resolve) => window.setTimeout(resolve, delayMs));
+        return doFetchWithRetry(attempt + 1);
+      }
+      return response;
+    };
+    // One same-origin attempt (with short retry on transient 503 slot contention).
+    operation = doFetchWithRetry().then(async response => {
       if (requestToken !== token) throw new Error("Session changed.");
       if (path === "/session" && !localAutoAccess && (response.status === 401 || response.status === 403)) {
         disconnect();
@@ -172,7 +181,7 @@ async function casFetch(path: string, init?: RequestInit): Promise<Response> {
         throw new Error(error.detail || fallbackMsg);
       }
       if (!response.ok) {
-        if (response.status === 401 || response.status === 403 || response.status >= 500) {
+        if (response.status === 401 || response.status === 403 || (response.status >= 500 && response.status !== 503)) {
           updateCasNode("offline");
         } else {
           updateCasNode("local-m1");

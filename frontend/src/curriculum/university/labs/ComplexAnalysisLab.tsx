@@ -54,35 +54,37 @@ export const ComplexAnalysisLab: React.FC = () => {
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    setData(null);
-    setError(null);
+    const timer = window.setTimeout(() => {
+      setLoading(true);
+      setError(null);
 
-    analyzeComplex({
-      map_id: mapId,
-      x0,
-      y0,
-      grid_radius: gridRadius,
-      contour_id: contourId,
-      contour_x: contourX,
-      contour_y: contourY,
-      contour_r: contourR,
-    })
-      .then((res) => {
-        if (!cancelled) {
-          setData(res);
-          setLoading(false);
-        }
+      analyzeComplex({
+        map_id: mapId,
+        x0,
+        y0,
+        grid_radius: gridRadius,
+        contour_id: contourId,
+        contour_x: contourX,
+        contour_y: contourY,
+        contour_r: contourR,
       })
-      .catch((err: Error) => {
-        if (!cancelled) {
-          setError(err.message || "Failed to evaluate complex analysis model.");
-          setLoading(false);
-        }
-      });
+        .then((res) => {
+          if (!cancelled) {
+            setData(res);
+            setLoading(false);
+          }
+        })
+        .catch((err: Error) => {
+          if (!cancelled) {
+            setError(err.message || "Failed to evaluate complex analysis model.");
+            setLoading(false);
+          }
+        });
+    }, 150);
 
     return () => {
       cancelled = true;
+      window.clearTimeout(timer);
     };
   }, [mapId, x0, y0, gridRadius, contourId, contourX, contourY, contourR]);
 

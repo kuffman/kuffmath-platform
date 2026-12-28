@@ -49,39 +49,43 @@ export const FourierPdeLab: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!isPlaying || activeMode !== "pde") return;
-    const timer = window.setInterval(() => {
+    if (!isPlaying || activeMode !== "pde" || loading) return;
+    const timer = window.setTimeout(() => {
       setTVal((prev) => {
         const next = prev + 0.08;
         return next > 4.0 ? 0.0 : Number(next.toFixed(2));
       });
-    }, 180);
-    return () => window.clearInterval(timer);
-  }, [isPlaying, activeMode]);
+    }, 220);
+    return () => window.clearTimeout(timer);
+  }, [isPlaying, activeMode, loading, tVal]);
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    setError(null);
+    const delay = isPlaying ? 0 : 160;
+    const timer = window.setTimeout(() => {
+      setLoading(true);
+      setError(null);
 
-    analyzeFourierAndPde(waveformId, nTerms, pdeId, paramVal, tVal)
-      .then((res) => {
-        if (!cancelled) {
-          setData(res);
-          setLoading(false);
-        }
-      })
-      .catch((err: Error) => {
-        if (!cancelled) {
-          setError(err.message || "Failed to evaluate Fourier/PDE model.");
-          setLoading(false);
-        }
-      });
+      analyzeFourierAndPde(waveformId, nTerms, pdeId, paramVal, tVal)
+        .then((res) => {
+          if (!cancelled) {
+            setData(res);
+            setLoading(false);
+          }
+        })
+        .catch((err: Error) => {
+          if (!cancelled) {
+            setError(err.message || "Failed to evaluate Fourier/PDE model.");
+            setLoading(false);
+          }
+        });
+    }, delay);
 
     return () => {
       cancelled = true;
+      window.clearTimeout(timer);
     };
-  }, [waveformId, nTerms, pdeId, paramVal, tVal]);
+  }, [waveformId, nTerms, pdeId, paramVal, tVal, isPlaying]);
 
   const fourierTargetPoints = useMemo<[number, number][]>(() => {
     if (!data) return [];
