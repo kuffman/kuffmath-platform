@@ -1,12 +1,9 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import katex from "katex";
-import { Mafs, Coordinates, Polyline, Point, Theme } from "mafs";
-import { analyzeComplex } from "@/services/casApi";
-import type {
-  ComplexAnalyzeResponse,
-  ConformalMapId,
-  ContourPresetId,
-} from "@/types/math";
+import { Mafs, Coordinates, Polyline, Point, Vector, Theme, useMovablePoint } from "mafs";
+import { RotateCcw } from "lucide-react";
+import type { ConformalMapId, ContourPresetId } from "@/types/math";
+import { computeComplexLocal, evalConformalMap } from "./universityMath";
 
 function MathFormula({ latex, display = false }: { latex: string; display?: boolean }) {
   const html = useMemo(
@@ -36,6 +33,10 @@ const CONTOUR_PRESETS: { id: ContourPresetId; label: string }[] = [
   { id: "rational_pair", label: "(2z + 3) / z(z − 2)" },
 ];
 
+function clamp(v: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, v));
+}
+
 export const ComplexAnalysisLab: React.FC = () => {
   const [activeMode, setActiveMode] = useState<"conformal" | "contour">("conformal");
   const [mapId, setMapId] = useState<ConformalMapId>("quadratic");
@@ -48,17 +49,10 @@ export const ComplexAnalysisLab: React.FC = () => {
   const [contourY, setContourY] = useState<number>(0.6);
   const [contourR, setContourR] = useState<number>(1.1);
 
-  const [data, setData] = useState<ComplexAnalyzeResponse | null>(null);
-  const [loading, setLoading] = useState<boolean>(false);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    const timer = window.setTimeout(() => {
-      setLoading(true);
-      setError(null);
-
-      analyzeComplex({
+  // Instant 0 ms conformal warping & Cauchy Residue calculation
+  const data = useMemo(
+    () =>
+      computeComplexLocal({
         map_id: mapId,
         x0,
         y0,
@@ -67,26 +61,87 @@ export const ComplexAnalysisLab: React.FC = () => {
         contour_x: contourX,
         contour_y: contourY,
         contour_r: contourR,
-      })
-        .then((res) => {
-          if (!cancelled) {
-            setData(res);
-            setLoading(false);
-          }
-        })
-        .catch((err: Error) => {
-          if (!cancelled) {
-            setError(err.message || "Failed to evaluate complex analysis model.");
-            setLoading(false);
-          }
-        });
-    }, 150);
+      }),
+    [mapId, x0, y0, gridRadius, contourId, contourX, contourY, contourR]
+  );
 
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
+  // Draggable z0 probe on z-plane
+  const movableZ0 = useMovablePoint([x0, y0], {
+    color: "#dc2626",
+    constrain: ([nx, ny]) => [
+      Number(clamp(nx, -2.0, 2.0).toFixed(2)),
+      Number(clamp(ny, -2.0, 2.0).toFixed(2)),
+    ],
+  });
+  const prevZRef = useRef<[number, number]>([x0, y0]);
+  useEffect(() => {
+    const [dx, dy] = movableZ0.point;
+    if (Math.abs(dx - prevZRef.current[0]) > 1e-4 || Math.abs(dy - prevZRef.current[1]) > 1e-4) {
+      prevZRef.current = [dx, dy];
+      setX0(dx);
+      setY0(dy);
+    }
+  }, [movableZ0.point]);
+
+  const setProbeZ = (nx: number, ny: number) => {
+    const rx = Number(clamp(nx, -2.0, 2.0).toFixed(2));
+    const ry = Number(clamp(ny, -2.0, 2.0).toFixed(2));
+    prevZRef.current = [rx, ry];
+    movableZ0.setPoint([rx, ry]);
+    setX0(rx);
+    setY0(ry);
+  };
+
+  // Draggable contour center on contour plane
+  const movableCenter = useMovablePoint([contourX, contourY], {
+    color: "#7c3aed",
+    constrain: ([nx, ny]) => [
+      Number(clamp(nx, -2.5, 2.5).toFixed(2)),
+      Number(clamp(ny, -2.5, 2.5).toFixed(2)),
+    ],
+  });
+  const prevCRef = useRef<[number, number]>([contourX, contourY]);
+  useEffect(() => {
+    const [dx, dy] = movableCenter.point;
+    if (Math.abs(dx - prevCRef.current[0]) > 1e-4 || Math.abs(dy - prevCRef.current[1]) > 1e-4) {
+      prevCRef.current = [dx, dy];
+      setContourX(dx);
+      setContourY(dy);
+    }
+  }, [movableCenter.point]);
+
+  const setContourCenter = (nx: number, ny: number) => {
+    const rx = Number(clamp(nx, -2.5, 2.5).toFixed(2));
+    const ry = Number(clamp(ny, -2.5, 2.5).toFixed(2));
+    prevCRef.current = [rx, ry];
+    movableCenter.setPoint([rx, ry]);
+    setContourX(rx);
+    setContourY(ry);
+  };
+
+  // Local orthogonal tangent arrows at z0 and their mapped images at w0
+  const mappedTangents = useMemo(() => {
+    const w0 = data.conformal.w0;
+    if (!w0 || data.conformal.plot_clipped) return null;
+    const eps = 0.02;
+    const wh = evalConformalMap(mapId, [x0 + eps, y0]);
+    const wv = evalConformalMap(mapId, [x0, y0 + eps]);
+    if (!wh || !wv) return null;
+    const scale = 0.55;
+    const dhx = (wh[0] - w0[0]) / eps;
+    const dhy = (wh[1] - w0[1]) / eps;
+    const dvx = (wv[0] - w0[0]) / eps;
+    const dvy = (wv[1] - w0[1]) / eps;
+    const mh = Math.hypot(dhx, dhy);
+    const mv = Math.hypot(dvx, dvy);
+    if (mh < 1e-5 || mv < 1e-5) return null;
+    const lenH = Math.min(1.1, Math.max(0.35, mh * scale));
+    const lenV = Math.min(1.1, Math.max(0.35, mv * scale));
+    return {
+      tipH: [w0[0] + (dhx / mh) * lenH, w0[1] + (dhy / mh) * lenH] as [number, number],
+      tipV: [w0[0] + (dvx / mv) * lenV, w0[1] + (dvy / mv) * lenV] as [number, number],
     };
-  }, [mapId, x0, y0, gridRadius, contourId, contourX, contourY, contourR]);
+  }, [data.conformal.w0, data.conformal.plot_clipped, mapId, x0, y0]);
 
   const contourCirclePoints = useMemo<[number, number][]>(() => {
     const pts: [number, number][] = [];
@@ -102,153 +157,105 @@ export const ComplexAnalysisLab: React.FC = () => {
   }, [contourX, contourY, contourR]);
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
-      <div
-        style={{
-          display: "flex",
-          flexWrap: "wrap",
-          justifyContent: "space-between",
-          alignItems: "center",
-          gap: "0.75rem",
-          padding: "1rem 1.25rem",
-          background: "#0f172a",
-          color: "#f8fafc",
-          borderRadius: "12px",
-        }}
-      >
-        <div>
-          <h2 style={{ margin: 0, fontSize: "1.25rem" }}>
-            Complex Analysis &amp; Conformal Mapping Lab
-          </h2>
-          <p style={{ margin: "0.25rem 0 0", fontSize: "0.875rem", color: "#94a3b8" }}>
-            Holomorphic Grid Warping, Cauchy-Riemann Diagnostics &amp; Cauchy Residue Theorem
-          </p>
+    <section className="lab-container">
+      <div className="workspace-card">
+        <div className="card-header">
+          <span className="module-badge">University Complex Analysis • Conformal Maps &amp; Residues</span>
+          <div style={{ display: "flex", gap: "0.45rem", flexWrap: "wrap" }}>
+            <button
+              type="button"
+              className={`tab-btn ${activeMode === "conformal" ? "active" : ""}`}
+              onClick={() => setActiveMode("conformal")}
+            >
+              Mode 1: Conformal Mapping w = f(z)
+            </button>
+            <button
+              type="button"
+              className={`tab-btn ${activeMode === "contour" ? "active" : ""}`}
+              onClick={() => setActiveMode("contour")}
+            >
+              Mode 2: Poles &amp; Residue Contours
+            </button>
+          </div>
         </div>
 
-        <div style={{ display: "flex", gap: "0.5rem" }}>
-          <button
-            type="button"
-            onClick={() => setActiveMode("conformal")}
-            style={{
-              padding: "0.5rem 0.9rem",
-              borderRadius: "8px",
-              border: "none",
-              cursor: "pointer",
-              fontWeight: 600,
-              background: activeMode === "conformal" ? "#38bdf8" : "#1e293b",
-              color: activeMode === "conformal" ? "#0f172a" : "#e2e8f0",
-            }}
-          >
-            Mode 1: Conformal Mapping w = f(z)
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveMode("contour")}
-            style={{
-              padding: "0.5rem 0.9rem",
-              borderRadius: "8px",
-              border: "none",
-              cursor: "pointer",
-              fontWeight: 600,
-              background: activeMode === "contour" ? "#38bdf8" : "#1e293b",
-              color: activeMode === "contour" ? "#0f172a" : "#e2e8f0",
-            }}
-          >
-            Mode 2: Poles &amp; Residue Contours
-          </button>
-        </div>
-      </div>
+        <h2 className="problem-title">
+          {activeMode === "conformal"
+            ? "Holomorphic Grid Warping & Cauchy–Riemann Conformality"
+            : "Singularities, Enclosed Poles & Cauchy Residue Theorem"}
+        </h2>
+        <p className="problem-prompt">
+          {activeMode === "conformal"
+            ? "Drag the red probe z₀ directly on the z-plane to see how orthogonal grid lines and tangent arrows map to the w-plane (90° angles are preserved whenever f is holomorphic with f′(z₀) ≠ 0)."
+            : "Drag the purple center of contour C (or adjust radius R) to enclose or exclude poles and evaluate ∮ g(z) dz = 2πi ∑ Res(g, zₖ) instantaneously."}
+        </p>
 
-      {error && (
-        <div
-          style={{
-            padding: "0.75rem 1rem",
-            background: "#fef2f2",
-            border: "1px solid #fecaca",
-            color: "#991b1b",
-            borderRadius: "8px",
-            fontSize: "0.9rem",
-          }}
-        >
-          {error}
-        </div>
-      )}
-
-      {activeMode === "conformal" ? (
-        <div style={{ display: "flex", flexDirection: "column", gap: "1.1rem" }}>
-          <div
-            style={{
-              background: "#ffffff",
-              border: "1px solid #e2e8f0",
-              borderRadius: "12px",
-              padding: "1rem",
-              display: "flex",
-              flexDirection: "column",
-              gap: "0.85rem",
-            }}
-          >
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "0.45rem" }}>
+        {activeMode === "conformal" ? (
+          <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+            <div className="function-selector-row" style={{ marginBottom: 0 }}>
               {CONFORMAL_MAPS.map((m) => (
                 <button
                   key={m.id}
                   type="button"
+                  className={`mini-pill ${mapId === m.id ? "active" : ""}`}
                   onClick={() => setMapId(m.id)}
-                  style={{
-                    padding: "0.38rem 0.75rem",
-                    borderRadius: "6px",
-                    border: "1px solid #cbd5e1",
-                    cursor: "pointer",
-                    fontSize: "0.82rem",
-                    fontWeight: mapId === m.id ? 700 : 500,
-                    background: mapId === m.id ? "#1d4ed8" : "#f8fafc",
-                    color: mapId === m.id ? "#ffffff" : "#1e293b",
-                  }}
                 >
                   {m.label}
                 </button>
               ))}
+              <button
+                type="button"
+                className="hint-toggle-btn"
+                style={{ marginLeft: "auto" }}
+                onClick={() => {
+                  setProbeZ(0.8, 0.6);
+                  setGridRadius(0.7);
+                }}
+              >
+                <RotateCcw size={14} /> Reset z₀
+              </button>
             </div>
 
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-                gap: "0.85rem",
-              }}
-            >
-              <label style={{ display: "flex", flexDirection: "column", gap: "0.25rem", fontSize: "0.85rem" }}>
-                <span>
-                  Probe Re(z₀) = x₀: <strong>{x0.toFixed(2)}</strong>
-                </span>
+            <div className="trig-controls-bar" style={{ marginBottom: 0 }}>
+              <div className="angle-slider-box">
+                <div className="slider-header">
+                  <label htmlFor="cpx-x0">Probe Re(z₀) = x₀</label>
+                  <span className="slider-val">{x0.toFixed(2)}</span>
+                </div>
                 <input
+                  id="cpx-x0"
                   type="range"
                   min={-2.0}
                   max={2.0}
                   step={0.1}
                   value={x0}
-                  onChange={(e) => setX0(Number(e.target.value))}
+                  onChange={(e) => setProbeZ(Number(e.target.value), y0)}
                 />
-              </label>
+              </div>
 
-              <label style={{ display: "flex", flexDirection: "column", gap: "0.25rem", fontSize: "0.85rem" }}>
-                <span>
-                  Probe Im(z₀) = y₀: <strong>{y0.toFixed(2)}</strong>
-                </span>
+              <div className="angle-slider-box">
+                <div className="slider-header">
+                  <label htmlFor="cpx-y0">Probe Im(z₀) = y₀</label>
+                  <span className="slider-val">{y0.toFixed(2)}</span>
+                </div>
                 <input
+                  id="cpx-y0"
                   type="range"
                   min={-2.0}
                   max={2.0}
                   step={0.1}
                   value={y0}
-                  onChange={(e) => setY0(Number(e.target.value))}
+                  onChange={(e) => setProbeZ(x0, Number(e.target.value))}
                 />
-              </label>
+              </div>
 
-              <label style={{ display: "flex", flexDirection: "column", gap: "0.25rem", fontSize: "0.85rem" }}>
-                <span>
-                  Grid Half-Width r: <strong>{gridRadius.toFixed(2)}</strong>
-                </span>
+              <div className="angle-slider-box">
+                <div className="slider-header">
+                  <label htmlFor="cpx-r">Grid Half-Width r</label>
+                  <span className="slider-val">{gridRadius.toFixed(2)}</span>
+                </div>
                 <input
+                  id="cpx-r"
                   type="range"
                   min={0.3}
                   max={1.4}
@@ -256,7 +263,7 @@ export const ComplexAnalysisLab: React.FC = () => {
                   value={gridRadius}
                   onChange={(e) => setGridRadius(Number(e.target.value))}
                 />
-              </label>
+              </div>
             </div>
 
             <div
@@ -266,13 +273,11 @@ export const ComplexAnalysisLab: React.FC = () => {
                 gap: "1rem",
               }}
             >
-              <div style={{ border: "1px solid #cbd5e1", borderRadius: "10px", overflow: "hidden" }}>
-                <div style={{ padding: "0.45rem 0.75rem", background: "#f1f5f9", fontSize: "0.82rem", fontWeight: 700 }}>
-                  Domain z-Plane (z = x + iy)
-                </div>
-                <Mafs viewBox={{ x: [-3.2, 3.2], y: [-3.2, 3.2] }} height={290}>
+              <div className="mafs-frame">
+                <div className="canvas-banner">Domain z-Plane (z = x + iy) · Drag red probe z₀</div>
+                <Mafs viewBox={{ x: [-3.2, 3.2], y: [-3.2, 3.2] }} height={300}>
                   <Coordinates.Cartesian />
-                  {data?.conformal.curves.map((c, idx) =>
+                  {data.conformal.curves.map((c, idx) =>
                     c.z_points.length > 1 ? (
                       <Polyline
                         key={`z-${idx}`}
@@ -282,23 +287,17 @@ export const ComplexAnalysisLab: React.FC = () => {
                       />
                     ) : null
                   )}
-                  {data && (
-                    <Point
-                      x={data.conformal.z0[0]}
-                      y={data.conformal.z0[1]}
-                      color="#dc2626"
-                    />
-                  )}
+                  <Vector tail={[x0, y0]} tip={[x0 + 0.55, y0]} color="#2563eb" weight={2.6} />
+                  <Vector tail={[x0, y0]} tip={[x0, y0 + 0.55]} color="#0d9488" weight={2.6} />
+                  {movableZ0.element}
                 </Mafs>
               </div>
 
-              <div style={{ border: "1px solid #cbd5e1", borderRadius: "10px", overflow: "hidden" }}>
-                <div style={{ padding: "0.45rem 0.75rem", background: "#f1f5f9", fontSize: "0.82rem", fontWeight: 700 }}>
-                  Codomain w-Plane (w = u + iv = f(z))
-                </div>
-                <Mafs viewBox={{ x: [-4.0, 4.0], y: [-4.0, 4.0] }} height={290}>
+              <div className="mafs-frame">
+                <div className="canvas-banner">Codomain w-Plane (w = u + iv = f(z))</div>
+                <Mafs viewBox={{ x: [-4.0, 4.0], y: [-4.0, 4.0] }} height={300}>
                   <Coordinates.Cartesian />
-                  {data?.conformal.curves.map((c, idx) =>
+                  {data.conformal.curves.map((c, idx) =>
                     c.w_points.length > 1 ? (
                       <Polyline
                         key={`w-${idx}`}
@@ -308,81 +307,83 @@ export const ComplexAnalysisLab: React.FC = () => {
                       />
                     ) : null
                   )}
-                  {data?.conformal.w0 && !data.conformal.plot_clipped && (
-                    <Point
-                      x={data.conformal.w0[0]}
-                      y={data.conformal.w0[1]}
-                      color="#dc2626"
-                    />
+                  {data.conformal.w0 && !data.conformal.plot_clipped && mappedTangents && (
+                    <>
+                      <Vector
+                        tail={[data.conformal.w0[0], data.conformal.w0[1]]}
+                        tip={mappedTangents.tipH}
+                        color="#2563eb"
+                        weight={2.8}
+                      />
+                      <Vector
+                        tail={[data.conformal.w0[0], data.conformal.w0[1]]}
+                        tip={mappedTangents.tipV}
+                        color="#0d9488"
+                        weight={2.8}
+                      />
+                    </>
+                  )}
+                  {data.conformal.w0 && !data.conformal.plot_clipped && (
+                    <Point x={data.conformal.w0[0]} y={data.conformal.w0[1]} color="#dc2626" />
                   )}
                 </Mafs>
               </div>
             </div>
 
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "1rem", fontSize: "0.8rem", color: "#475569" }}>
-              <span><strong style={{ color: "#2563eb" }}>━━</strong> Horizontal Im(z) = const</span>
-              <span><strong style={{ color: "#0d9488" }}>━━</strong> Vertical Re(z) = const</span>
-              <span><strong style={{ color: "#dc2626" }}>●</strong> Probe z₀ → w₀</span>
-              {loading && <span>Syncing SymPy...</span>}
+            <div className="basis-legend" style={{ fontSize: "0.82rem" }}>
+              <span style={{ color: "#2563eb" }}>━━ Horizontal Im(z) = const</span>
+              <span style={{ color: "#0d9488" }}>━━ Vertical Re(z) = const</span>
+              <span style={{ color: "#dc2626" }}>● Probe z₀ → w₀ (with orthogonal tangent vectors)</span>
             </div>
-          </div>
 
-          {data && (
-            <div
-              style={{
-                background: "#ffffff",
-                border: "1px solid #e2e8f0",
-                borderRadius: "12px",
-                padding: "1rem",
-                display: "flex",
-                flexDirection: "column",
-                gap: "0.85rem",
-              }}
-            >
+            <div className="eigen-box" style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
               <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "0.5rem" }}>
-                <h3 style={{ margin: 0, fontSize: "1.05rem", color: "#0f172a" }}>
-                  {data.conformal.title}
-                </h3>
+                <strong>{data.conformal.title}</strong>
                 <span
-                  style={{
-                    padding: "0.3rem 0.65rem",
-                    borderRadius: "999px",
-                    fontSize: "0.78rem",
-                    fontWeight: 700,
-                    background: data.conformal.is_holomorphic ? "#dcfce7" : "#fee2e2",
-                    color: data.conformal.is_holomorphic ? "#166534" : "#991b1b",
-                  }}
+                  className={`mark-badge ${data.conformal.is_holomorphic ? "pass" : "fail"}`}
                 >
                   {data.conformal.cr_verdict}
                 </span>
               </div>
 
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "0.65rem" }}>
-                <div style={{ padding: "0.65rem", background: "#f8fafc", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
-                  <div style={{ color: "#64748b", fontSize: "0.75rem" }}>Mapping &amp; Derivative</div>
-                  <div style={{ marginTop: "0.25rem" }}>
+              <div className="trig-readout-grid" style={{ marginBottom: 0 }}>
+                <div className="trig-stat-card sin-accent">
+                  <span className="readout-label">Mapping &amp; Derivative</span>
+                  <div className="trig-stat-val" style={{ fontSize: "0.9rem", overflowX: "auto" }}>
                     <MathFormula latex={data.conformal.f_latex} /> &nbsp;|&nbsp;{" "}
                     <MathFormula latex={data.conformal.derivative_latex} />
                   </div>
                 </div>
 
-                <div style={{ padding: "0.65rem", background: "#f8fafc", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
-                  <div style={{ color: "#64748b", fontSize: "0.75rem" }}>Real &amp; Imaginary Components</div>
-                  <div style={{ marginTop: "0.25rem", fontSize: "0.88rem" }}>
-                    u = <MathFormula latex={data.conformal.u_latex} />, &nbsp; v ={" "}
+                <div className="trig-stat-card cos-accent">
+                  <span className="readout-label">Real &amp; Imaginary Components</span>
+                  <div className="trig-stat-val" style={{ fontSize: "0.88rem", overflowX: "auto" }}>
+                    u = <MathFormula latex={data.conformal.u_latex} />, &nbsp;v ={" "}
                     <MathFormula latex={data.conformal.v_latex} />
                   </div>
                 </div>
 
-                <div style={{ padding: "0.65rem", background: "#f8fafc", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
-                  <div style={{ color: "#64748b", fontSize: "0.75rem" }}>Local Scaling &amp; Rotation at z₀</div>
-                  <div style={{ marginTop: "0.25rem", fontWeight: 700, fontSize: "0.9rem" }}>
-                    <div>f(z₀) (Re, Im) = {data.conformal.w0?.join(", ") ?? (data.conformal.point_status === "singular" ? "undefined" : "unavailable")}
-                      {data.conformal.plot_clipped && " (outside plot limit)"}</div>
-                    {data.conformal.magnification === null
-                      ? "No local scaling or rotation available"
-                      : <>|f&apos;(z₀)| = {data.conformal.magnification} · Rotation {data.conformal.rotation_deg === null
-                        ? "undefined" : data.conformal.rotation_deg + "°"}</>}
+                <div className="trig-stat-card tan-accent">
+                  <span className="readout-label">Local Scaling &amp; Rotation at z₀</span>
+                  <div className="trig-stat-val" style={{ fontSize: "0.88rem" }}>
+                    <div>
+                      f(z₀) ={" "}
+                      {data.conformal.w0
+                        ? `${data.conformal.w0[0].toFixed(3)} ${data.conformal.w0[1] >= 0 ? "+" : "−"} ${Math.abs(data.conformal.w0[1]).toFixed(3)}i`
+                        : data.conformal.point_status === "singular"
+                          ? "undefined (pole)"
+                          : "unavailable"}
+                      {data.conformal.plot_clipped ? " (outside plot)" : ""}
+                    </div>
+                    <span className="quadrant-tag">
+                      {data.conformal.magnification === null
+                        ? "No complex derivative at z₀"
+                        : `|f′(z₀)| = ${data.conformal.magnification.toFixed(3)} · Rotation ${
+                            data.conformal.rotation_deg === null
+                              ? "undefined"
+                              : `${data.conformal.rotation_deg.toFixed(1)}°`
+                          }`}
+                    </span>
                   </div>
                 </div>
               </div>
@@ -390,217 +391,220 @@ export const ComplexAnalysisLab: React.FC = () => {
               <div
                 style={{
                   display: "grid",
-                  gridTemplateColumns: "repeat(4, 1fr)",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))",
                   gap: "0.5rem",
-                  background: "#f1f5f9",
-                  padding: "0.65rem",
-                  borderRadius: "8px",
-                  fontSize: "0.84rem",
+                  paddingTop: "0.4rem",
+                  borderTop: "1px solid var(--border)",
+                  fontSize: "0.85rem",
+                  overflowX: "auto",
                 }}
               >
                 <div>
-                  <span style={{ color: "#64748b" }}>uₓ = </span>
+                  <span className="readout-label">uₓ =</span>
                   <MathFormula latex={data.conformal.ux_latex} />
                 </div>
                 <div>
-                  <span style={{ color: "#64748b" }}>vᵧ = </span>
+                  <span className="readout-label">vᵧ =</span>
                   <MathFormula latex={data.conformal.vy_latex} />
                 </div>
                 <div>
-                  <span style={{ color: "#64748b" }}>uᵧ = </span>
+                  <span className="readout-label">uᵧ =</span>
                   <MathFormula latex={data.conformal.uy_latex} />
                 </div>
                 <div>
-                  <span style={{ color: "#64748b" }}>vₓ = </span>
+                  <span className="readout-label">vₓ =</span>
                   <MathFormula latex={data.conformal.vx_latex} />
                 </div>
               </div>
             </div>
-          )}
-        </div>
-      ) : (
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))",
-            gap: "1.25rem",
-          }}
-        >
+          </div>
+        ) : (
           <div
             style={{
-              background: "#ffffff",
-              border: "1px solid #e2e8f0",
-              borderRadius: "12px",
-              padding: "1rem",
-              display: "flex",
-              flexDirection: "column",
-              gap: "0.85rem",
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))",
+              gap: "1.25rem",
             }}
           >
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem" }}>
-              {CONTOUR_PRESETS.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setContourId(item.id)}
-                  style={{
-                    padding: "0.35rem 0.7rem",
-                    borderRadius: "6px",
-                    border: "1px solid #cbd5e1",
-                    cursor: "pointer",
-                    fontSize: "0.82rem",
-                    fontWeight: contourId === item.id ? 700 : 500,
-                    background: contourId === item.id ? "#7c3aed" : "#f8fafc",
-                    color: contourId === item.id ? "#ffffff" : "#1e293b",
-                  }}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
-
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "0.6rem" }}>
-              <label style={{ display: "flex", flexDirection: "column", gap: "0.2rem", fontSize: "0.82rem" }}>
-                <span>Center Re(c): <strong>{contourX.toFixed(2)}</strong></span>
-                <input
-                  type="range"
-                  min={-2.5}
-                  max={2.5}
-                  step={0.1}
-                  value={contourX}
-                  onChange={(e) => setContourX(Number(e.target.value))}
-                />
-              </label>
-
-              <label style={{ display: "flex", flexDirection: "column", gap: "0.2rem", fontSize: "0.82rem" }}>
-                <span>Center Im(c): <strong>{contourY.toFixed(2)}</strong></span>
-                <input
-                  type="range"
-                  min={-2.5}
-                  max={2.5}
-                  step={0.1}
-                  value={contourY}
-                  onChange={(e) => setContourY(Number(e.target.value))}
-                />
-              </label>
-
-              <label style={{ display: "flex", flexDirection: "column", gap: "0.2rem", fontSize: "0.82rem" }}>
-                <span>Radius R: <strong>{contourR.toFixed(2)}</strong></span>
-                <input
-                  type="range"
-                  min={0.3}
-                  max={3.0}
-                  step={0.1}
-                  value={contourR}
-                  onChange={(e) => setContourR(Number(e.target.value))}
-                />
-              </label>
-            </div>
-
-            <div style={{ borderRadius: "10px", overflow: "hidden", border: "1px solid #cbd5e1" }}>
-              <Mafs viewBox={{ x: [-3.5, 3.5], y: [-3.5, 3.5] }} height={320}>
-                <Coordinates.Cartesian />
-                <Polyline points={contourCirclePoints} color="#7c3aed" weight={3} />
-                <Point x={contourX} y={contourY} color="#64748b" />
-                {data?.contour.poles.map((p, idx) => (
-                  <Point
-                    key={idx}
-                    x={p.x}
-                    y={p.y}
-                    color={p.inside_contour === null ? "#b45309" : p.inside_contour ? "#dc2626" : "#94a3b8"}
-                  />
+            <div style={{ display: "flex", flexDirection: "column", gap: "0.85rem" }}>
+              <div className="function-selector-row" style={{ marginBottom: 0 }}>
+                {CONTOUR_PRESETS.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`mini-pill ${contourId === item.id ? "active" : ""}`}
+                    onClick={() => setContourId(item.id)}
+                  >
+                    {item.label}
+                  </button>
                 ))}
-              </Mafs>
-            </div>
+              </div>
 
-            <div style={{ display: "flex", gap: "1rem", fontSize: "0.82rem", color: "#475569" }}>
-              <span><strong style={{ color: "#7c3aed" }}>◯</strong> Positively Oriented Contour C</span>
-              <span><strong style={{ color: "#dc2626" }}>●</strong> Enclosed Pole</span>
-              <span><strong style={{ color: "#94a3b8" }}>●</strong> Exterior Pole</span>
-              <span><strong style={{ color: "#b45309" }}>●</strong> On or near C</span>
-            </div>
-          </div>
-
-          <div
-            style={{
-              background: "#ffffff",
-              border: "1px solid #e2e8f0",
-              borderRadius: "12px",
-              padding: "1rem",
-              display: "flex",
-              flexDirection: "column",
-              gap: "0.9rem",
-            }}
-          >
-            {data && (
-              <>
-                <div>
-                  <h3 style={{ margin: 0, fontSize: "1.05rem", color: "#0f172a" }}>
-                    {data.contour.title}
-                  </h3>
-                  <div style={{ marginTop: "0.5rem", padding: "0.6rem", background: "#f8fafc", borderRadius: "8px" }}>
-                    <MathFormula latex={data.contour.integrand_latex} display />
+              <div className="trig-controls-bar" style={{ marginBottom: 0 }}>
+                <div className="angle-slider-box">
+                  <div className="slider-header">
+                    <label htmlFor="cnt-x">Center Re(c)</label>
+                    <span className="slider-val">{contourX.toFixed(2)}</span>
                   </div>
+                  <input
+                    id="cnt-x"
+                    type="range"
+                    min={-2.5}
+                    max={2.5}
+                    step={0.1}
+                    value={contourX}
+                    onChange={(e) => setContourCenter(Number(e.target.value), contourY)}
+                  />
                 </div>
 
-                <div style={{ padding: "0.75rem", background: "#f5f3ff", border: "1px solid #ddd6fe", borderRadius: "8px" }}>
-                  {data.contour.integral_status === "defined" &&
-                    data.contour.integral_re !== null && data.contour.integral_im !== null ? (
-                    <>
-                      <strong>Residue theorem · poles enclosed {data.contour.enclosed_count}</strong>
-                      <MathFormula
-                        latex={String.raw`\oint_C g(z)\,dz = 2\pi i \sum_{z_k \in \text{int}(C)} \operatorname{Res}(g, z_k) = ${data.contour.integral_latex}`}
-                        display
-                      />
-                      <div>Numeric value: {data.contour.integral_re} {data.contour.integral_im >= 0 ? "+" : "−"}{" "}
-                        {Math.abs(data.contour.integral_im)}i</div>
-                    </>
-                  ) : (
-                    <div role="status">
-                      {data.contour.integral_status === "undefined"
-                        ? "Undefined integral. A pole lies on C."
-                        : "Indeterminate integral. A pole is too close to C."}
-                      {" "}Move the centre or change the radius.
-                    </div>
-                  )}
+                <div className="angle-slider-box">
+                  <div className="slider-header">
+                    <label htmlFor="cnt-y">Center Im(c)</label>
+                    <span className="slider-val">{contourY.toFixed(2)}</span>
+                  </div>
+                  <input
+                    id="cnt-y"
+                    type="range"
+                    min={-2.5}
+                    max={2.5}
+                    step={0.1}
+                    value={contourY}
+                    onChange={(e) => setContourCenter(contourX, Number(e.target.value))}
+                  />
                 </div>
 
-                <div style={{ display: "flex", flexDirection: "column", gap: "0.45rem" }}>
-                  <div style={{ fontSize: "0.82rem", fontWeight: 700, color: "#334155" }}>
-                    Singularity &amp; Residue Breakdown
+                <div className="angle-slider-box">
+                  <div className="slider-header">
+                    <label htmlFor="cnt-r">Radius R</label>
+                    <span className="slider-val">{contourR.toFixed(2)}</span>
                   </div>
+                  <input
+                    id="cnt-r"
+                    type="range"
+                    min={0.3}
+                    max={3.0}
+                    step={0.1}
+                    value={contourR}
+                    onChange={(e) => setContourR(Number(e.target.value))}
+                  />
+                </div>
+              </div>
+
+              <div className="mafs-frame">
+                <div className="canvas-banner">Complex z-Plane · Drag purple contour center</div>
+                <Mafs viewBox={{ x: [-3.5, 3.5], y: [-3.5, 3.5] }} height={320}>
+                  <Coordinates.Cartesian />
+                  <Polyline points={contourCirclePoints} color="#7c3aed" weight={3} />
+                  {/* Counter-clockwise orientation arrow at rightmost point of C */}
+                  <Vector
+                    tail={[contourX + contourR, contourY - 0.05]}
+                    tip={[contourX + contourR, contourY + 0.45]}
+                    color="#7c3aed"
+                    weight={2.5}
+                  />
                   {data.contour.poles.map((p, idx) => (
-                    <div
+                    <Point
                       key={idx}
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        padding: "0.55rem 0.7rem",
-                        borderRadius: "8px",
-                        border: "1px solid #e2e8f0",
-                        background: p.inside_contour ? "#fef2f2" : "#f8fafc",
-                        fontSize: "0.84rem",
-                      }}
-                    >
-                      <div>
-                        <strong>{p.label}</strong> (order {p.order}) —{" "}
-                        <span style={{ color: p.inside_contour ? "#b91c1c" : "#64748b", fontWeight: 600 }}>
-                          {{ inside: "Inside C", outside: "Outside C", on_contour: "On C", near_contour: "Near C" }[p.position]}
-                        </span>
-                      </div>
-                      <div>
-                        Res = <MathFormula latex={p.residue_latex} />
-                      </div>
-                    </div>
+                      x={p.x}
+                      y={p.y}
+                      color={
+                        p.inside_contour === null
+                          ? "#b45309"
+                          : p.inside_contour
+                            ? "#dc2626"
+                            : "#94a3b8"
+                      }
+                    />
                   ))}
+                  {movableCenter.element}
+                </Mafs>
+              </div>
+
+              <div className="basis-legend" style={{ fontSize: "0.8rem" }}>
+                <span style={{ color: "#7c3aed" }}>◯ Positively Oriented C (CCW)</span>
+                <span style={{ color: "#dc2626" }}>● Enclosed Pole</span>
+                <span style={{ color: "#64748b" }}>● Exterior Pole</span>
+                <span style={{ color: "#b45309" }}>● On / Near C</span>
+              </div>
+            </div>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: "0.9rem" }}>
+              <div className="eigen-box">
+                <div style={{ fontWeight: 700, marginBottom: "0.4rem" }}>{data.contour.title}</div>
+                <div style={{ overflowX: "auto" }}>
+                  <MathFormula latex={data.contour.integrand_latex} display />
                 </div>
-              </>
-            )}
+              </div>
+
+              <div className="eigen-box" style={{ overflowX: "auto" }}>
+                {data.contour.integral_status === "defined" &&
+                data.contour.integral_re !== null &&
+                data.contour.integral_im !== null &&
+                data.contour.integral_latex !== null ? (
+                  <>
+                    <div className="readout-label">
+                      Residue Theorem · Poles Enclosed: {data.contour.enclosed_count}
+                    </div>
+                    <MathFormula
+                      latex={String.raw`\oint_C g(z)\,dz = 2\pi i \sum_{z_k \in \text{int}(C)} \operatorname{Res}(g, z_k) = ${data.contour.integral_latex}`}
+                      display
+                    />
+                    <div style={{ fontSize: "0.88rem", fontWeight: 600 }}>
+                      Numeric value: {data.contour.integral_re.toFixed(4)}{" "}
+                      {data.contour.integral_im >= 0 ? "+" : "−"}{" "}
+                      {Math.abs(data.contour.integral_im).toFixed(4)}i
+                    </div>
+                  </>
+                ) : (
+                  <div role="status" className="feedback-banner feedback-indeterminate" style={{ marginTop: 0 }}>
+                    <div>
+                      <strong>
+                        {data.contour.integral_status === "undefined"
+                          ? "Undefined integral: a pole lies directly on C."
+                          : "Indeterminate integral: a pole is too close to C."}
+                      </strong>
+                      <p>Drag the contour center or adjust radius R slightly away from the singularity.</p>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div style={{ display: "flex", flexDirection: "column", gap: "0.45rem" }}>
+                <div className="readout-label">Singularity &amp; Residue Breakdown</div>
+                {data.contour.poles.map((p, idx) => (
+                  <div
+                    key={idx}
+                    className={`marking-item ${p.inside_contour ? "mark-fail" : ""}`}
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      padding: "0.6rem 0.8rem",
+                      fontSize: "0.86rem",
+                    }}
+                  >
+                    <div>
+                      <strong>{p.label}</strong> (order {p.order}) —{" "}
+                      <span style={{ fontWeight: 600 }}>
+                        {{
+                          inside: "Inside C",
+                          outside: "Outside C",
+                          on_contour: "On C",
+                          near_contour: "Near C",
+                        }[p.position]}
+                      </span>
+                    </div>
+                    <div>
+                      Res = <MathFormula latex={p.residue_latex} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
-        </div>
-      )}
-    </div>
+        )}
+      </div>
+    </section>
   );
 };
 

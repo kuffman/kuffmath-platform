@@ -150,6 +150,7 @@ def _compute_fourier(waveform_id: WaveformId, n_terms: int) -> FourierSeriesResu
     approx_y: list[float] = []
     max_overshoot = 0.0
 
+    jump_guard = math.pi / (2.0 * max(1, n_terms) + 1.0)
     for xv in x_grid:
         ty = target_fn(xv)
         sy = 0.5 * a0_val
@@ -157,7 +158,9 @@ def _compute_fourier(waveform_id: WaveformId, n_terms: int) -> FourierSeriesResu
             sy += h.an * math.cos(h.n * xv) + h.bn * math.sin(h.n * xv)
         target_y.append(round(ty, 5))
         approx_y.append(round(sy, 5))
-        if abs(xv) > 1e-4 and abs(abs(xv) - math.pi) > 1e-4:
+        near_zero_jump = waveform_id == "square" and abs(xv) < jump_guard
+        near_pi_jump = waveform_id in ("square", "sawtooth") and abs(abs(xv) - math.pi) < jump_guard
+        if not near_zero_jump and not near_pi_jump:
             max_overshoot = max(max_overshoot, abs(sy - ty))
 
     ratio_pct = min(100.0, (partial_power / exact_power) * 100.0) if exact_power > 0 else 100.0

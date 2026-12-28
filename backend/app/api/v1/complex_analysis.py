@@ -226,24 +226,29 @@ def _compute_conformal(
     t_vals = [-grid_radius + (2.0 * grid_radius * i) / (samples - 1) for i in range(samples)]
     curves: list[GridCurve] = []
 
-    # Start a new polyline after clipped samples. Never join across a pole.
+    # Start a new polyline after clipped samples or pole jumps. Never join across a pole.
     for family in ("horizontal", "vertical"):
         for offset in offsets:
             level = (y0 if family == "horizontal" else x0) + offset
             segment = None
+            prev_w = None
             for t in t_vals:
                 z = (complex(x0 + t, level) if family == "horizontal"
                      else complex(level, y0 + t))
                 w = _eval_map_numeric(map_id, z)
                 if w is None or abs(w) > PLOT_LIMIT:
                     segment = None
+                    prev_w = None
                     continue
+                if prev_w is not None and abs(w - prev_w) > 6.0:
+                    segment = None
                 if segment is None:
                     segment = GridCurve(family=family, level=round(level, 3),
                                         z_points=[], w_points=[])
                     curves.append(segment)
                 segment.z_points.append([round(z.real, 4), round(z.imag, 4)])
                 segment.w_points.append([round(w.real, 4), round(w.imag, 4)])
+                prev_w = w
 
     return ConformalResult(
         map_id=map_id,

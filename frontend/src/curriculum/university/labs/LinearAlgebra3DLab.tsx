@@ -1,16 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { RotateCcw, CheckCircle2, Target, Box } from "lucide-react";
+import { RotateCcw, CheckCircle2, Target, Box, Play, Pause } from "lucide-react";
 import { MathDisplay } from "@/engine/math/MathDisplay";
 import { analyzeMatrix3x3 } from "@/services/casApi";
 import type { MatrixAnalyzeResponse } from "@/types/math";
-
-type Matrix3 = [
-  [number, number, number],
-  [number, number, number],
-  [number, number, number],
-];
+import { computeMatrixLocal, determinant3x3, type Matrix3 } from "./universityMath";
+import { clearGroup, createAxisLabelSprite, disposeObject3D } from "./threeHelpers";
 
 interface MatrixPreset {
   id: string;
@@ -69,7 +65,7 @@ const MATRIX_PRESETS: MatrixPreset[] = [
 interface LinAlgChallenge {
   title: string;
   goalLatex: string;
-  checkSolved: (m: Matrix3, analysis: MatrixAnalyzeResponse | null) => boolean;
+  checkSolved: (m: Matrix3, analysis: MatrixAnalyzeResponse) => boolean;
   hint: string;
 }
 
@@ -77,22 +73,20 @@ const LINALG_CHALLENGES: LinAlgChallenge[] = [
   {
     title: "Challenge 1: Double the Unit Cube Volume",
     goalLatex: "\\det(A) = 2 \\quad \\text{(Volume scale factor = 2)}",
-    checkSolved: (_, analysis) =>
-      analysis !== null && Math.abs(analysis.determinant_float - 2) < 0.05,
+    checkSolved: (_, analysis) => Math.abs(analysis.determinant_float - 2) < 0.05,
     hint: "Set diagonal entries whose product equals 2, such as diag(2, 1, 1).",
   },
   {
     title: "Challenge 2: Orientation-Reversing Reflection",
     goalLatex: "\\det(A) = -1",
-    checkSolved: (_, analysis) =>
-      analysis !== null && Math.abs(analysis.determinant_float + 1) < 0.05,
+    checkSolved: (_, analysis) => Math.abs(analysis.determinant_float + 1) < 0.05,
     hint: "Select the Mirror Reflection preset or negate one axis on the identity matrix.",
   },
   {
     title: "Challenge 3: Dimensional Collapse (Singular Matrix)",
     goalLatex: "\\operatorname{rank}(A) = 2 \\quad \\text{and} \\quad \\det(A) = 0",
     checkSolved: (_, analysis) =>
-      analysis !== null && analysis.rank === 2 && Math.abs(analysis.determinant_float) < 1e-4,
+      analysis.rank === 2 && Math.abs(analysis.determinant_float) < 1e-4,
     hint: "Make the third column a linear combination of the first two (or zero out the bottom row).",
   },
 ];
@@ -113,12 +107,22 @@ function applyMatVec(m: Matrix3, v: [number, number, number]): THREE.Vector3 {
   return new THREE.Vector3(x, z, -y);
 }
 
+function matricesEqual(a: Matrix3, b: Matrix3): boolean {
+  for (let r = 0; r < 3; r++) {
+    for (let c = 0; c < 3; c++) {
+      if (Math.abs(a[r][c] - b[r][c]) > 1e-6) return false;
+    }
+  }
+  return true;
+}
+
 export function LinearAlgebra3DLab() {
   const [matrix, setMatrix] = useState<Matrix3>(MATRIX_PRESETS[0].matrix);
   const [morphT, setMorphT] = useState<number>(1.0);
+  const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [showUnitCube, setShowUnitCube] = useState<boolean>(true);
   const [showEigenvectors, setShowEigenvectors] = useState<boolean>(true);
-  const [analysis, setAnalysis] = useState<MatrixAnalyzeResponse | null>(null);
+  const [sympyAnalysis, setSympyAnalysis] = useState<MatrixAnalyzeResponse | null>(null);
   const [analyzing, setAnalyzing] = useState<boolean>(false);
 
   const [challengeIdx, setChallengeIdx] = useState<number>(0);
@@ -126,58 +130,97 @@ export function LinearAlgebra3DLab() {
 
   const mountRef = useRef<HTMLDivElement | null>(null);
   const dynamicGroupRef = useRef<THREE.Group | null>(null);
+  const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
+  const controlsRef = useRef<OrbitControls | null>(null);
 
-  // Query SymPy CAS whenever the 3x3 matrix changes
+  // Instant 0 ms client-side analysis so visuals, eigenvectors & readouts NEVER block or blank
+  const localAnalysis = useMemo(() => computeMatrixLocal(matrix), [matrix]);
+  const analysis = sympyAnalysis ?? localAnalysis;
+  const currentDet = useMemo(() => determinant3x3(lerpMatrix(matrix, morphT)), [matrix, morphT]);
+
+  // Smooth 60 fps morph animation (0 -> 1 -> 0)
+  useEffect(() => {
+    if (!isPlaying) return;
+    let rafId = 0;
+    let lastTs = performance.now();
+    let dir = morphT >= 0.99 ? -1 : 1;
+    let cur = morphT;
+
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+      cur += dir * dt * 0.55;
+      if (cur >= 1) {
+        cur = 1;
+        dir = -1;
+      } else if (cur <= 0) {
+        cur = 0;
+        dir = 1;
+      }
+      setMorphT(Number(cur.toFixed(3)));
+      rafId = requestAnimationFrame(tick);
+    };
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [isPlaying]);
+
+  // Optional background SymPy exact symbolic enrichment (debounced; never clears local analysis on error)
   useEffect(() => {
     let cancelled = false;
+    setSympyAnalysis(null);
     const timer = window.setTimeout(() => {
       setAnalyzing(true);
       analyzeMatrix3x3(matrix)
         .then((res) => {
-          if (!cancelled) setAnalysis(res);
+          if (!cancelled) setSympyAnalysis(res);
         })
         .catch(() => {
-          if (!cancelled) setAnalysis(null);
+          // Keep instant localAnalysis active seamlessly
         })
         .finally(() => {
           if (!cancelled) setAnalyzing(false);
         });
-    }, 150);
+    }, 350);
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
     };
   }, [matrix]);
 
-  // Initialize Three.js WebGL scene once
+  // Initialize Three.js WebGL scene once with ResizeObserver & full cleanup
   useEffect(() => {
     const container = mountRef.current;
     if (!container) return;
 
-    const width = container.clientWidth || 640;
     const height = 420;
+    const width = Math.max(280, container.clientWidth || 640);
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color("#0f172a");
 
     const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 100);
     camera.position.set(3.8, 3.1, 4.4);
+    cameraRef.current = camera;
 
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(width, height);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.domElement.style.display = "block";
+    renderer.domElement.style.width = "100%";
+    renderer.domElement.style.height = `${height}px`;
     container.innerHTML = "";
     container.appendChild(renderer.domElement);
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.07;
+    controlsRef.current = controls;
 
-    // Subtle ground grid (X-Y horizontal plane in math coordinates)
+    // Ground grid (X-Y horizontal plane in math coordinates)
     const grid = new THREE.GridHelper(6, 12, 0x334155, 0x1e293b);
     scene.add(grid);
 
-    // Reference coordinate axes
+    // Reference coordinate axes + labels
     const axesGroup = new THREE.Group();
     const axisLen = 2.6;
     const mkLine = (p1: THREE.Vector3, p2: THREE.Vector3, hex: number) => {
@@ -188,6 +231,9 @@ export function LinearAlgebra3DLab() {
     axesGroup.add(mkLine(new THREE.Vector3(-axisLen, 0, 0), new THREE.Vector3(axisLen, 0, 0), 0xef4444));
     axesGroup.add(mkLine(new THREE.Vector3(0, 0, -axisLen), new THREE.Vector3(0, 0, axisLen), 0x22c55e));
     axesGroup.add(mkLine(new THREE.Vector3(0, -axisLen, 0), new THREE.Vector3(0, axisLen, 0), 0x3b82f6));
+    axesGroup.add(createAxisLabelSprite("+x", "#f87171", new THREE.Vector3(axisLen + 0.28, 0.05, 0)));
+    axesGroup.add(createAxisLabelSprite("+y", "#4ade80", new THREE.Vector3(0, 0.05, -axisLen - 0.28)));
+    axesGroup.add(createAxisLabelSprite("+z", "#60a5fa", new THREE.Vector3(0, axisLen + 0.25, 0)));
     scene.add(axesGroup);
 
     // Lighting
@@ -210,18 +256,27 @@ export function LinearAlgebra3DLab() {
 
     const handleResize = () => {
       if (!container) return;
-      const w = container.clientWidth || 640;
+      const w = Math.max(280, container.clientWidth || 640);
       camera.aspect = w / height;
       camera.updateProjectionMatrix();
-      renderer.setSize(w, height);
+      renderer.setSize(w, height, false);
     };
+    const ro = new ResizeObserver(handleResize);
+    ro.observe(container);
     window.addEventListener("resize", handleResize);
 
     return () => {
       cancelAnimationFrame(frameId);
+      ro.disconnect();
       window.removeEventListener("resize", handleResize);
+      clearGroup(dynamicGroup);
+      disposeObject3D(axesGroup);
+      disposeObject3D(grid);
       controls.dispose();
       renderer.dispose();
+      dynamicGroupRef.current = null;
+      cameraRef.current = null;
+      controlsRef.current = null;
     };
   }, []);
 
@@ -230,10 +285,7 @@ export function LinearAlgebra3DLab() {
     const group = dynamicGroupRef.current;
     if (!group) return;
 
-    while (group.children.length > 0) {
-      const child = group.children[0];
-      group.remove(child);
-    }
+    clearGroup(group);
 
     const mCurr = lerpMatrix(matrix, morphT);
     const origin = new THREE.Vector3(0, 0, 0);
@@ -243,9 +295,10 @@ export function LinearAlgebra3DLab() {
       const unitGeom = new THREE.BoxGeometry(1, 1, 1);
       unitGeom.translate(0.5, 0.5, -0.5);
       const edges = new THREE.EdgesGeometry(unitGeom);
+      unitGeom.dispose();
       const ghostLines = new THREE.LineSegments(
         edges,
-        new THREE.LineBasicMaterial({ color: 0x64748b, transparent: true, opacity: 0.45 })
+        new THREE.LineBasicMaterial({ color: 0x64748b, transparent: true, opacity: 0.48 })
       );
       group.add(ghostLines);
     }
@@ -275,7 +328,8 @@ export function LinearAlgebra3DLab() {
     }
     const wireGeom = new THREE.BufferGeometry();
     wireGeom.setAttribute("position", new THREE.Float32BufferAttribute(edgePositions, 3));
-    const wireMat = new THREE.LineBasicMaterial({ color: 0x38bdf8 });
+    const isFlipped = currentDet < -1e-6;
+    const wireMat = new THREE.LineBasicMaterial({ color: isFlipped ? 0xfb7185 : 0x38bdf8 });
     group.add(new THREE.LineSegments(wireGeom, wireMat));
 
     // Translucent Parallelepiped Faces (12 triangles)
@@ -294,11 +348,10 @@ export function LinearAlgebra3DLab() {
     const faceGeom = new THREE.BufferGeometry();
     faceGeom.setAttribute("position", new THREE.Float32BufferAttribute(facePositions, 3));
     faceGeom.computeVertexNormals();
-    const isFlipped = (analysis?.determinant_float ?? 1) < 0;
     const faceMat = new THREE.MeshBasicMaterial({
       color: isFlipped ? 0xf43f5e : 0x0ea5e9,
       transparent: true,
-      opacity: 0.22,
+      opacity: 0.24,
       side: THREE.DoubleSide,
       depthWrite: false,
     });
@@ -314,8 +367,8 @@ export function LinearAlgebra3DLab() {
         origin,
         len,
         hex,
-        Math.min(0.22, len * 0.28),
-        Math.min(0.11, len * 0.16)
+        Math.min(0.24, len * 0.28),
+        Math.min(0.12, len * 0.16)
       );
       group.add(arrow);
     };
@@ -325,31 +378,22 @@ export function LinearAlgebra3DLab() {
     addArrow(applyMatVec(mCurr, [0, 0, 1]), 0x60a5fa);
 
     // Eigenvector Span Lines & Transformed Eigenvectors (Gold)
-    if (showEigenvectors && analysis) {
+    if (showEigenvectors) {
+      const idMat: Matrix3 = [
+        [1, 0, 0],
+        [0, 1, 0],
+        [0, 0, 1],
+      ];
       for (const eig of analysis.eigenvalues) {
         if (!eig.is_real || !eig.eigenvector_float) continue;
         const [vx, vy, vz] = eig.eigenvector_float;
-        const pNeg = applyMatVec(
-          [
-            [1, 0, 0],
-            [0, 1, 0],
-            [0, 0, 1],
-          ],
-          [-2.6 * vx, -2.6 * vy, -2.6 * vz]
-        );
-        const pPos = applyMatVec(
-          [
-            [1, 0, 0],
-            [0, 1, 0],
-            [0, 0, 1],
-          ],
-          [2.6 * vx, 2.6 * vy, 2.6 * vz]
-        );
+        const pNeg = applyMatVec(idMat, [-2.6 * vx, -2.6 * vy, -2.6 * vz]);
+        const pPos = applyMatVec(idMat, [2.6 * vx, 2.6 * vy, 2.6 * vz]);
         const spanGeom = new THREE.BufferGeometry().setFromPoints([pNeg, pPos]);
         const spanMat = new THREE.LineBasicMaterial({
           color: 0xfacc15,
           transparent: true,
-          opacity: 0.65,
+          opacity: 0.68,
         });
         group.add(new THREE.Line(spanGeom, spanMat));
 
@@ -357,7 +401,7 @@ export function LinearAlgebra3DLab() {
         addArrow(stretched, 0xfacc15);
       }
     }
-  }, [matrix, morphT, showUnitCube, showEigenvectors, analysis]);
+  }, [matrix, morphT, showUnitCube, showEigenvectors, analysis, currentDet]);
 
   const updateCell = (r: number, c: number, rawVal: string) => {
     const num = parseFloat(rawVal);
@@ -373,6 +417,14 @@ export function LinearAlgebra3DLab() {
     });
   };
 
+  const resetCamera = () => {
+    if (cameraRef.current && controlsRef.current) {
+      cameraRef.current.position.set(3.8, 3.1, 4.4);
+      controlsRef.current.target.set(0, 0, 0);
+      controlsRef.current.update();
+    }
+  };
+
   const activeChallenge = LINALG_CHALLENGES[challengeIdx];
   const isChallengeSolved = activeChallenge.checkSolved(matrix, analysis);
 
@@ -381,42 +433,53 @@ export function LinearAlgebra3DLab() {
       <div className="workspace-card">
         <div className="card-header">
           <span className="module-badge">University Linear Algebra • 3D WebGL Lab</span>
-          <button
-            type="button"
-            className="hint-toggle-btn"
-            onClick={() => {
-              setMatrix(MATRIX_PRESETS[0].matrix);
-              setMorphT(1.0);
-            }}
-          >
-            <RotateCcw size={14} />
-            Reset Transform
-          </button>
+          <div style={{ display: "flex", gap: "0.45rem", flexWrap: "wrap" }}>
+            <button type="button" className="hint-toggle-btn" onClick={resetCamera}>
+              Reset Camera
+            </button>
+            <button
+              type="button"
+              className="hint-toggle-btn"
+              onClick={() => {
+                setIsPlaying(false);
+                setMatrix(MATRIX_PRESETS[0].matrix);
+                setMorphT(1.0);
+                resetCamera();
+              }}
+            >
+              <RotateCcw size={14} />
+              Reset Transform
+            </button>
+          </div>
         </div>
 
         <h2 className="problem-title">3D Linear Transformations, Determinants &amp; Eigenspaces</h2>
         <p className="problem-prompt">
-          Drag to orbit in 3D, scroll to zoom, and adjust the <strong>3×3 matrix A</strong> or morph
-          slider <MathDisplay latex="t \in [0, 1]" /> to watch how <MathDisplay latex="A" /> deforms the
-          unit cube into a parallelepiped of volume <MathDisplay latex="|\det(A)|" /> while keeping
-          eigenvectors (gold) on their invariant span lines.
+          Drag to orbit in 3D, scroll to zoom, and adjust the <strong>3×3 matrix A</strong> or play
+          the morph <MathDisplay latex="t \in [0, 1]" /> to watch how <MathDisplay latex="A" /> deforms
+          the unit cube into a parallelepiped of volume <MathDisplay latex="|\det(A)|" /> while
+          keeping real eigenvectors (gold) on their invariant span lines.
         </p>
 
         {/* Preset Selector */}
         <div className="function-selector-row">
-          {MATRIX_PRESETS.map((preset) => (
-            <button
-              key={preset.id}
-              type="button"
-              className="tab-btn"
-              onClick={() => {
-                setMatrix(preset.matrix);
-                setMorphT(1.0);
-              }}
-            >
-              {preset.label}
-            </button>
-          ))}
+          {MATRIX_PRESETS.map((preset) => {
+            const isSelected = matricesEqual(matrix, preset.matrix);
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                className={`tab-btn ${isSelected ? "active" : ""}`}
+                onClick={() => {
+                  setIsPlaying(false);
+                  setMatrix(preset.matrix);
+                  setMorphT(1.0);
+                }}
+              >
+                {preset.label}
+              </button>
+            );
+          })}
         </div>
 
         {/* Matrix Editor + Morph Controls */}
@@ -450,19 +513,34 @@ export function LinearAlgebra3DLab() {
             <div className="angle-slider-box">
               <div className="slider-header">
                 <label htmlFor="morph-t-slider">
-                  Interpolation <strong>(1 - t)I + tA</strong>
+                  Interpolation <strong>(1 − t)I + tA</strong> · Current Volume{" "}
+                  <strong>|{currentDet.toFixed(2)}|</strong>
                 </label>
                 <span className="slider-val">t = {morphT.toFixed(2)}</span>
               </div>
-              <input
-                id="morph-t-slider"
-                type="range"
-                min={0}
-                max={1}
-                step={0.02}
-                value={morphT}
-                onChange={(e) => setMorphT(parseFloat(e.target.value))}
-              />
+              <div style={{ display: "flex", alignItems: "center", gap: "0.65rem" }}>
+                <button
+                  type="button"
+                  className="verify-btn"
+                  style={{ padding: "0.4rem 0.75rem", fontSize: "0.82rem" }}
+                  onClick={() => setIsPlaying((p) => !p)}
+                >
+                  {isPlaying ? <Pause size={14} /> : <Play size={14} />}
+                  {isPlaying ? "Pause" : "Animate"}
+                </button>
+                <input
+                  id="morph-t-slider"
+                  type="range"
+                  min={0}
+                  max={1}
+                  step={0.01}
+                  value={morphT}
+                  onChange={(e) => {
+                    setIsPlaying(false);
+                    setMorphT(parseFloat(e.target.value));
+                  }}
+                />
+              </div>
             </div>
 
             <div className="wave-toggles" style={{ marginTop: "0.75rem" }}>
@@ -491,66 +569,64 @@ export function LinearAlgebra3DLab() {
           <div ref={mountRef} className="webgl-canvas-mount" />
         </div>
 
-        {/* Live SymPy Symbolic Matrix Invariants */}
-        {analysis && (
-          <div className="sympy-matrix-report">
-            <div className="trig-readout-grid">
-              <div className="trig-stat-card sin-accent">
-                <span className="readout-label">Determinant det(A)</span>
-                <div className="trig-stat-val">
-                  <MathDisplay latex={analysis.determinant_latex} />
-                </div>
-                <span className="quadrant-tag">
-                  {analysis.determinant_float < 0
-                    ? "Orientation Reversed"
-                    : analysis.determinant_float === 0
-                      ? "Singular (Collapsed)"
-                      : "Orientation Preserved"}
-                </span>
+        {/* Live Matrix Invariants (Instant local + exact symbolic refinement) */}
+        <div className="sympy-matrix-report">
+          <div className="trig-readout-grid">
+            <div className="trig-stat-card sin-accent">
+              <span className="readout-label">Determinant det(A)</span>
+              <div className="trig-stat-val">
+                <MathDisplay latex={analysis.determinant_latex} />
               </div>
-
-              <div className="trig-stat-card cos-accent">
-                <span className="readout-label">Rank &amp; Trace</span>
-                <div className="trig-stat-val">
-                  rank = {analysis.rank}, tr = <MathDisplay latex={analysis.trace_latex} />
-                </div>
-                <span className="quadrant-tag">
-                  {analysis.is_invertible ? "Invertible (Full Rank)" : "Non-Invertible"}
-                </span>
-              </div>
-
-              <div className="trig-stat-card tan-accent">
-                <span className="readout-label">Characteristic Polynomial p(λ)</span>
-                <div className="trig-stat-val" style={{ fontSize: "0.92rem" }}>
-                  <MathDisplay latex={analysis.charpoly_latex} />
-                </div>
-              </div>
+              <span className="quadrant-tag">
+                {analysis.determinant_float < -1e-6
+                  ? "Orientation Reversed (Red)"
+                  : Math.abs(analysis.determinant_float) <= 1e-6
+                    ? "Singular (Collapsed)"
+                    : "Orientation Preserved"}
+              </span>
             </div>
 
-            <div className="eigen-rref-grid">
-              <div className="eigen-box">
-                <span className="readout-label">
-                  SymPy Eigenvalues {analyzing ? "(updating...)" : ""}
-                </span>
-                <div className="eigen-pills">
-                  {analysis.eigenvalues.map((ev, i) => (
-                    <span key={i} className="eigen-pill">
-                      <MathDisplay latex={`\\lambda_${i + 1} = ${ev.value_latex}`} /> (mult{" "}
-                      {ev.multiplicity})
-                    </span>
-                  ))}
-                </div>
+            <div className="trig-stat-card cos-accent">
+              <span className="readout-label">Rank &amp; Trace</span>
+              <div className="trig-stat-val">
+                rank = {analysis.rank}, tr = <MathDisplay latex={analysis.trace_latex} />
               </div>
+              <span className="quadrant-tag">
+                {analysis.is_invertible ? "Invertible (Full Rank)" : "Non-Invertible"}
+              </span>
+            </div>
 
-              <div className="eigen-box">
-                <span className="readout-label">Reduced Row Echelon Form RREF(A)</span>
-                <div style={{ marginTop: "0.35rem" }}>
-                  <MathDisplay latex={analysis.rref_latex} />
-                </div>
+            <div className="trig-stat-card tan-accent">
+              <span className="readout-label">Characteristic Polynomial p(λ)</span>
+              <div className="trig-stat-val" style={{ fontSize: "0.92rem" }}>
+                <MathDisplay latex={analysis.charpoly_latex} />
               </div>
             </div>
           </div>
-        )}
+
+          <div className="eigen-rref-grid">
+            <div className="eigen-box">
+              <span className="readout-label">
+                Eigenvalues {analyzing ? "(refining exact form…)" : ""}
+              </span>
+              <div className="eigen-pills">
+                {analysis.eigenvalues.map((ev, i) => (
+                  <span key={i} className="eigen-pill">
+                    <MathDisplay latex={`\\lambda_${i + 1} = ${ev.value_latex}`} /> (mult{" "}
+                    {ev.multiplicity})
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <div className="eigen-box">
+              <span className="readout-label">Reduced Row Echelon Form RREF(A)</span>
+              <div style={{ marginTop: "0.35rem", overflowX: "auto" }}>
+                <MathDisplay latex={analysis.rref_latex} />
+              </div>
+            </div>
+          </div>
+        </div>
 
         {/* Interactive 3D Linear Algebra Challenge */}
         <div className="challenge-box">
@@ -584,7 +660,7 @@ export function LinearAlgebra3DLab() {
             <div className="feedback-banner feedback-correct" style={{ marginTop: "0.75rem" }}>
               <CheckCircle2 size={20} />
               <div>
-                <strong>Matrix Invariant Verified by SymPy!</strong>
+                <strong>Matrix Invariant Verified!</strong>
                 <p>Your 3D transformation satisfies the exact geometric and algebraic condition.</p>
               </div>
             </div>

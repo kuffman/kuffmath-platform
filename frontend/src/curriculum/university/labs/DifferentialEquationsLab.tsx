@@ -1,10 +1,10 @@
 import { integrateRk4 } from "./rk4";
-import { useEffect, useMemo, useState } from "react";
-import { Mafs, Coordinates, Line, Point, Vector } from "mafs";
-import { RotateCcw, CheckCircle2, Target } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Mafs, Coordinates, Line, Point, Polyline, Vector, useMovablePoint } from "mafs";
+import { RotateCcw, CheckCircle2, Target, Play, Pause } from "lucide-react";
 import { MathDisplay } from "@/engine/math/MathDisplay";
-import { analyzeOdeAndField } from "@/services/casApi";
-import type { OdeAnalyzeResponse, OdePresetId, VectorFieldId } from "@/types/math";
+import type { OdePresetId, VectorFieldId } from "@/types/math";
+import { computeOdeAndFieldLocal, integrateVectorStreamline } from "./universityMath";
 
 type LabSubMode = "ode_slope" | "vector_field";
 
@@ -92,15 +92,15 @@ const ODE_CHALLENGES: OdeChallenge[] = [
     mode: "ode_slope",
     odeId: "logistic",
     goalLatex: "y_0 = 3 \\quad \\Longrightarrow \\quad \\frac{dy}{dx} = 0 \\text{ (Horizontal equilibrium trajectory)}",
-    checkSolved: (_, y0) => Math.abs(y0 - 3.0) < 0.05,
-    hint: "Set y₀ = 3.00 on the Logistic Growth ODE to place the initial point on the upper equilibrium line.",
+    checkSolved: (_, y0) => Math.abs(y0 - 3.0) < 0.08,
+    hint: "Drag the red point (or slide y₀) to y₀ = 3.00 on the Logistic Growth ODE.",
   },
   {
     title: "Challenge 2: Radius-2 Integral Circle (Orthogonal ODE)",
     mode: "ode_slope",
     odeId: "circle",
     goalLatex: "x_0^2 + y_0^2 = 4 \\quad \\text{(e.g. } x_0 = 0,\\; y_0 = 2\\text{)}",
-    checkSolved: (x0, y0) => Math.abs(x0 * x0 + y0 * y0 - 4) < 0.15,
+    checkSolved: (x0, y0) => Math.abs(x0 * x0 + y0 * y0 - 4) < 0.2,
     hint: "Set x₀ = 0.00 and y₀ = 2.00 on Orthogonal Circles to trace the circle of radius 2.",
   },
   {
@@ -108,10 +108,25 @@ const ODE_CHALLENGES: OdeChallenge[] = [
     mode: "vector_field",
     fieldId: "vortex",
     goalLatex: "\\mathbf{F}(x_0, y_0) = \\langle 0, 0 \\rangle",
-    checkSolved: (x0, y0) => Math.abs(x0) < 0.05 && Math.abs(y0) < 0.05,
-    hint: "Switch to 2D Vector Fields and slide both x₀ and y₀ to 0.00 at the vortex center.",
+    checkSolved: (x0, y0) => Math.abs(x0) < 0.08 && Math.abs(y0) < 0.08,
+    hint: "Switch to 2D Vector Fields and drag the probe to (0, 0) at the vortex center.",
   },
 ];
+
+const SEED_PARTICLES: [number, number][] = [
+  [1.2, 0.4],
+  [-1.2, 0.8],
+  [0.5, -1.3],
+  [-0.9, -1.0],
+  [2.0, -0.6],
+  [-2.0, 0.2],
+  [0.3, 1.8],
+  [-0.4, -2.0],
+];
+
+function clampVal(v: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, v));
+}
 
 export function DifferentialEquationsLab() {
   const [subMode, setSubMode] = useState<LabSubMode>("ode_slope");
@@ -119,30 +134,88 @@ export function DifferentialEquationsLab() {
   const [fieldId, setFieldId] = useState<VectorFieldId>("vortex");
   const [x0, setX0] = useState<number>(0.0);
   const [y0, setY0] = useState<number>(0.5);
+  const [flowPlaying, setFlowPlaying] = useState<boolean>(true);
+  const [particles, setParticles] = useState<[number, number][]>(SEED_PARTICLES);
 
-  const [analysis, setAnalysis] = useState<OdeAnalyzeResponse | null>(null);
   const [challengeIdx, setChallengeIdx] = useState<number>(0);
   const [showHint, setShowHint] = useState<boolean>(false);
 
-  useEffect(() => {
-    let cancelled = false;
-    const timer = window.setTimeout(() => {
-      analyzeOdeAndField(odeId, x0, y0, fieldId)
-        .then((res) => {
-          if (!cancelled) setAnalysis(res);
-        })
-        .catch(() => {
-          if (!cancelled) setAnalysis(null);
-        });
-    }, 150);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-  }, [odeId, x0, y0, fieldId]);
-
   const activeOde = ODE_PRESETS[odeId];
   const activeField = VECTOR_FIELDS[fieldId];
+
+  // Instant 0 ms symbolic ODE & vector field analysis
+  const analysis = useMemo(
+    () => computeOdeAndFieldLocal(odeId, x0, y0, fieldId),
+    [odeId, x0, y0, fieldId]
+  );
+
+  // Draggable point on the Mafs plane synced with sliders
+  const movableSeed = useMovablePoint([x0, y0], {
+    color: "#dc2626",
+    constrain: ([nx, ny]) => [
+      Number(clampVal(nx, -3, 3).toFixed(2)),
+      Number(clampVal(ny, -2.5, 3).toFixed(2)),
+    ],
+  });
+
+  // Sync drag -> state
+  const prevDragRef = useRef<[number, number]>([x0, y0]);
+  useEffect(() => {
+    const [dx, dy] = movableSeed.point;
+    if (
+      Math.abs(dx - prevDragRef.current[0]) > 1e-4 ||
+      Math.abs(dy - prevDragRef.current[1]) > 1e-4
+    ) {
+      prevDragRef.current = [dx, dy];
+      setX0(dx);
+      setY0(dy);
+    }
+  }, [movableSeed.point]);
+
+  // Sync slider/preset -> draggable point
+  const setSeed = (nx: number, ny: number) => {
+    const rx = Number(clampVal(nx, -3, 3).toFixed(2));
+    const ry = Number(clampVal(ny, -2.5, 3).toFixed(2));
+    prevDragRef.current = [rx, ry];
+    movableSeed.setPoint([rx, ry]);
+    setX0(rx);
+    setY0(ry);
+  };
+
+  // Animate tracer particles in Mode 2 (2D Vector Fields) at 60 fps
+  useEffect(() => {
+    setParticles(SEED_PARTICLES);
+  }, [fieldId]);
+
+  useEffect(() => {
+    if (subMode !== "vector_field" || !flowPlaying) return;
+    let rafId = 0;
+    let lastTs = performance.now();
+
+    const stepParticles = (now: number) => {
+      const dt = Math.min(0.035, (now - lastTs) / 1000) * 0.55;
+      lastTs = now;
+      setParticles((prev) =>
+        prev.map(([px, py], idx) => {
+          const [vx, vy] = activeField.evalField(px, py);
+          const mag = Math.hypot(vx, vy);
+          if (mag < 1e-4) return SEED_PARTICLES[idx];
+          // Normalize speed slightly so inner & outer particles stay smooth
+          const scale = Math.min(2.2, mag) / mag;
+          const nx = px + vx * scale * dt;
+          const ny = py + vy * scale * dt;
+          if (!Number.isFinite(nx) || !Number.isFinite(ny) || Math.abs(nx) > 3.9 || Math.abs(ny) > 3.1) {
+            return SEED_PARTICLES[idx];
+          }
+          return [nx, ny];
+        })
+      );
+      rafId = requestAnimationFrame(stepParticles);
+    };
+
+    rafId = requestAnimationFrame(stepParticles);
+    return () => cancelAnimationFrame(rafId);
+  }, [subMode, flowPlaying, activeField]);
 
   // Precompute slope field line elements
   const slopeSegments = useMemo(() => {
@@ -164,19 +237,24 @@ export function DifferentialEquationsLab() {
     return segs;
   }, [activeOde]);
 
-  // RK4 forward and backward trajectory curves
-  const trajectorySegments = useMemo(() => {
-    const fwd = integrateRk4(activeOde.slopeFn, x0, y0, 0.06, 90);
-    const bwd = integrateRk4(activeOde.slopeFn, x0, y0, -0.06, 90);
-    const lines: Array<{ p1: [number, number]; p2: [number, number] }> = [];
-    for (let i = 0; i < fwd.length - 1; i++) {
-      lines.push({ p1: fwd[i], p2: fwd[i + 1] });
+  // Smooth trajectory curve(s): exact closed circle for Orthogonal Circles, RK4 for other ODEs
+  const trajectoryCurves = useMemo<[number, number][][]>(() => {
+    if (odeId === "circle") {
+      const r = Math.hypot(x0, y0);
+      if (r < 0.03) return [];
+      const pts: [number, number][] = [];
+      const steps = 128;
+      for (let i = 0; i <= steps; i++) {
+        const theta = (2 * Math.PI * i) / steps;
+        pts.push([r * Math.cos(theta), r * Math.sin(theta)]);
+      }
+      return [pts];
     }
-    for (let i = 0; i < bwd.length - 1; i++) {
-      lines.push({ p1: bwd[i], p2: bwd[i + 1] });
-    }
-    return lines;
-  }, [activeOde, x0, y0]);
+    const fwd = integrateRk4(activeOde.slopeFn, x0, y0, 0.05, 110);
+    const bwd = integrateRk4(activeOde.slopeFn, x0, y0, -0.05, 110);
+    const combined: [number, number][] = [...bwd.slice(1).reverse(), ...fwd];
+    return combined.length > 1 ? [combined] : [];
+  }, [odeId, activeOde, x0, y0]);
 
   // 2D Vector Field grid arrows
   const vectorArrows = useMemo(() => {
@@ -195,6 +273,13 @@ export function DifferentialEquationsLab() {
     }
     return items;
   }, [activeField]);
+
+  // Streamline passing through probe (x0, y0) in Vector Field mode
+  const probeStreamline = useMemo<[number, number][]>(() => {
+    const fwd = integrateVectorStreamline(activeField.evalField, x0, y0, 0.04, 140);
+    const bwd = integrateVectorStreamline(activeField.evalField, x0, y0, -0.04, 140);
+    return [...bwd.slice(1).reverse(), ...fwd];
+  }, [activeField, x0, y0]);
 
   const [probeVx, probeVy] = activeField.evalField(x0, y0);
   const probeMag = Math.hypot(probeVx, probeVy);
@@ -221,10 +306,7 @@ export function DifferentialEquationsLab() {
           <button
             type="button"
             className="hint-toggle-btn"
-            onClick={() => {
-              setX0(0.0);
-              setY0(0.5);
-            }}
+            onClick={() => setSeed(0.0, 0.5)}
           >
             <RotateCcw size={14} />
             Reset (x₀, y₀)
@@ -233,9 +315,13 @@ export function DifferentialEquationsLab() {
 
         <h2 className="problem-title">
           {subMode === "ode_slope"
-            ? "First-Order ODE Slope Fields & RK4 Trajectories"
-            : "2D Vector Fields, Divergence & Curl"}
+            ? "First-Order ODE Slope Fields & Integral Curves"
+            : "2D Vector Fields, Streamlines, Divergence & Curl"}
         </h2>
+        <p className="problem-prompt">
+          Drag the red point directly on the plane (or use the sliders) to move the initial condition{" "}
+          <MathDisplay latex="(x_0, y_0)" /> and inspect trajectories, flow lines, divergence, and curl in real time.
+        </p>
 
         {/* Sub-Mode Switcher */}
         <div className="function-selector-row">
@@ -270,7 +356,7 @@ export function DifferentialEquationsLab() {
             ))}
           </div>
         ) : (
-          <div className="function-selector-row">
+          <div className="function-selector-row" style={{ alignItems: "center" }}>
             {(Object.keys(VECTOR_FIELDS) as VectorFieldId[]).map((key) => (
               <button
                 key={key}
@@ -281,6 +367,15 @@ export function DifferentialEquationsLab() {
                 {VECTOR_FIELDS[key].label}
               </button>
             ))}
+            <button
+              type="button"
+              className="verify-btn"
+              style={{ marginLeft: "auto", padding: "0.35rem 0.7rem", fontSize: "0.8rem" }}
+              onClick={() => setFlowPlaying((p) => !p)}
+            >
+              {flowPlaying ? <Pause size={13} /> : <Play size={13} />}
+              {flowPlaying ? "Pause Flow" : "Animate Flow"}
+            </button>
           </div>
         )}
 
@@ -298,9 +393,9 @@ export function DifferentialEquationsLab() {
               type="range"
               min={-3}
               max={3}
-              step={0.25}
+              step={0.1}
               value={x0}
-              onChange={(e) => setX0(parseFloat(e.target.value))}
+              onChange={(e) => setSeed(parseFloat(e.target.value), y0)}
             />
           </div>
 
@@ -316,9 +411,9 @@ export function DifferentialEquationsLab() {
               type="range"
               min={-2.5}
               max={3}
-              step={0.25}
+              step={0.1}
               value={y0}
-              onChange={(e) => setY0(parseFloat(e.target.value))}
+              onChange={(e) => setSeed(x0, parseFloat(e.target.value))}
             />
           </div>
         </div>
@@ -328,14 +423,14 @@ export function DifferentialEquationsLab() {
           <div className="canvas-banner">
             {subMode === "ode_slope" ? (
               <>
-                Differential Equation: <MathDisplay latex={activeOde.latex} /> • Seed{" "}
+                Differential Equation: <MathDisplay latex={activeOde.latex} /> • Drag Seed{" "}
                 <strong>
                   ({x0.toFixed(2)}, {y0.toFixed(2)})
                 </strong>
               </>
             ) : (
               <>
-                Vector Field: <MathDisplay latex={activeField.latex} /> • Probe{" "}
+                Vector Field: <MathDisplay latex={activeField.latex} /> • Drag Probe{" "}
                 <strong>
                   ({x0.toFixed(2)}, {y0.toFixed(2)})
                 </strong>
@@ -358,17 +453,11 @@ export function DifferentialEquationsLab() {
                   />
                 ))}
 
-                {trajectorySegments.map((seg, idx) => (
-                  <Line.Segment
-                    key={`rk-${idx}`}
-                    point1={seg.p1}
-                    point2={seg.p2}
-                    color="#2563eb"
-                    weight={3}
-                  />
+                {trajectoryCurves.map((pts, idx) => (
+                  <Polyline key={`traj-${idx}`} points={pts} color="#2563eb" weight={3.2} />
                 ))}
 
-                <Point x={x0} y={y0} color="#dc2626" />
+                {movableSeed.element}
               </>
             ) : (
               <>
@@ -378,73 +467,79 @@ export function DifferentialEquationsLab() {
                     tail={arr.tail}
                     tip={arr.tip}
                     color="#0284c7"
-                    weight={1.75}
+                    weight={1.6}
                   />
                 ))}
 
-                {probeMag > 1e-4 && (
-                  <Vector tail={[x0, y0]} tip={probeTip} color="#d97706" weight={3} />
+                {probeStreamline.length > 1 && (
+                  <Polyline points={probeStreamline} color="#7c3aed" weight={2.4} />
                 )}
-                <Point x={x0} y={y0} color="#dc2626" />
+
+                {particles.map((pt, idx) => (
+                  <Point key={`p-${idx}`} x={pt[0]} y={pt[1]} color="#10b981" />
+                ))}
+
+                {probeMag > 1e-4 && (
+                  <Vector tail={[x0, y0]} tip={probeTip} color="#d97706" weight={3.2} />
+                )}
+                {movableSeed.element}
               </>
             )}
           </Mafs>
         </div>
 
-        {/* Live SymPy Symbolic Diagnostics */}
-        {analysis && (
-          <div className="sympy-matrix-report">
-            {subMode === "ode_slope" ? (
-              <div className="trig-readout-grid">
-                <div className="trig-stat-card sin-accent">
-                  <span className="readout-label">SymPy General Solution (dsolve)</span>
-                  <div className="trig-stat-val" style={{ fontSize: "0.95rem" }}>
-                    <MathDisplay latex={analysis.general_solution_latex} />
-                  </div>
-                </div>
-
-                <div className="trig-stat-card cos-accent">
-                  <span className="readout-label">
-                    Particular Solution y({x0.toFixed(2)}) = {y0.toFixed(2)}
-                  </span>
-                  <div className="trig-stat-val" style={{ fontSize: "0.95rem" }}>
-                    <MathDisplay latex={analysis.particular_solution_latex} />
-                  </div>
-                </div>
-
-                <div className="trig-stat-card tan-accent">
-                  <span className="readout-label">Local Tangent Slope dy/dx</span>
-                  <div className="trig-stat-val">
-                    {analysis.slope_at_ic === null ? "∞ (Vertical)" : analysis.slope_at_ic.toFixed(4)}
-                  </div>
+        {/* Instant Symbolic Diagnostics */}
+        <div className="sympy-matrix-report">
+          {subMode === "ode_slope" ? (
+            <div className="trig-readout-grid">
+              <div className="trig-stat-card sin-accent">
+                <span className="readout-label">General Solution</span>
+                <div className="trig-stat-val" style={{ fontSize: "0.95rem", overflowX: "auto" }}>
+                  <MathDisplay latex={analysis.general_solution_latex} />
                 </div>
               </div>
-            ) : (
-              <div className="trig-readout-grid">
-                <div className="trig-stat-card sin-accent">
-                  <span className="readout-label">Scalar Divergence (∇ · F)</span>
-                  <div className="trig-stat-val">
-                    <MathDisplay latex={analysis.divergence_latex} /> (={analysis.divergence_at_pt.toFixed(2)})
-                  </div>
-                </div>
 
-                <div className="trig-stat-card cos-accent">
-                  <span className="readout-label">2D Scalar Curl (∂Q/∂x - ∂P/∂y)</span>
-                  <div className="trig-stat-val">
-                    <MathDisplay latex={analysis.curl_latex} /> (={analysis.curl_at_pt.toFixed(2)})
-                  </div>
-                </div>
-
-                <div className="trig-stat-card tan-accent">
-                  <span className="readout-label">Field Classification</span>
-                  <div className="trig-stat-val" style={{ fontSize: "0.88rem" }}>
-                    {analysis.field_classification}
-                  </div>
+              <div className="trig-stat-card cos-accent">
+                <span className="readout-label">
+                  Particular Solution y({x0.toFixed(2)}) = {y0.toFixed(2)}
+                </span>
+                <div className="trig-stat-val" style={{ fontSize: "0.95rem", overflowX: "auto" }}>
+                  <MathDisplay latex={analysis.particular_solution_latex} />
                 </div>
               </div>
-            )}
-          </div>
-        )}
+
+              <div className="trig-stat-card tan-accent">
+                <span className="readout-label">Local Tangent Slope dy/dx</span>
+                <div className="trig-stat-val">
+                  {analysis.slope_at_ic === null ? "∞ (Vertical)" : analysis.slope_at_ic.toFixed(4)}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="trig-readout-grid">
+              <div className="trig-stat-card sin-accent">
+                <span className="readout-label">Scalar Divergence (∇ · F)</span>
+                <div className="trig-stat-val">
+                  <MathDisplay latex={analysis.divergence_latex} /> (={analysis.divergence_at_pt.toFixed(2)})
+                </div>
+              </div>
+
+              <div className="trig-stat-card cos-accent">
+                <span className="readout-label">2D Scalar Curl (∂Q/∂x − ∂P/∂y)</span>
+                <div className="trig-stat-val">
+                  <MathDisplay latex={analysis.curl_latex} /> (={analysis.curl_at_pt.toFixed(2)})
+                </div>
+              </div>
+
+              <div className="trig-stat-card tan-accent">
+                <span className="readout-label">Field Classification</span>
+                <div className="trig-stat-val" style={{ fontSize: "0.88rem" }}>
+                  {analysis.field_classification}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
 
         {/* Interactive Challenge */}
         <div className="challenge-box">
@@ -465,8 +560,7 @@ export function DifferentialEquationsLab() {
                     if (ODE_CHALLENGES[idx].odeId) setOdeId(ODE_CHALLENGES[idx].odeId);
                     if (ODE_CHALLENGES[idx].fieldId) setFieldId(ODE_CHALLENGES[idx].fieldId);
                     setShowHint(false);
-                    setX0(1.0);
-                    setY0(1.0);
+                    setSeed(1.0, 1.0);
                   }}
                 >
                   #{idx + 1}
