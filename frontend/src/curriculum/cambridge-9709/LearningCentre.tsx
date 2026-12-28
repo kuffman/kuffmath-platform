@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { BookOpen, ArrowLeft, CheckCircle2, Compass } from "lucide-react";
 import { CURRICULUM_SOURCE, PAPERS, topicsForPaper, type PaperId } from "./curriculum";
 import { PURE1, type DetailedLesson } from "./pure1";
@@ -58,7 +58,7 @@ function unicodeMathToLatex(raw: string): string {
     .replace(/≥/g, "\\ge ")
     .replace(/⇔/g, "\\iff ")
     .replace(/⇒/g, "\\implies ")
-    .replace(/→/g, "\\to ")
+    .replace(/→|->/g, "\\to ")
     .replace(/∞/g, "\\infty ")
     .replace(/π/g, "\\pi ")
     .replace(/θ/g, "\\theta ")
@@ -73,34 +73,72 @@ function unicodeMathToLatex(raw: string): string {
     .replace(/…/g, "\\dots ")
     .replace(/√\(([^)]+)\)/g, "\\sqrt{$1}")
     .replace(/√([A-Za-z0-9Δ]+)/g, "\\sqrt{$1}")
+    .replace(/\^\(([^)]+)\)/g, "^{$1}")
+    .replace(/_\(([^)]+)\)/g, "_{$1}")
+    .replace(/_([A-Za-z0-9]{2,})/g, "_{\\text{$1}}")
     .replace(/⁻¹/g, "^{-1}")
     .replace(/²/g, "^2")
     .replace(/³/g, "^3")
     .replace(/⁴/g, "^4")
     .replace(/ⁿ/g, "^n")
+    .replace(/ₙ₊₁/g, "_{n+1}")
+    .replace(/ₙ/g, "_n")
     .replace(/ᵣ/g, "_r")
     .replace(/₀/g, "_0")
     .replace(/₁/g, "_1")
-    .replace(/₂/g, "_2");
+    .replace(/₂/g, "_2")
+    .replace(/\bnCr\b/g, "{^nC_r}")
+    .replace(/\bnPr\b/g, "{^nP_r}")
+    .replace(/\b(arctan|arcsin|arccos|cosec|sec|cot|sin|cos|tan|ln|log)\b/g, "\\operatorname{$1}");
+}
+
+function SymbolicMathText({ text }: { text: string }) {
+  const normalized = text.replace(/<->|<=>/g, "⇌").replace(/->/g, "→");
+  const tokenRe = /\^\(([^)]+)\)|\^([A-Za-z0-9+\-−]+)|_\(([^)]+)\)|_([A-Za-z0-9½,]+)|\bnCr\b|\bnPr\b/g;
+  const parts: ReactNode[] = [];
+  let last = 0;
+  let m: RegExpExecArray | null;
+  let key = 0;
+  while ((m = tokenRe.exec(normalized)) !== null) {
+    if (m.index > last) parts.push(normalized.slice(last, m.index));
+    if (m[0] === "nCr") {
+      parts.push(<span key={key++}><sup>n</sup>C<sub>r</sub></span>);
+    } else if (m[0] === "nPr") {
+      parts.push(<span key={key++}><sup>n</sup>P<sub>r</sub></span>);
+    } else if (m[1] !== undefined || m[2] !== undefined) {
+      parts.push(<sup key={key++}><SymbolicMathText text={m[1] !== undefined ? m[1] : m[2]} /></sup>);
+    } else {
+      parts.push(<sub key={key++}>{m[3] !== undefined ? m[3] : m[4]}</sub>);
+    }
+    last = tokenRe.lastIndex;
+  }
+  if (last < normalized.length) parts.push(normalized.slice(last));
+  return <>{parts}</>;
 }
 
 function FormulaLine({ text }: { text: string }) {
   // Split leading English descriptor before a colon (e.g. "Vertex form: ...") so prose stays crisp sans-serif
   const colonIdx = text.indexOf(":");
-  const hasProsePrefix = colonIdx > 0 && colonIdx < 36 && /^[A-Za-z0-9\s\-–/()]+$/.test(text.slice(0, colonIdx));
+  const hasProsePrefix = colonIdx > 0 && colonIdx < 36 && /^[A-Za-z0-9\s\-–/(),]+$/.test(text.slice(0, colonIdx));
   const prefix = hasProsePrefix ? text.slice(0, colonIdx + 1) : "";
-  const body = (hasProsePrefix ? text.slice(colonIdx + 1) : text).trim();
-  // Only send compact equation-like bodies to KaTeX; keep long prose sentences readable
+  const rest = (hasProsePrefix ? text.slice(colonIdx + 1) : text).trim();
+
+  // Split optional trailing English condition (e.g. " for |u|<1", ", with p(x)≥0", ", including A=0")
+  const condMatch = rest.match(/^(.*?)(,?\s+(?:for|where|with|including)\s+.*)$/i);
+  const body = (condMatch ? condMatch[1] : rest).trim();
+  const suffix = condMatch ? condMatch[2] : "";
+
   const wordCount = (body.match(/[A-Za-z]{4,}/g) || []).length;
-  const looksLikeEquation = /[=<>≤≥≠∫Σ√±^²³]/.test(body) && wordCount <= 5;
+  const looksLikeEquation = /[=<>≤≥≠∫Σ√±^²³_]/.test(body) && wordCount <= 5;
   if (!looksLikeEquation) {
-    return <span>{text}</span>;
+    return <SymbolicMathText text={text} />;
   }
   const cleanBody = body.replace(/\.$/, "");
   return (
     <span className="inline-flex flex-wrap items-baseline gap-1.5">
-      {prefix && <span className="font-semibold text-slate-800">{prefix}</span>}
+      {prefix && <span className="font-semibold text-slate-800"><SymbolicMathText text={prefix} /></span>}
       <MathDisplay latex={unicodeMathToLatex(cleanBody)} />
+      {suffix && <span className="text-sm text-slate-700"><SymbolicMathText text={suffix} /></span>}
     </span>
   );
 }
@@ -159,11 +197,11 @@ export function LearningCentre({ initialPaper, casOnline, onPractice, onDashboar
               </button>
             </section>
           )}
-          <section><h4 className="mb-2 font-bold">Learning objectives</h4><ul className="space-y-2 text-sm text-slate-700">{topic.objectives.map(o => <li key={o} className="flex gap-2"><CheckCircle2 size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-sky-700" /><span>{o}</span></li>)}</ul></section>
+          <section><h4 className="mb-2 font-bold">Learning objectives</h4><ul className="space-y-2 text-sm text-slate-700">{topic.objectives.map(o => <li key={o} className="flex gap-2"><CheckCircle2 size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-sky-700" /><span><SymbolicMathText text={o} /></span></li>)}</ul></section>
           {detailed ? <ExpandedLesson key={topic.id} lesson={detailed} /> : <>
-          <section><h4 className="mb-2 font-bold">Understand the concept</h4><p className="leading-relaxed text-slate-700">{topic.note}</p></section>
-          <section className="rounded-xl border border-slate-200 bg-slate-50 p-4"><h4 className="font-bold">Worked example</h4><p className="mt-2 whitespace-pre-wrap text-slate-800">{topic.example}</p><button type="button" aria-expanded={showSolution} onClick={() => setShowSolution(v => !v)} className="mt-3 min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold">{showSolution ? "Hide solution" : "Reveal worked solution"}</button>{showSolution && <ol className="mt-3 list-decimal space-y-2 pl-5 text-slate-700">{topic.steps.map((s,i) => <li key={i}>{s}</li>)}</ol>}</section>
-          <section className="rounded-lg border border-amber-200 bg-amber-50 p-4"><h4 className="font-bold text-amber-950">Common mistake</h4><p className="mt-1 text-sm text-amber-950">{topic.pitfall}</p></section>
+          <section><h4 className="mb-2 font-bold">Understand the concept</h4><p className="leading-relaxed text-slate-700"><SymbolicMathText text={topic.note} /></p></section>
+          <section className="rounded-xl border border-slate-200 bg-slate-50 p-4"><h4 className="font-bold">Worked example</h4><p className="mt-2 whitespace-pre-wrap text-slate-800"><SymbolicMathText text={topic.example} /></p><button type="button" aria-expanded={showSolution} onClick={() => setShowSolution(v => !v)} className="mt-3 min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold">{showSolution ? "Hide solution" : "Reveal worked solution"}</button>{showSolution && <ol className="mt-3 list-decimal space-y-2 pl-5 text-slate-700">{topic.steps.map((s,i) => <li key={i}><SymbolicMathText text={s} /></li>)}</ol>}</section>
+          <section className="rounded-lg border border-amber-200 bg-amber-50 p-4"><h4 className="font-bold text-amber-950">Common mistake</h4><p className="mt-1 text-sm text-amber-950"><SymbolicMathText text={topic.pitfall} /></p></section>
           </>}
           <section><h4 className="font-bold">Generated topic practice</h4><p className="mt-1 text-sm text-slate-600">Open a generated question for this topic, then choose a difficulty or mixed practice if you wish.</p><button type="button" disabled={!casOnline} onClick={() => onPractice(paper.module, topic.id)} className="mt-3 min-h-11 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">Practise this topic</button>{!casOnline && <p role="status" className="mt-2 text-sm text-slate-600">Connect to the calculation service to generate practice questions.</p>}</section>
         </article>
@@ -175,12 +213,12 @@ export function LearningCentre({ initialPaper, casOnline, onPractice, onDashboar
 
 function ExpandedLesson({ lesson }: { lesson: DetailedLesson }) {
   return <div className="space-y-5">
-    <section className="space-y-3"><h4 className="text-lg font-bold">Understand the concepts</h4>{lesson.notes.map(n => <div key={n.title}><h5 className="font-semibold">{n.title}</h5><p className="mt-1 leading-relaxed text-slate-700">{n.text}</p></div>)}</section>
+    <section className="space-y-3"><h4 className="text-lg font-bold">Understand the concepts</h4>{lesson.notes.map(n => <div key={n.title}><h5 className="font-semibold"><SymbolicMathText text={n.title} /></h5><p className="mt-1 leading-relaxed text-slate-700"><SymbolicMathText text={n.text} /></p></div>)}</section>
     <section className="rounded-xl border border-sky-200 bg-sky-50 p-4"><h4 className="font-bold">Formula reference</h4><ul className="mt-2 list-disc space-y-2.5 pl-5">{lesson.formulas.map(f => <li key={f}><FormulaLine text={f} /></li>)}</ul></section>
-    <section className="space-y-3"><h4 className="text-lg font-bold">Worked examples</h4>{lesson.examples.map((e,i) => <details key={i} className="rounded-xl border border-slate-200 bg-slate-50 p-4"><summary className="cursor-pointer font-semibold">Example {i+1} · {e.level}: {e.question}</summary><ol className="mt-3 list-decimal space-y-2 pl-5">{e.steps.map((step,j) => <li key={j}>{step.trim()}</li>)}</ol></details>)}</section>
-    <section className="rounded-xl border border-amber-200 bg-amber-50 p-4"><h4 className="font-bold">Common mistakes</h4><ul className="mt-2 list-disc space-y-1 pl-5">{lesson.mistakes.map(m => <li key={m}>{m}</li>)}</ul></section>
-    <section><h4 className="font-bold">Examination technique</h4><p className="mt-1 text-slate-700">{lesson.exam}</p></section>
-    <section><h4 className="font-bold">STEM application</h4><p className="mt-1 text-slate-700">{lesson.application}</p></section>
-    <section className="space-y-3"><h4 className="text-lg font-bold">Topic-specific self-check</h4><p className="text-sm text-slate-600">Attempt on paper before opening hints or solutions. These fixed questions are not automatically graded and do not update mastery.</p>{lesson.practice.map((p,i) => <div key={i} className="rounded-xl border border-slate-200 p-4"><p className="font-semibold">{i+1}. {p.level} · {p.question}</p><details className="mt-2"><summary className="cursor-pointer text-sky-800">Hint</summary><p className="mt-1">{p.hint}</p></details><details className="mt-2"><summary className="cursor-pointer text-sky-800">Check your solution</summary><p className="mt-1">{p.answer}</p></details></div>)}</section>
+    <section className="space-y-3"><h4 className="text-lg font-bold">Worked examples</h4>{lesson.examples.map((e,i) => <details key={i} className="rounded-xl border border-slate-200 bg-slate-50 p-4"><summary className="cursor-pointer font-semibold">Example {i+1} · {e.level}: <SymbolicMathText text={e.question} /></summary><ol className="mt-3 list-decimal space-y-2 pl-5">{e.steps.map((step,j) => <li key={j}><SymbolicMathText text={step.trim()} /></li>)}</ol></details>)}</section>
+    <section className="rounded-xl border border-amber-200 bg-amber-50 p-4"><h4 className="font-bold">Common mistakes</h4><ul className="mt-2 list-disc space-y-1 pl-5">{lesson.mistakes.map(m => <li key={m}><SymbolicMathText text={m} /></li>)}</ul></section>
+    <section><h4 className="font-bold">Examination technique</h4><p className="mt-1 text-slate-700"><SymbolicMathText text={lesson.exam} /></p></section>
+    <section><h4 className="font-bold">STEM application</h4><p className="mt-1 text-slate-700"><SymbolicMathText text={lesson.application} /></p></section>
+    <section className="space-y-3"><h4 className="text-lg font-bold">Topic-specific self-check</h4><p className="text-sm text-slate-600">Attempt on paper before opening hints or solutions. These fixed questions are not automatically graded and do not update mastery.</p>{lesson.practice.map((p,i) => <div key={i} className="rounded-xl border border-slate-200 p-4"><p className="font-semibold">{i+1}. {p.level} · <SymbolicMathText text={p.question} /></p><details className="mt-2"><summary className="cursor-pointer text-sky-800">Hint</summary><p className="mt-1"><SymbolicMathText text={p.hint} /></p></details><details className="mt-2"><summary className="cursor-pointer text-sky-800">Check your solution</summary><p className="mt-1"><SymbolicMathText text={p.answer} /></p></details></div>)}</section>
   </div>;
 }
